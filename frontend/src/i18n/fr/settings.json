@@ -518,5 +518,35 @@
     "manage": "Gérer les identifiants DNS",
     "add": "Ajouter",
     "loadFailed": "Impossible de charger les identifiants DNS."
-  }
+  },
+  "subtitles": {
+    "system": {
+      "overview": "L'état de l'application et de ce qu'elle gère.",
+      "updates": "Les nouvelles versions des conteneurs Traefik et leur application.",
+      "traefikImage": "L'image Traefik utilisée par les instances.",
+      "ha": "Plusieurs Masters derrière un edge, pour tenir les ports publics sans interruption."
+    },
+    "certificates": {
+      "index": "Les certificats se gèrent dans la page TLS / SSL."
+    },
+    "dns": {
+      "server": "La résolution interne et le split-DNS du réseau local.",
+      "localZones": "Les zones Technitium des domaines locaux et leur surveillance."
+    },
+    "vpn": {
+      "index": "Les backends distants joints par le VPN."
+    },
+    "auth": {
+      "index": "Comment on se connecte, et l'accès de secours."
+    },
+    "monitoring": {
+      "index": "Les contrôles de santé, les métriques et les sondes externes."
+    },
+    "data": {
+      "importExport": "Exporter ou réimporter la configuration.",
+      "snapshots": "Des instantanés de la configuration, à restaurer au besoin.",
+      "backups": "Les sauvegardes planifiées et la rétention des journaux."
+    }
+  },
+  "unsaved": "Modifications non enregistrées"
 }

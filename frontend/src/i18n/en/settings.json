@@ -518,5 +518,35 @@
     "manage": "Manage DNS credentials",
     "add": "Add",
     "loadFailed": "Could not load the DNS credentials."
-  }
+  },
+  "subtitles": {
+    "system": {
+      "overview": "The state of the application and of what it manages.",
+      "updates": "New versions of the Traefik containers and how they are applied.",
+      "traefikImage": "The Traefik image the instances run.",
+      "ha": "Several Masters behind an edge, to hold the public ports without interruption."
+    },
+    "certificates": {
+      "index": "Certificates are managed on the TLS / SSL page."
+    },
+    "dns": {
+      "server": "Internal resolution and the local network's split-DNS.",
+      "localZones": "The Technitium zones of the local domains and their monitoring."
+    },
+    "vpn": {
+      "index": "Remote backends reached through the VPN."
+    },
+    "auth": {
+      "index": "How people sign in, and the emergency access."
+    },
+    "monitoring": {
+      "index": "Health checks, metrics and external probes."
+    },
+    "data": {
+      "importExport": "Export or re-import the configuration.",
+      "snapshots": "Snapshots of the configuration, to restore when needed.",
+      "backups": "Scheduled backups and log retention."
+    }
+  },
+  "unsaved": "Unsaved changes"
 }

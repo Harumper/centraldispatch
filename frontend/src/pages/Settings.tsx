@@ -11,7 +11,7 @@ import SettingsSectionContent from './settings/SettingsSectionContent';
 import { useFeatures } from '../hooks/useFeatures';
 import {
   isSettingsSection, legacyAnchorSubsection, legacySettingsTarget, sectionLabelKey, sectionOf, settingsPath, settingsTarget,
-  subsectionLabelKey, subsectionPath, tlsSettingsPath, visibleSubsections,
+  subsectionLabelKey, subsectionPath, subtitleKey, tlsSettingsPath, visibleSubsections,
 } from '../lib/settingsSections';
 
 export default function Settings() {
@@ -37,13 +37,14 @@ export default function Settings() {
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
+      {/* Settings socle: H1 + its subtitle, no breadcrumb (the sidebar already says where you are) */}
       <div className="mb-6">
-        <p className="text-sm text-content-muted" data-testid="settings-breadcrumb">
-          {t('settings:title')}{current && <> › {t(sectionLabelKey(section))}</>}
-        </p>
         <h1 className="text-2xl font-bold text-content-primary" data-testid="settings-section-title">
           {t(current ? subsectionLabelKey(section, current) : sectionLabelKey(section))}
         </h1>
+        <p className="mt-1 text-sm text-content-secondary" data-testid="settings-section-subtitle">
+          {t(subtitleKey(section, current), { defaultValue: t('settings:subtitle') })}
+        </p>
       </div>
       <div className="bg-surface-secondary rounded-xl border border-border p-5 sm:p-8">
         <SettingsSectionContent section={section} subsection={current?.key} />

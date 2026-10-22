@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useTranslation } from 'react-i18next';
-import { ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 import type { KeycloakGuideConfig } from '../../services/keycloakAdmin';
-import { copyText } from '../../lib/clipboard';
+import CopyButton from '../../components/CopyButton';
 
 /** One copyable value of the guide: label, exact value, copy button. */
 function CopyField({ label, value, highlight = false, testId }: { label: string; value: string; highlight?: boolean; testId: string }) {
   const { t } = useTranslation(['settings']);
-  const copy = () => copyText(value, t('settings:keycloak.copied'));
   return (
     <div className={`flex items-center gap-2 rounded-lg px-3 py-2 ${highlight ? 'bg-primary-500/10 border border-primary-500/40' : 'bg-surface-tertiary'}`} data-testid={testId}>
       <span className="text-xs text-content-muted whitespace-nowrap">{label}</span>
       <code className="flex-1 text-xs text-content-primary break-all">{value}</code>
-      <button type="button" onClick={copy} className="shrink-0 text-content-muted hover:text-content-primary" aria-label={`${t('settings:keycloak.copy')} ${label}`}>
-        <ClipboardDocumentIcon className="h-4 w-4" />
-      </button>
+      <CopyButton text={value} label={`${t('settings:keycloak.copy')} ${label}`} successMessage={t('settings:keycloak.copied')} className="shrink-0 !p-1" />
     </div>
   );
 }
@@ -35,7 +31,6 @@ export default function KeycloakGuide({ config }: { config: KeycloakGuideConfig 
     `KEYCLOAK_CLIENT_SECRET=${kc('envSecretPlaceholder')}`,
     'LOCAL_AUTH_ENABLED=true',
   ].join('\n');
-  const copyEnv = () => copyText(envBlock, t('settings:keycloak.copied'));
 
   return (
     <div className="space-y-5" data-testid="keycloak-guide">
@@ -64,10 +59,7 @@ export default function KeycloakGuide({ config }: { config: KeycloakGuideConfig 
       <div>
         <div className="flex items-center justify-between mb-2">
           <h4 className="text-sm font-medium text-content-primary">{kc('envTitle')}</h4>
-          <button type="button" onClick={copyEnv}
-            className="flex items-center gap-1.5 text-xs text-content-muted hover:text-content-primary">
-            <ClipboardDocumentIcon className="h-4 w-4" /> {t('settings:keycloak.copy')}
-          </button>
+          <CopyButton text={envBlock} label={t('settings:keycloak.copy')} successMessage={t('settings:keycloak.copied')} />
         </div>
         <pre className="bg-surface-tertiary rounded-lg px-4 py-3 text-xs text-content-primary overflow-x-auto" data-testid="keycloak-env-block">{envBlock}</pre>
         <p className="text-xs text-warning mt-2">{kc('envRestart')}</p>

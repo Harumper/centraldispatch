@@ -50,7 +50,9 @@ describe('Settings composition — one short view per sub-section', () => {
   it('no tabs; entering a section opens its first sub-section; the title names the sub-section under its section', async () => {
     renderAt('/settings/system');
     expect(await screen.findByTestId('settings-section-title')).toHaveTextContent('settings:subsections.system.overview');
-    expect(screen.getByTestId('settings-breadcrumb')).toHaveTextContent('settings:title › settings:tabs.system');
+    // Settings socle: no breadcrumb any more — the H1 and its subtitle
+    expect(screen.queryByTestId('settings-breadcrumb')).toBeNull();
+    expect(screen.getByTestId('settings-section-subtitle')).toHaveTextContent('settings:subtitles.system.overview');
     expect(screen.queryAllByRole('button')).toEqual([]);
     only('general');
   });

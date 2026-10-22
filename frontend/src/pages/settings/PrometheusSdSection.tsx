@@ -3,10 +3,10 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { useTranslation, Trans } from 'react-i18next';
-import { ClipboardDocumentIcon, SignalIcon } from '@heroicons/react/24/outline';
+import { SignalIcon } from '@heroicons/react/24/outline';
 import { settingsApi, traefikApi } from '../../services/api';
 import type { AppSettings, TraefikInstance } from '../../types/models';
-import { copyText } from '../../lib/clipboard';
+import CopyButton from '../../components/CopyButton';
 
 // The API is only reachable through the UI's origin (nginx proxies /prometheus-sd and
 // /metrics), so Prometheus scrapes the UI port, not a separate API port.
@@ -60,8 +60,6 @@ export default function PrometheusSdSection() {
     authorization:
       credentials: "<METRICS_TOKEN>"`;
 
-  const copy = () => copyText(snippet, t('settings:prometheusSd.copied'));
-
   return (
     <div>
       <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -94,10 +92,7 @@ export default function PrometheusSdSection() {
         <div>
           <div className="flex items-center justify-between mb-1">
             <label className="block text-xs text-content-secondary">{t('settings:prometheusSd.blockLabel')}</label>
-            <button type="button" onClick={copy}
-              className="text-xs text-link hover:text-link-hover flex items-center gap-1">
-              <ClipboardDocumentIcon className="h-4 w-4" /> {t('settings:prometheusSd.copy')}
-            </button>
+            <CopyButton text={snippet} label={t('settings:prometheusSd.copy')} successMessage={t('settings:prometheusSd.copied')} />
           </div>
           <pre className="bg-surface-tertiary border border-border rounded-lg p-3 text-xs text-content-secondary overflow-x-auto whitespace-pre">{snippet}</pre>
           <p className="text-xs text-content-muted mt-1">

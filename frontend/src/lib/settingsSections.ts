@@ -63,6 +63,8 @@ export const isSettingsSection = (key: string | null | undefined): key is Settin
 export const sectionOf = (key: SettingsSectionKey): SettingsSection => SETTINGS_SECTIONS.find((s) => s.key === key) as SettingsSection;
 export const sectionLabelKey = (key: SettingsSectionKey) => `settings:tabs.${key}`;
 export const subsectionLabelKey = (key: SettingsSectionKey, sub: SettingsSubsection) => `settings:subsections.${key}.${sub.i18n}`;
+/** Settings socle — the page's subtitle (under its H1): per sub-section, `index` for a single-view section. */
+export const subtitleKey = (key: SettingsSectionKey, sub?: SettingsSubsection) => `settings:subtitles.${key}.${sub ? sub.i18n : 'index'}`;
 
 const enabled = (features: SettingsFeatures, feature?: SettingsFeature) => !feature || !!features[feature];
 /** A section's sub-sections the edition carries (empty for a single-view section). */

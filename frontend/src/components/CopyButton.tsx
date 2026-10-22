@@ -23,7 +23,7 @@ export default function CopyButton({ text, label, successMessage, sourceRef, cla
   const title = outcome === 'manual' ? t('clipboard.manualShort') : label;
   return (
     <button type="button" aria-label={label} title={title} data-copy-state={outcome ?? 'idle'}
-      className={`p-2 hover:text-content-primary ${outcome === 'copied' ? 'text-green-400' : outcome === 'manual' ? 'text-amber-400' : 'text-content-secondary'} ${className}`}
+      className={`p-2 hover:text-content-primary ${outcome === 'copied' ? 'text-success' : outcome === 'manual' ? 'text-warning' : 'text-content-secondary'} ${className}`}
       onClick={async () => setOutcome(await copyText(text, successMessage, sourceRef?.current))}>
       <Icon className="h-5 w-5" />
     </button>

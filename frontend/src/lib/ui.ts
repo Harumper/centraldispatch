@@ -18,6 +18,10 @@ export const INPUT_CLASS_COMPACT =
 export const INPUT_CLASS_BARE =
   'w-full px-4 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary';
 
+/** Settings socle — the form input of every settings page (one look; replaces the per-page copies). */
+export const INPUT_CLASS_FORM =
+  'w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
+
 /** Primary action button. */
 export const BTN_PRIMARY =
   'px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50';
