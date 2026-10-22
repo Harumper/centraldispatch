@@ -35,7 +35,7 @@ describe('local check status', () => {
     expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'CASCADE_LEAK' }, t)!.className).toContain('danger');
     expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'OK' }, t)!.className).toContain('success');
     expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'DNS_DOWN' }, t)!.className).toContain('danger');
-    expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'TXT_MISSING' }, t)!.className).toContain('yellow');
+    expect(localCheckBadgeSpec({ localZone: true, localCheckStatus: 'TXT_MISSING' }, t)!.className).toContain('badge-warning');
   });
 
   it('detail badge: button with the last-check tooltip, click opens the DNS tab; hidden when not monitored', async () => {

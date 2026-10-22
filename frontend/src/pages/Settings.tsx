@@ -46,9 +46,8 @@ export default function Settings() {
           {t(subtitleKey(section, current), { defaultValue: t('settings:subtitle') })}
         </p>
       </div>
-      <div className="bg-surface-secondary rounded-xl border border-border p-5 sm:p-8">
-        <SettingsSectionContent section={section} subsection={current?.key} />
-      </div>
+      {/* Settings socle: the views bring their own cards (SettingsSection); the not-yet-migrated ones keep the former one */}
+      <SettingsSectionContent section={section} subsection={current?.key} />
     </div>
   );
 }

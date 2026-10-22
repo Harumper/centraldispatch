@@ -53,7 +53,7 @@ describe('LocalZonesSection', () => {
     expect(links.map(l => l.textContent?.startsWith('nas.lan') || l.textContent?.startsWith('lab') || l.textContent?.startsWith('new'))).toEqual([true, true, true]);
     expect(links.map(l => l.getAttribute('href'))).toEqual(['/domains/d1?tab=dns', '/domains/d2?tab=dns', '/domains/d3?tab=dns']);
     expect(screen.getByText('domains:localCheck.OK')).toBeInTheDocument();
-    expect(screen.getByText('domains:localCheck.TXT_MISSING')).toHaveClass('bg-yellow-500/20');
+    expect(screen.getByText('domains:localCheck.TXT_MISSING')).toHaveClass('badge-warning');
     expect(screen.getByText('settings:dnsTab.zones.unchecked')).toBeInTheDocument();
     expect(screen.getAllByText(/^domains:localCheck\.lastCheck:/)).toHaveLength(2);
     expect(screen.queryByText('public.fr')).toBeNull();

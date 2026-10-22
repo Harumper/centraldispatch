@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+/**
+ * Settings › System › Overview — the application (version, architecture, database: the values it has always shown)
+ * and the state of what it manages (GET /system/stats), on the settings socle: two SettingsSections, counter tiles in
+ * tokens, a placeholder while loading (never a silent 0).
+ */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { systemApi } from '../../services/api';
+import SettingsSection, { SettingsStack } from '../../components/settings/SettingsSection';
+import StatTiles from '../../components/settings/StatTiles';
 
 interface SystemStats {
   traefik?: { total: number; running: number };
@@ -12,59 +19,35 @@ interface SystemStats {
 
 export default function GeneralTab() {
   const { t } = useTranslation(['settings', 'common']);
-
-  const { data: stats } = useQuery<SystemStats>({
+  const { data: stats, isLoading, isError } = useQuery<SystemStats>({
     queryKey: ['database-info'],
     queryFn: () => systemApi.getStats().then((res) => res.data),
   });
+  const n = (v: number | undefined) => (isError || v === undefined ? '—' : v);
+  const failed = stats?.domains?.syncFailed ?? 0;
 
   return (
-    <div className="space-y-8">
-      {/* Application */}
-      <div>
-        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:general.application')}</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="p-4 bg-surface-tertiary rounded-lg">
-            <p className="text-xs text-content-secondary mb-1">{t('settings:general.version')}</p>
-            <p className="text-content-primary font-medium">2.0.0</p>
-          </div>
-          <div className="p-4 bg-surface-tertiary rounded-lg">
-            <p className="text-xs text-content-secondary mb-1">{t('settings:general.architecture')}</p>
-            <p className="text-content-primary font-medium">Multi-Traefik</p>
-          </div>
-          <div className="p-4 bg-surface-tertiary rounded-lg">
-            <p className="text-xs text-content-secondary mb-1">{t('settings:general.database')}</p>
-            <p className="text-content-primary font-medium">PostgreSQL</p>
-          </div>
-        </div>
-      </div>
-
-      {/* System Status */}
-      <div>
-        <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider mb-4">{t('settings:general.systemStatus')}</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="p-4 bg-surface-tertiary rounded-lg">
-            <p className="text-xs text-content-secondary mb-1">{t('settings:general.traefikInstances')}</p>
-            <p className="text-xl font-bold text-content-primary">{stats?.traefik?.total || 0}</p>
-            <p className="text-green-400 text-xs">{stats?.traefik?.running || 0} {t('settings:general.running')}</p>
-          </div>
-          <div className="p-4 bg-surface-tertiary rounded-lg">
-            <p className="text-xs text-content-secondary mb-1">{t('settings:general.domains')}</p>
-            <p className="text-xl font-bold text-content-primary">{stats?.domains?.total || 0}</p>
-            {stats?.domains?.syncFailed
-              ? <p className="text-red-400 text-xs">{stats.domains.syncFailed} {t('settings:general.syncFailed', 'sync échouée')}</p>
-              : <p className="text-green-400 text-xs">{t('settings:general.allSynced', 'sync OK')}</p>}
-          </div>
-          <div className="p-4 bg-surface-tertiary rounded-lg">
-            <p className="text-xs text-content-secondary mb-1">{t('settings:general.routes')}</p>
-            <p className="text-xl font-bold text-content-primary">{stats?.routes || 0}</p>
-          </div>
-          <div className="p-4 bg-surface-tertiary rounded-lg">
-            <p className="text-xs text-content-secondary mb-1">{t('settings:general.dnsRecords')}</p>
-            <p className="text-xl font-bold text-content-primary">{stats?.dnsRecords || 0}</p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <SettingsStack>
+      <SettingsSection title={t('settings:general.application')} testId="overview-application">
+        {/* The version stays as it was shown (no API exposes it yet) */}
+        <StatTiles items={[
+          { key: 'version', label: t('settings:general.version'), value: <span className="text-base">2.0.0</span> },
+          { key: 'architecture', label: t('settings:general.architecture'), value: <span className="text-base">Multi-Traefik</span> },
+          { key: 'database', label: t('settings:general.database'), value: <span className="text-base">PostgreSQL</span> },
+        ]} />
+      </SettingsSection>
+      <SettingsSection title={t('settings:general.systemStatus')} testId="overview-status">
+        <StatTiles loading={isLoading} items={[
+          { key: 'instances', label: t('settings:general.traefikInstances'), value: n(stats?.traefik?.total),
+            detail: stats?.traefik && <span className="text-success">{stats.traefik.running} {t('settings:general.running')}</span> },
+          { key: 'domains', label: t('settings:general.domains'), value: n(stats?.domains?.total),
+            detail: stats?.domains && (failed > 0
+              ? <span className="text-danger">{failed} {t('settings:general.syncFailed')}</span>
+              : <span className="text-success">{t('settings:general.allSynced')}</span>) },
+          { key: 'routes', label: t('settings:general.routes'), value: n(stats?.routes) },
+          { key: 'records', label: t('settings:general.dnsRecords'), value: n(stats?.dnsRecords) },
+        ]} />
+      </SettingsSection>
+    </SettingsStack>
   );
 }

@@ -51,4 +51,29 @@ describe('DnsSettingsSection — LAN ranges', () => {
     expect(screen.queryByText('100.64.0.0/10')).toBeNull();
     expect(screen.getByText('10.0.60.0/24')).toBeInTheDocument();
   });
+
+  it('settings socle — two groups (Resolution · Split-DNS / LAN), no second H2 « Internal DNS », the Technitium UI linked from Resolution', async () => {
+    renderIt();
+    await screen.findByText('10.0.60.0/24');
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Resolution', 'Split-DNS / LAN']);
+    expect(screen.getByTestId('technitium-ui-link')).toHaveAttribute('href', expect.stringContaining(':23080'));
+    expect(screen.getByLabelText(/Wildcard target IP|target IP/i)).toHaveAttribute('id', 'local-dns-target-ip');
+  });
+
+  it('pre-checks said inline (the server stays the judge): a bad suffix refused, the last LAN range removed → said and Save blocked, a bad IP said', async () => {
+    const user = userEvent.setup();
+    renderIt();
+    await screen.findByText('10.0.60.0/24');
+    await user.type(document.getElementById('dns-suffixes') as HTMLInputElement, 'home{Enter}');
+    expect(screen.getByTestId('dns-suffixes-error')).toBeInTheDocument();
+    expect(screen.queryByText('home')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Remove 100.64.0.0/10' }));
+    await user.click(screen.getByRole('button', { name: 'Remove 10.0.60.0/24' }));
+    expect(screen.getByTestId('dns-lan-ranges-error')).toHaveTextContent('At least one LAN range');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    const ip = document.getElementById('local-dns-target-ip') as HTMLInputElement;
+    await user.clear(ip); await user.type(ip, 'not-an-ip');
+    expect(screen.getByTestId('local-dns-target-ip-error')).toBeInTheDocument();
+    expect(api.updateSettings).not.toHaveBeenCalled();
+  });
 });

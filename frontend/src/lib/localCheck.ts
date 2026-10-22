@@ -13,7 +13,7 @@ export interface LocalCheckStyle { className: string; icon: ComponentType<{ clas
 
 export const LOCAL_CHECK_STYLE: Record<LocalCheckStatus, LocalCheckStyle> = {
   OK: { className: 'badge-success', icon: CheckCircleIcon },
-  TXT_MISSING: { className: 'bg-yellow-500/20 text-yellow-300', icon: ExclamationTriangleIcon },
+  TXT_MISSING: { className: 'badge-warning', icon: ExclamationTriangleIcon },
   CASCADE_LEAK: { className: 'badge-danger', icon: XCircleIcon },
   DNS_DOWN: { className: 'badge-danger', icon: XCircleIcon },
   ERROR: { className: 'badge-neutral', icon: QuestionMarkCircleIcon },

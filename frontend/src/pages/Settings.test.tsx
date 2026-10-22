@@ -17,6 +17,7 @@ vi.mock('./settings/certManager/MasterTlsPanel', () => stub('master-tls'));
 vi.mock('./settings/DnsCredentialsEntry', () => stub('dns-credentials-entry'));
 vi.mock('./settings/DnsSettingsSection', () => stub('dns-settings'));
 vi.mock('./settings/LocalZonesSection', () => stub('local-zones'));
+vi.mock('./settings/LocalDnsMonitoringSection', () => stub('local-dns-monitoring'));
 vi.mock('./settings/MaintenanceSection', () => ({ default: ({ groups }: { groups?: string[] }) => <div data-testid={`maintenance-${(groups ?? []).join('+')}`} /> }));
 vi.mock('./settings/ContainerUpdatesSection', () => stub('container-updates'));
 vi.mock('./settings/TraefikImageSection', () => stub('traefik-image'));
@@ -42,7 +43,7 @@ const renderAt = (url: string) => render(
 const present = (...ids: string[]) => { for (const id of ids) expect(screen.getByTestId(id)).toBeInTheDocument(); };
 const absent = (...ids: string[]) => { for (const id of ids) expect(screen.queryByTestId(id)).toBeNull(); };
 const ALL = ['general', 'container-updates', 'traefik-image', 'acme', 'cert-manager', 'master-tls', 'maintenance-certs', 'dns-settings', 'local-zones',
-  'maintenance-localDns', 'import-export', 'snapshots', 'maintenance-backups+logs', 'keycloak', 'prometheus', 'ee-HaStatusSection', 'ee-CertConsumersSection'];
+  'local-dns-monitoring', 'import-export', 'snapshots', 'maintenance-backups+logs', 'keycloak', 'prometheus', 'ee-HaStatusSection', 'ee-CertConsumersSection'];
 /** Exactly these panels, none of the others: one SHORT view per sub-section. */
 const only = (...ids: string[]) => { present(...ids); absent(...ALL.filter((id) => !ids.includes(id))); };
 
@@ -62,7 +63,7 @@ describe('Settings composition — one short view per sub-section', () => {
     ['system/updates', ['container-updates']],
     ['system/traefik-image', ['traefik-image']],
     ['dns/server', ['dns-settings']],
-    ['dns/local-zones', ['local-zones', 'maintenance-localDns']],
+    ['dns/local-zones', ['local-zones', 'local-dns-monitoring']], // settings socle: the monitoring block on its own save bar
     ['data/import-export', ['import-export']],
     ['data/snapshots', ['snapshots']],
     ['data/backups', ['maintenance-backups+logs']],
@@ -94,9 +95,9 @@ describe('Settings composition — one short view per sub-section', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/certificates?view=settings&sub=engine');
   });
 
-  it('DNS server keeps the Technitium UI link', () => {
+  it('DNS server: its panel only (the Technitium UI link now sits in its Resolution section — DnsSettingsSection.test)', () => {
     renderAt('/settings/dns/server');
-    expect(screen.getByRole('link', { name: /dnsTab\.technitiumUi/ })).toHaveAttribute('href', expect.stringContaining(':23080'));
+    expect(screen.getByTestId('dns-settings')).toBeInTheDocument();
   });
 
   it.each([

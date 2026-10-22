@@ -67,7 +67,9 @@
     "theme": "Thème",
     "darkMode": "Mode sombre",
     "toggleTheme": "Basculer le thème",
-    "preferencesSaved": "Préférences enregistrées"
+    "preferencesSaved": "Préférences enregistrées",
+    "syncFailed": "sync échouée",
+    "allSynced": "sync OK"
   },
   "acme": {
     "acmeConfig": "Configuration ACME",
@@ -422,7 +424,8 @@
       "intervalHint": "Intervalle par défaut pour les services sans intervalle propre."
     },
     "saved": "Réglages enregistrés",
-    "saveFailed": "Échec de l'enregistrement"
+    "saveFailed": "Échec de l'enregistrement",
+    "cronInvalid": "Planification invalide : 5 champs (ou 6, secondes en premier), chacun dans sa plage — ex. 0 4 * * *."
   },
   "diff": {
     "title": "Diff avec l'état actuel",
@@ -451,7 +454,23 @@
     "lanRangesPlaceholder": "ex. 10.0.60.0/24 ou 100.64.0.0/10",
     "removeAria": "Retirer {{value}}",
     "addAria": "Ajouter",
-    "saved": "Réglages DNS enregistrés"
+    "saved": "Réglages DNS enregistrés",
+    "groups": {
+      "resolution": "Résolution",
+      "resolutionHelp": "Où Technitium cherche les noms qu'il ne connaît pas, et les suffixes qu'il garde pour lui.",
+      "split": "Split-DNS / LAN",
+      "splitHelp": "Comment les domaines locaux répondent sur le réseau local, et quelles plages comptent comme LAN."
+    },
+    "errors": {
+      "forwarder": "Un forwarder fait de 1 à 128 caractères.",
+      "forwardersMax": "{{max}} forwarders au plus.",
+      "suffix": "Un suffixe commence par « . » puis lettres, chiffres, points ou tirets (2 à 40 caractères).",
+      "suffixesMax": "{{max}} suffixes au plus.",
+      "lanRange": "Une plage est une adresse IP, avec ou sans /préfixe (ex. 10.0.0.0/8).",
+      "lanMin": "Au moins une plage LAN est requise.",
+      "lanMax": "{{max}} plages au plus.",
+      "ip": "Une adresse IP, ou vide."
+    }
   },
   "snapshots": {
     "title": "Snapshots",

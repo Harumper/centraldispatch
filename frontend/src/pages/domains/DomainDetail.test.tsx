@@ -49,7 +49,7 @@ describe('DomainDetail layout contract', () => {
     expect(screen.getByText('LETSENCRYPT')).toBeInTheDocument();
     expect(screen.getByText('domains:detail.localDnsBadge')).toHaveClass('bg-purple-500/20'); // S2: localZone badge in the header
     // S4: scheduled local-check status next to it, a button opening the DNS tab
-    expect(screen.getByRole('button', { name: 'domains:localCheck.label: domains:localCheck.TXT_MISSING' })).toHaveClass('bg-yellow-500/20');
+    expect(screen.getByRole('button', { name: 'domains:localCheck.label: domains:localCheck.TXT_MISSING' })).toHaveClass('badge-warning');
     expect(screen.getByRole('button', { name: /domains:detail.export/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map(t => t.textContent)).toEqual(['domains:tabs.general', 'domains:tabs.certificate', 'domains:tabs.waf', 'domains:tabs.dynhost', 'domains:tabs.dns', 'domains:tabs.routes']); // lot A: the « Settings » tab held only the deletion — gone, it is the bottom danger zone

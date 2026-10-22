@@ -67,7 +67,9 @@
     "theme": "Theme",
     "darkMode": "Dark Mode",
     "toggleTheme": "Toggle theme",
-    "preferencesSaved": "Preferences saved"
+    "preferencesSaved": "Preferences saved",
+    "syncFailed": "sync failed",
+    "allSynced": "all synced"
   },
   "acme": {
     "acmeConfig": "ACME Configuration",
@@ -422,7 +424,8 @@
       "intervalHint": "Default interval for services without their own health-check interval."
     },
     "saved": "Settings saved",
-    "saveFailed": "Failed to save"
+    "saveFailed": "Failed to save",
+    "cronInvalid": "Invalid schedule: 5 fields (or 6, seconds first), each within its range — e.g. 0 4 * * *."
   },
   "diff": {
     "title": "Diff vs current state",
@@ -451,7 +454,23 @@
     "lanRangesPlaceholder": "e.g. 10.0.60.0/24 or 100.64.0.0/10",
     "removeAria": "Remove {{value}}",
     "addAria": "Add",
-    "saved": "DNS settings saved"
+    "saved": "DNS settings saved",
+    "groups": {
+      "resolution": "Resolution",
+      "resolutionHelp": "Where Technitium looks up the names it does not know, and the suffixes it keeps to itself.",
+      "split": "Split-DNS / LAN",
+      "splitHelp": "How local domains answer on the local network, and which ranges count as LAN."
+    },
+    "errors": {
+      "forwarder": "A forwarder is 1 to 128 characters.",
+      "forwardersMax": "At most {{max}} forwarders.",
+      "suffix": "A suffix starts with \".\" then letters, digits, dots or dashes (2 to 40 characters).",
+      "suffixesMax": "At most {{max}} suffixes.",
+      "lanRange": "A range is an IP address, with or without a /prefix (e.g. 10.0.0.0/8).",
+      "lanMin": "At least one LAN range is required.",
+      "lanMax": "At most {{max}} ranges.",
+      "ip": "An IP address, or empty."
+    }
   },
   "snapshots": {
     "title": "Snapshots",
