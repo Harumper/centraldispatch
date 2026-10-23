@@ -47,6 +47,7 @@ describe('settings — walked through the real sidebar and routes', () => {
       const subs = s.subsections ?? [];
       expect(view()).toBe(`${s.key}/${subs[0]?.key ?? '-'}`);
       for (const sub of subs) {
+        if (sub.navHidden) { expect(within(screen.getByTestId(`settings-subnav-${s.key}`)).queryByTestId(`settings-nav-${s.key}-${sub.key}`)).toBeNull(); continue; } // deferred out of the nav (Consumers): reached by URL only
         await user.click(within(screen.getByTestId(`settings-subnav-${s.key}`)).getByTestId(`settings-nav-${s.key}-${sub.key}`));
         if (s.key === 'certificates' && sub.key === 'dns-credentials') { expect(where()).toBe('/settings/certificates/dns-credentials'); continue; } // the credentials list page
         expect([where(), view()]).toEqual([`/settings/${s.key}/${sub.key}`, `${s.key}/${sub.key}`]);

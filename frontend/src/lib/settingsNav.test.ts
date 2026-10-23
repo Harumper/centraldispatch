@@ -5,6 +5,7 @@ import { legacyAnchorSubsection, legacySettingsTarget, visibleSections, visibleS
 import { isSettingsPath, rememberReturnPath, settingsReturnPath, RETURN_PATH_KEY } from './settingsReturn';
 
 const LABELS: Record<string, string> = {
+  'settings:subsections.certificates.consumers': 'Consumers',
   'settings:tabs.system': 'Système', 'settings:tabs.auth': 'Accès', 'settings:tabs.certificates': 'Certificats', 'settings:tabs.dns': 'DNS & réseau',
   'settings:tabs.monitoring': 'Supervision', 'settings:tabs.vpn': 'VPN', 'settings:tabs.data': 'Données',
   'settings:subsections.certificates.masterTls': 'Source TLS du Master', 'settings:subsections.system.traefikImage': 'Image Traefik',
@@ -30,6 +31,9 @@ describe('settings sections', () => {
     // global TLS settings are back home: Settings › Certificates, the DNS credentials their own view
     expect(visibleSubsections('certificates', {}).map((s) => s.key)).toEqual(['emission', 'dns-credentials', 'engine', 'master-tls', 'monitoring']);
     expect(visibleSubsections('certificates', { delegation: true }).map((s) => s.key)).toContain('consumers');
+    // Consumers is not a setting: still routable with its module (above), but never in the sidebar nor the search
+    expect(search('', { delegation: true }).find(([k]) => k === 'certificates')![1]).toEqual(['emission', 'dns-credentials', 'engine', 'master-tls', 'monitoring']);
+    expect(search('consum', { delegation: true })).toEqual([]);
     expect(visibleSubsections('monitoring', {}).map((s) => s.key)).toEqual(['health', 'metrics', 'external']); // settings socle lot 3: the core setting first
     expect(visibleSubsections('auth', {}).map((s) => s.key)).toEqual(['methods', 'sso', 'emergency', 'roles']);
     for (const s of SETTINGS_SECTIONS) expect(s.subsections?.[0]?.feature).toBeUndefined();

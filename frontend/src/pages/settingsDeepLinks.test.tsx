@@ -122,6 +122,12 @@ describe('settings deep links', () => {
     landsOn(tls(sub), 'certificates', sub);
   });
 
+  it('Consumers is out of the nav but NOT gone: its direct URL still renders it with its module (no dead link)', () => {
+    features.delegation = true;
+    follow('/settings/certificates/consumers');
+    landsOn(tls('consumers'), 'certificates', 'consumers');
+  });
+
   it('global TLS settings back home — the legacy ?tab=certificates lands on Settings › Certificates (its first view)', () => {
     follow('/settings?tab=certificates');
     landsOn(tls('emission'), 'certificates', 'emission');
