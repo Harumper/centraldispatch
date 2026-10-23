@@ -17,7 +17,7 @@ export default function OvhListItem({ credential: c }: { credential: OvhCredenti
     <DataViewListItem
       onClick={() => navigate(dnsCredentialPath(c.id))}
       icon={CloudIcon}
-      iconColor={c.isActive ? 'text-green-400' : 'text-red-400'}
+      iconColor={c.isActive ? 'text-success' : 'text-danger'}
       iconBg={c.isActive ? 'bg-success-bg' : 'bg-danger-bg'}
       statusDot={c.isActive ? 'green' : 'red'}
       borderColor={c.isActive ? 'border-success-border' : 'border-danger-border'}

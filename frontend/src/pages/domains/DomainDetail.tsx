@@ -172,7 +172,7 @@ export default function DomainDetail() {
   return (
     <DetailLayout
       back={back}
-      icon={<div className="p-3 rounded-xl bg-info-bg"><GlobeAltIcon className="h-7 w-7 text-cyan-400" /></div>}
+      icon={<div className="p-3 rounded-xl bg-info-bg"><GlobeAltIcon className="h-7 w-7 text-info" /></div>}
       title={domain.name}
       subtitle={assignedInstance && <>{t('domains:detail.assignedTo')} {instance
         ? <Link to={`/containers/${instance.id}`} className="text-link hover:text-link-hover" data-testid="domain-assigned-link">{assignedInstance}</Link>

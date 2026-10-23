@@ -16,7 +16,7 @@ import { ownerLabel } from './ownerLabel';
 
 const STATE_CLS: Record<CertState, string> = {
   EXPIRED: 'badge-danger', FAILING: 'badge-danger', RENEWING: 'badge-info',
-  EXPIRING: 'bg-yellow-500/20 text-yellow-300', VALID: 'badge-success',
+  EXPIRING: 'bg-warning-bg text-warning', VALID: 'badge-success',
 };
 
 export function ExpiryBadge({ cert }: { cert: ManagedCertificate }) {

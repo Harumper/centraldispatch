@@ -125,9 +125,9 @@ export default function OvhCredentialDetail() {
       badges={<>
         <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{credential.provider === 'CLOUDFLARE' ? 'Cloudflare' : `OVH · ${credential.endpoint ?? 'ovh-eu'}`}</span>
         {credential.isActive ? (
-          <span className="flex items-center text-xs text-green-400"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />{t('common:status.active')}</span>
+          <span className="flex items-center text-xs text-success"><CheckCircleIcon className="h-3.5 w-3.5 mr-0.5" />{t('common:status.active')}</span>
         ) : (
-          <span className="flex items-center text-xs text-red-400"><XCircleIcon className="h-3.5 w-3.5 mr-0.5" />{t('common:status.inactive')}</span>
+          <span className="flex items-center text-xs text-danger"><XCircleIcon className="h-3.5 w-3.5 mr-0.5" />{t('common:status.inactive')}</span>
         )}
       </>}
       actions={
@@ -191,7 +191,7 @@ function DomainsTab({ domains, navigate }: DomainsTabProps) {
         <button key={d.id} onClick={() => navigate(`/domains/${d.id}`)}
           className="w-full flex items-center justify-between p-4 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/50 transition-colors text-left">
           <div className="flex items-center gap-3">
-            <GlobeAltIcon className="h-5 w-5 text-cyan-400" />
+            <GlobeAltIcon className="h-5 w-5 text-info" />
             <span className="text-content-primary">{d.name}</span>
           </div>
         </button>

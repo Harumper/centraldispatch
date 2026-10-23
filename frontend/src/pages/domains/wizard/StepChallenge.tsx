@@ -46,7 +46,7 @@ export default function StepChallenge({ values, setValues, hubZone, onVerify, ve
 
   if (!hubZone && status === 'idle') {
     return (
-      <div role="alert" className="p-4 rounded-lg bg-amber-500/10 border border-warning-border text-sm text-amber-200 space-y-2">
+      <div role="alert" className="p-4 rounded-lg bg-warning-bg border border-warning-border text-sm text-warning space-y-2">
         <p className="flex items-center gap-2"><ExclamationTriangleIcon className="h-5 w-5 shrink-0" />{t('domains:wizard.challenge.noHub')}</p>
         <Link to="/settings" className="underline text-amber-100">{t('domains:wizard.challenge.noHubLink')}</Link>
         {blockerBlock}
@@ -80,14 +80,14 @@ export default function StepChallenge({ values, setValues, hubZone, onVerify, ve
       {status === 'delegated' && <p role="status" className="flex items-center gap-2 text-sm text-success"><CheckCircleIcon className="h-5 w-5" />{t('domains:wizard.challenge.delegated')}</p>}
       {status === 'managed' && <p role="status" className="flex items-center gap-2 text-sm text-success"><CheckCircleIcon className="h-5 w-5" />{t('domains:wizard.challenge.managed')}</p>}
       {status === 'missing' && (
-        <div role="alert" className="p-3 rounded-lg bg-red-500/10 border border-danger-border text-sm text-danger">
+        <div role="alert" className="p-3 rounded-lg bg-danger-bg border border-danger-border text-sm text-danger">
           <p>{t('domains:wizard.challenge.missing')}</p>
           {result?.foundCname && <p className="text-xs mt-1">{t('domains:wizard.challenge.foundInstead', { found: result.foundCname })}</p>}
           {result?.nameservers.length ? <p className="text-xs mt-1 text-content-muted">NS: {result.nameservers.join(', ')}</p> : null}
         </div>
       )}
-      {status === 'error' && <div role="alert" className="p-3 rounded-lg bg-red-500/10 border border-danger-border text-sm text-danger">{t('domains:wizard.challenge.lookupFailed', { reason: result?.warning })}</div>}
-      {status === 'no-hub' && <div role="alert" className="p-3 rounded-lg bg-amber-500/10 border border-warning-border text-sm text-amber-200">{t('domains:wizard.challenge.noHub')}</div>}
+      {status === 'error' && <div role="alert" className="p-3 rounded-lg bg-danger-bg border border-danger-border text-sm text-danger">{t('domains:wizard.challenge.lookupFailed', { reason: result?.warning })}</div>}
+      {status === 'no-hub' && <div role="alert" className="p-3 rounded-lg bg-warning-bg border border-warning-border text-sm text-warning">{t('domains:wizard.challenge.noHub')}</div>}
       {values.challenge.acknowledged && (status === 'missing' || status === 'error') && (
         <p className="text-xs text-warning">{t('domains:wizard.challenge.acknowledged')}</p>
       )}

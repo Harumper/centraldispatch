@@ -72,7 +72,7 @@ export default function DnsRecordsSection({ zone, onRemoveZone }: Props) {
           <button onClick={() => setShowAdd(true)} className="flex items-center gap-2 px-3 py-1.5 text-sm bg-primary-700 hover:bg-primary-800 text-white rounded-lg">
             <PlusIcon className="h-4 w-4" />{t('domains:dnsRecords.addRecord')}
           </button>
-          <button onClick={onRemoveZone} className="flex items-center gap-2 px-3 py-1.5 text-sm text-red-400 hover:bg-danger-bg rounded-lg">
+          <button onClick={onRemoveZone} className="flex items-center gap-2 px-3 py-1.5 text-sm text-danger hover:bg-danger-bg rounded-lg">
             <TrashIcon className="h-4 w-4" />{t('domains:dnsRecords.removeZone')}
           </button>
         </div>
@@ -122,7 +122,7 @@ export default function DnsRecordsSection({ zone, onRemoveZone }: Props) {
                   <td className="px-4 py-2 font-mono text-content-secondary">{recordValue(r)}</td>
                   <td className="px-4 py-2 text-right text-content-muted">{r.ttl}</td>
                   <td className="px-2 py-2">
-                    <button onClick={() => handleDelete(r)} className="p-1.5 text-red-400 hover:bg-danger-bg rounded" title={t('domains:dnsRecords.deleteRecord')}>
+                    <button onClick={() => handleDelete(r)} className="p-1.5 text-danger hover:bg-danger-bg rounded" title={t('domains:dnsRecords.deleteRecord')}>
                       <TrashIcon className="h-4 w-4" />
                     </button>
                   </td>

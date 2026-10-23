@@ -38,9 +38,9 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
         <input id="wz-name" data-tour="domain-name" type="text" value={d.name} onChange={(e) => setDomain({ name: e.target.value })} placeholder="example.com" className={inputClass} required />
       </div>
       {local && (
-        <div role="alert" className="p-4 bg-amber-500/10 border border-amber-500/40 rounded-lg space-y-3">
-          <div className="flex items-start gap-2 text-amber-200 text-sm">
-            <ExclamationTriangleIcon className="h-5 w-5 flex-shrink-0 text-amber-400" />
+        <div role="alert" className="p-4 bg-warning-bg border border-warning-border rounded-lg space-y-3">
+          <div className="flex items-start gap-2 text-warning text-sm">
+            <ExclamationTriangleIcon className="h-5 w-5 flex-shrink-0 text-warning" />
             <span>{t('domains:wizard.localHint')}</span>
           </div>
           <label className="flex items-start gap-2 cursor-pointer text-sm text-content-secondary">

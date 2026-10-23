@@ -147,7 +147,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
         {dynhostConfig?.lastIp && (
           <div className="flex items-center justify-between">
             <span className="text-sm text-content-secondary">{t('domains:dynhost.lastRecordedIp')}</span>
-            <span className="font-mono text-green-400">{dynhostConfig.lastIp}</span>
+            <span className="font-mono text-success">{dynhostConfig.lastIp}</span>
           </div>
         )}
         {dynhostConfig?.lastUpdate && (
@@ -157,7 +157,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
           </div>
         )}
         {dynhostConfig?.lastError && (
-          <div className="mt-2 p-2 bg-yellow-500/20 rounded text-yellow-300 text-sm">
+          <div className="mt-2 p-2 bg-warning-bg rounded text-warning text-sm">
             <span className="font-medium">{t('domains:dynhost.lastCheckFailed')}</span> {dynhostConfig.lastError}
           </div>
         )}
@@ -196,7 +196,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm text-content-secondary mb-1">
-              {t('domains:wizard.dynhost.username')} {dynhostConfig?.hasCredentials ? (<span className="text-content-muted">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-red-400">*</span>)}
+              {t('domains:wizard.dynhost.username')} {dynhostConfig?.hasCredentials ? (<span className="text-content-muted">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-danger">*</span>)}
             </label>
             <input type="text" value={dynhostForm.username}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, username: e.target.value })}
@@ -205,7 +205,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
           </div>
           <div>
             <label className="block text-sm text-content-secondary mb-1">
-              {t('domains:wizard.dynhost.password')} {dynhostConfig?.hasCredentials ? (<span className="text-content-muted">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-red-400">*</span>)}
+              {t('domains:wizard.dynhost.password')} {dynhostConfig?.hasCredentials ? (<span className="text-content-muted">{t('domains:dynhost.savedKeepEmpty')}</span>) : (<span className="text-danger">*</span>)}
             </label>
             <input type="password" value={dynhostForm.password}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDynhostForm({ ...dynhostForm, password: e.target.value })}

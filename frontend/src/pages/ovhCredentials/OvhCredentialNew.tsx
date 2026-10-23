@@ -17,7 +17,7 @@ import type { DnsProviderType } from '../../types/models';
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const INPUT_OK = 'border-border-secondary';
-const INPUT_ERR = 'border-red-500';
+const INPUT_ERR = 'border-danger-border';
 
 const DRAFT_KEY = 'ovhCredentialNew.draft';
 
@@ -113,7 +113,7 @@ export default function OvhCredentialNew() {
 
         {/* How-to banner, per provider */}
         {isCloudflare ? (
-          <div className="bg-amber-500/10 border border-warning-border rounded-xl p-4 mb-6" data-testid="cloudflare-help">
+          <div className="bg-warning-bg border border-warning-border rounded-xl p-4 mb-6" data-testid="cloudflare-help">
             <h3 className="text-warning font-medium mb-2">{t('ovh:cloudflare.howToTitle')}</h3>
             <ol className="text-sm text-content-secondary space-y-1 list-decimal list-inside">
               <li>{t('ovh:cloudflare.howToStep1')} <a href={CLOUDFLARE_TOKENS_URL} target="_blank" rel="noreferrer" className="text-link hover:underline">{CLOUDFLARE_TOKENS_URL}</a></li>
@@ -151,7 +151,7 @@ export default function OvhCredentialNew() {
               onChange={(e) => set('name', e.target.value)} placeholder={t('ovh:form.namePlaceholder')}
               className={`${INPUT_CLASS} ${errors.name ? INPUT_ERR : INPUT_OK}`} disabled={busy}
               aria-invalid={!!errors.name} aria-describedby={errors.name ? 'ovh-name-error' : undefined} />
-            {errors.name && <p id="ovh-name-error" className="text-xs text-red-400 mt-1">{errors.name}</p>}
+            {errors.name && <p id="ovh-name-error" className="text-xs text-danger mt-1">{errors.name}</p>}
           </div>
 
           {isCloudflare ? (<>
@@ -161,7 +161,7 @@ export default function OvhCredentialNew() {
               onChange={(e) => set('apiToken', e.target.value)}
               className={`${INPUT_CLASS} font-mono ${errors.apiToken ? INPUT_ERR : INPUT_OK}`} disabled={busy}
               aria-invalid={!!errors.apiToken} />
-            {errors.apiToken && <p className="text-xs text-red-400 mt-1">{errors.apiToken}</p>}
+            {errors.apiToken && <p className="text-xs text-danger mt-1">{errors.apiToken}</p>}
             <p className="text-xs text-content-muted mt-1">{t('ovh:cloudflare.apiTokenHint')}</p>
           </div>
           <div>
@@ -191,7 +191,7 @@ export default function OvhCredentialNew() {
               onChange={(e) => set('appKey', e.target.value)}
               className={`${INPUT_CLASS} font-mono ${errors.appKey ? INPUT_ERR : INPUT_OK}`} disabled={busy}
               aria-invalid={!!errors.appKey} />
-            {errors.appKey && <p className="text-xs text-red-400 mt-1">{errors.appKey}</p>}
+            {errors.appKey && <p className="text-xs text-danger mt-1">{errors.appKey}</p>}
           </div>
 
           <div>
@@ -200,7 +200,7 @@ export default function OvhCredentialNew() {
               onChange={(e) => set('appSecret', e.target.value)}
               className={`${INPUT_CLASS} font-mono ${errors.appSecret ? INPUT_ERR : INPUT_OK}`} disabled={busy}
               aria-invalid={!!errors.appSecret} />
-            {errors.appSecret && <p className="text-xs text-red-400 mt-1">{errors.appSecret}</p>}
+            {errors.appSecret && <p className="text-xs text-danger mt-1">{errors.appSecret}</p>}
           </div>
 
           <div>
@@ -209,7 +209,7 @@ export default function OvhCredentialNew() {
               onChange={(e) => set('consumerKey', e.target.value)}
               className={`${INPUT_CLASS} font-mono ${errors.consumerKey ? INPUT_ERR : INPUT_OK}`} disabled={busy}
               aria-invalid={!!errors.consumerKey} />
-            {errors.consumerKey && <p className="text-xs text-red-400 mt-1">{errors.consumerKey}</p>}
+            {errors.consumerKey && <p className="text-xs text-danger mt-1">{errors.consumerKey}</p>}
           </div>
           </>)}
 

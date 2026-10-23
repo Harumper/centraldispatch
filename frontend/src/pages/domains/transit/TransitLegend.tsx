@@ -16,7 +16,7 @@ export default function TransitLegend() {
         ))}
       </ul>
       <p className="flex items-center gap-2 text-xs text-content-secondary">
-        <span className={`inline-block h-3 w-6 rounded-full border border-amber-500/50 ${GAP_CLS}`} aria-hidden="true" />{t('transit.legend.gap')}
+        <span className={`inline-block h-3 w-6 rounded-full border border-warning-border ${GAP_CLS}`} aria-hidden="true" />{t('transit.legend.gap')}
       </p>
       <p className="text-xs text-content-muted">{t('transit.limit')}</p>
     </div>

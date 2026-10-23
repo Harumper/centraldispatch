@@ -48,7 +48,7 @@ export default function StepSummary({ values, instances, hubZone, outcome, local
           <div key={k} className="p-3 bg-surface-tertiary rounded-lg"><dt className="text-xs text-content-muted mb-1">{k}</dt><dd className="text-sm text-content-primary font-mono break-all">{v}</dd></div>
         ))}
       </dl>
-      <div role={challengeWarns ? 'alert' : undefined} className={`p-3 rounded-lg text-sm flex items-start gap-2 ${challengeWarns ? 'bg-amber-500/10 border border-warning-border text-amber-200' : 'bg-green-500/10 border border-success-border text-success'}`}>
+      <div role={challengeWarns ? 'alert' : undefined} className={`p-3 rounded-lg text-sm flex items-start gap-2 ${challengeWarns ? 'bg-warning-bg border border-warning-border text-warning' : 'bg-success-bg border border-success-border text-success'}`}>
         {challengeWarns ? <ExclamationTriangleIcon className="h-5 w-5 shrink-0" /> : <CheckCircleIcon className="h-5 w-5 shrink-0" />}
         <span>{challengeLine}</span>
       </div>

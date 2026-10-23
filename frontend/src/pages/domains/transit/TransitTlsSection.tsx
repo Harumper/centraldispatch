@@ -57,7 +57,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
             {edgeCert && (
               <span className="inline-flex flex-wrap items-center gap-1 text-xs text-content-secondary" data-testid="transit-edge-cert">
                 {t('transit.edgeCert')} <CertStateCell cert={edgeCert} redundant={redundancy.byId.get(edgeCert.id)} />
-                {edgeCert.staging && <span className="rounded px-2 py-1 bg-yellow-500/20 text-yellow-300">{t('transit.staging')}</span>}
+                {edgeCert.staging && <span className="rounded px-2 py-1 bg-warning-bg text-warning">{t('transit.staging')}</span>}
               </span>
             )}
             {result.handover && (

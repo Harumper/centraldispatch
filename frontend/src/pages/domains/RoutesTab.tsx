@@ -97,7 +97,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm text-cyan-400 font-mono">{fullDomain}</span>
+                    <span className="text-sm text-info font-mono">{fullDomain}</span>
                     {route.pathPrefix && <span className="text-xs text-content-muted">{route.pathPrefix}</span>}
                     {route.type !== 'HTTP' && (
                       <span className={`text-xs px-1.5 py-0.5 rounded ${route.type === 'TCP' ? 'badge-info' : 'badge-warning'}`}>
@@ -105,7 +105,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
                       </span>
                     )}
                     {route.tlsEnabled ? (
-                      <LockClosedIcon className="h-3.5 w-3.5 text-green-400" title={t('domains:routes.tlsEnabled')} />
+                      <LockClosedIcon className="h-3.5 w-3.5 text-success" title={t('domains:routes.tlsEnabled')} />
                     ) : (
                       <LockOpenIcon className="h-3.5 w-3.5 text-content-muted" title={t('domains:routes.noTls')} />
                     )}

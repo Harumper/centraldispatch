@@ -41,7 +41,7 @@ describe('OvhCredentialDetail layout contract', () => {
     expect(container.firstElementChild!.className).toBe('p-4 sm:p-8 max-w-5xl mx-auto');
     const badge = screen.getAllByText('OVH · ovh-eu').find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
     expect(badge).toHaveClass('bg-surface-tertiary');
-    expect(screen.getAllByText('common:status.active').find(e => e.className.includes('text-green-400'))).toBeTruthy();
+    expect(screen.getAllByText('common:status.active').find(e => e.className.includes('text-success'))).toBeTruthy(); // tints batch: the status token
     expect(screen.getByRole('button', { name: /ovh:testConnection/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map(t => t.textContent)).toEqual(['ovh:tabs.general', 'ovh:tabs.secrets', 'ovh:tabs.domains', 'common:dangerZone']); // the deletion: its own LAST tab
