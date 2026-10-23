@@ -8,8 +8,8 @@ import { ConfirmContext, type ConfirmOptions } from '../hooks/useConfirm';
 const variantStyles = {
 // Each confirm button is a solid fill with ITS light text (WCAG AA in every theme): the danger / warning tokens, and for info
 // primary-700 (white 5.9:1 — primary-600 is 4.1:1). The text colour is part of the variant, never text-content-primary.
-  danger: { bg: 'bg-danger-bg', text: 'text-red-400', btn: 'btn-danger' },
-  warning: { bg: 'bg-warning-bg', text: 'text-amber-400', btn: 'btn-warning' },
+  danger: { bg: 'bg-danger-bg', text: 'text-danger', btn: 'btn-danger' },
+  warning: { bg: 'bg-warning-bg', text: 'text-warning', btn: 'btn-warning' },
   info: { bg: 'bg-primary-500/20', text: 'text-link', btn: 'bg-primary-700 hover:bg-primary-800 text-white' },
 };
 

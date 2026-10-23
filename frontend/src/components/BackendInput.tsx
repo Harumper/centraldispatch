@@ -130,7 +130,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
           </span>
         ) : value.host ? (
           <span className="flex items-center gap-2 min-w-0">
-            <BoltIcon className="h-4 w-4 flex-shrink-0 text-amber-400" />
+            <BoltIcon className="h-4 w-4 flex-shrink-0 text-warning" />
             <span className="font-mono truncate">{value.host}</span>
             <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded badge-warning">
               {t('input.oneOffBadge', 'usage unique')}
@@ -193,7 +193,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
                   onClick={() => chooseHost(q, false)}
                   className="w-full flex items-start gap-2.5 px-3 py-2.5 hover:bg-surface-tertiary text-left"
                 >
-                  <BoltIcon className="h-4 w-4 mt-0.5 flex-shrink-0 text-amber-400" />
+                  <BoltIcon className="h-4 w-4 mt-0.5 flex-shrink-0 text-warning" />
                   <span className="min-w-0">
                     <span className="block text-sm text-content-primary">{t('input.chooseHost', 'Utiliser « {{host}} »', { host: q })}</span>
                     <span className="block text-xs text-content-secondary">{t('input.chooseHostHint', 'usage unique · non ajouté à votre liste')}</span>

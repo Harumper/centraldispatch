@@ -51,8 +51,8 @@ describe('domain cards (grid + list)', () => {
     ['list', (d: DomainWithCounts) => <DomainListItem domain={d} />],
   ])('%s: SYNC_FAILED → red stripe, red dot, sync badge kept', (_view, make) => {
     const root = card(make(domain({ syncStatus: 'SYNC_FAILED' })));
-    expect(root.className).toContain('!border-l-red-500');
-    expect(dot(root)).toContain('bg-red-400');
+    expect(root.className).toContain('!border-l-danger');
+    expect(dot(root)).toContain('bg-danger');
     expect(badge(root, 'Sync failed')).toContain('badge-danger');
     expect(root.getAttribute('title')).toBe('DNS sync failed');
   });
@@ -62,8 +62,8 @@ describe('domain cards (grid + list)', () => {
     ['list', (d: DomainWithCounts) => <DomainListItem domain={d} />],
   ])('%s: DynHost error → yellow; no routes → gray; healthy → green', (_view, make) => {
     const yellow = card(make(domain({ dynHost: { id: 'dh', enabled: true, lastIp: '1.2.3.4', lastError: 'OVH 403' } as never })));
-    expect(yellow.className).toContain('!border-l-yellow-500');
-    expect(dot(yellow)).toContain('bg-yellow-400');
+    expect(yellow.className).toContain('!border-l-warning');
+    expect(dot(yellow)).toContain('bg-warning');
     expect(yellow.getAttribute('title')).toBe('DynHost update failed');
 
     const gray = card(make(domain({ _count: { routes: 0, records: 0 } })));
@@ -71,8 +71,8 @@ describe('domain cards (grid + list)', () => {
     expect(dot(gray)).toContain('bg-gray-400');
 
     const green = card(make(domain()));
-    expect(green.className).toContain('!border-l-green-500');
-    expect(dot(green)).toContain('bg-green-400');
+    expect(green.className).toContain('!border-l-success');
+    expect(dot(green)).toContain('bg-success');
     expect(green.getAttribute('title')).toBeNull();
     // Maison TLS: the TLS (grid) / LE (list) badge takes the certificate lock's tone (certLockTone, the TLS home's truth):
     // never checked → neutral, served OK → green, expiring → amber, default certificate → red.
@@ -92,8 +92,8 @@ describe('instance cards (grid + list)', () => {
 
   it.each(views)('%s: ERROR → red stripe and red status badge', (_view, make) => {
     const root = card(make(instance({ status: 'ERROR' })));
-    expect(root.className).toContain('!border-l-red-500');
-    expect(dot(root)).toContain('bg-red-400');
+    expect(root.className).toContain('!border-l-danger');
+    expect(dot(root)).toContain('bg-danger');
     expect(badge(root, 'ERROR')).toContain('badge-danger');
     expect(root.getAttribute('title')).toBe('Container is down');
   });
@@ -111,12 +111,12 @@ describe('instance cards (grid + list)', () => {
 
   it.each(views)('%s: RUNNING + configDirty → yellow; RUNNING clean → green, role badge kept', (_view, make) => {
     const yellow = card(make(instance({ configDirty: true })));
-    expect(yellow.className).toContain('!border-l-yellow-500');
+    expect(yellow.className).toContain('!border-l-warning');
     expect(yellow.getAttribute('title')).toBe('Configuration not applied yet');
 
     const green = card(make(instance()));
-    expect(green.className).toContain('!border-l-green-500');
-    expect(dot(green)).toContain('bg-green-400');
+    expect(green.className).toContain('!border-l-success');
+    expect(dot(green)).toContain('bg-success');
     expect(badge(green, 'RUNNING')).toContain('badge-success');
     expect(badge(green, 'DISPATCHER')).toContain('text-blue-300');
   });

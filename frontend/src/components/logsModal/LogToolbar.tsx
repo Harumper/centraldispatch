@@ -61,7 +61,7 @@ export default function LogToolbar({
             {instanceName}
             <span className={`text-xs px-2 py-0.5 rounded-full ${
               instanceStatus === 'RUNNING'
-                ? 'bg-success-bg text-green-400'
+                ? 'bg-success-bg text-success'
                 : 'bg-neutral-bg text-content-secondary'
             }`}>
               {instanceStatus}
@@ -74,10 +74,10 @@ export default function LogToolbar({
         <div className="flex items-center gap-3 text-xs">
           <span className="text-content-secondary">{t('containers:logs.linesCount', { count: stats.total })}</span>
           {stats.errors > 0 && (
-            <span className="text-red-400">{t('containers:logs.errorsCount', { count: stats.errors })}</span>
+            <span className="text-danger">{t('containers:logs.errorsCount', { count: stats.errors })}</span>
           )}
           {stats.warnings > 0 && (
-            <span className="text-yellow-400">{t('containers:logs.warningsCount', { count: stats.warnings })}</span>
+            <span className="text-warning">{t('containers:logs.warningsCount', { count: stats.warnings })}</span>
           )}
         </div>
       </div>
@@ -127,7 +127,7 @@ export default function LogToolbar({
           onClick={onToggleStreaming}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
             isStreaming
-              ? 'bg-success-bg text-green-400 hover:bg-green-500/30'
+              ? 'bg-success-bg text-success hover:bg-success-border'
               : 'bg-surface-tertiary text-content-secondary hover:bg-border-secondary'
           }`}
           title={isStreaming ? t('containers:logs.pauseStream') : t('containers:logs.resumeStream')}

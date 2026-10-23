@@ -6,7 +6,7 @@
 
 interface DataViewIconProps {
   icon: React.ComponentType<{ className?: string }>;
-  color?: string;        // e.g. 'text-green-400'
+  color?: string;        // e.g. 'text-success'
   bg?: string;           // e.g. 'bg-success-bg'
   statusDot?: StatusDotColor | null;
 }
@@ -14,9 +14,9 @@ interface DataViewIconProps {
 export type StatusDotColor = 'green' | 'red' | 'yellow' | 'gray';
 
 const dotColors: Record<StatusDotColor, string> = {
-  green: 'bg-green-400',
-  red: 'bg-red-400',
-  yellow: 'bg-yellow-400',
+  green: 'bg-success',
+  red: 'bg-danger',
+  yellow: 'bg-warning',
   gray: 'bg-gray-400',
 };
 

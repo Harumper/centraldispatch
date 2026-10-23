@@ -28,7 +28,7 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
               type="checkbox"
               checked={route.tlsEnabled}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRoute({ tlsEnabled: e.target.checked })}
-              className="rounded bg-surface-tertiary border-border-secondary text-green-500 focus:ring-green-500"
+              className="rounded bg-surface-tertiary border-border-secondary text-success focus:ring-green-500"
             />
             <div>
               <span className="text-content-primary">{t('services:wizardOptions.enableTls')}</span>
@@ -178,11 +178,11 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
             <>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{t('services:wizardOptions.publicUrl')}:</span>
-                <span className="text-cyan-400 font-mono text-xs">{getPreviewUrl()}</span>
+                <span className="text-info font-mono text-xs">{getPreviewUrl()}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{t('services:routes.tls')}:</span>
-                <span className={route.tlsEnabled ? 'text-green-400' : 'text-content-muted'}>
+                <span className={route.tlsEnabled ? 'text-success' : 'text-content-muted'}>
                   {route.tlsEnabled ? t('common:enabled') : t('common:disabled')}
                 </span>
               </div>

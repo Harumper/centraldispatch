@@ -125,7 +125,7 @@ describe('WafDispatcherRow (U1)', () => {
     expect(blog.getByTestId('waf-domain-switch').className).toBe("w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-warning-solid");
     expect(screen.getByText('blog.example.test').parentElement).toHaveClass('pl-6', 'text-sm', 'text-info', 'font-mono'); // tints batch: the cyan identity on the info token (same hue in dark, readable in light)
     // Domains' card language (lib/cardHealth): the lateral stripe from the real state — running and blocking → green
-    expect(screen.getByTestId('waf-row-i1')).toHaveClass('bg-surface-secondary', 'rounded-xl', 'border', 'hover:border-border-secondary', 'transition-colors', 'cursor-pointer', 'border-l-4', '!border-l-green-500');
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('bg-surface-secondary', 'rounded-xl', 'border', 'hover:border-border-secondary', 'transition-colors', 'cursor-pointer', 'border-l-4', '!border-l-success');
     const user = userEvent.setup();
     await user.click(input); // the switch only marks the line dirty
     expect(input).toBeChecked();
@@ -231,10 +231,10 @@ describe('WafDispatcherRow (U1)', () => {
     expect(screen.getByTestId('waf-single-dispatcher')).toHaveTextContent('waf:overview.dispatcherMeta');
     a.unmount();
     const b = renderRow({ ...base, domains: [{ ...base.domains![0], wafMode: 'DETECT' }] } as unknown as TraefikInstance, running);
-    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-yellow-500');
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-warning');
     b.unmount();
     const c = renderRow(base, { data: { status: 'STOPPED' }, isLoading: false, isError: false } as unknown as UseQueryResult<WafStatusData>);
-    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-red-500');
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-danger');
     c.unmount();
     renderRow({ ...base, wafEnabled: false, domains: [{ ...base.domains![0], wafEnabled: false }] } as unknown as TraefikInstance);
     expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-gray-500/60');

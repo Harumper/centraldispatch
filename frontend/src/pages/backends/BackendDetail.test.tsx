@@ -44,7 +44,7 @@ describe('BackendDetail layout contract', () => {
     expect(container.querySelector('.p-3.rounded-xl.bg-success-bg')).not.toBeNull();
     expect(container.querySelector('.p-4.rounded-xl')).toBeNull(); // old oversized square gone
     expect(screen.getAllByText('10.0.0.5').some(e => e.className.includes('font-mono'))).toBe(true);
-    expect(screen.getByText('backends:detail.reachable')).toHaveClass('text-green-400');
+    expect(screen.getByText('backends:detail.reachable')).toHaveClass('text-success');
     expect(screen.getByText('backends:detail.servicesCount')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /backends:button.checkNow/ })).toBeInTheDocument();
     const tabs = screen.getAllByRole('tab');
@@ -62,7 +62,7 @@ describe('BackendDetail layout contract', () => {
     const { container } = renderPage();
     await screen.findByRole('heading', { level: 1, name: 'nas' });
     expect(container.querySelector('.p-3.rounded-xl.bg-danger-bg')).not.toBeNull();
-    expect(screen.getByText('backends:detail.unreachable')).toHaveClass('text-red-400');
+    expect(screen.getByText('backends:detail.unreachable')).toHaveClass('text-danger');
     await userEvent.click(screen.getByRole('button', { name: /backends:button.checkNow/ }));
     await waitFor(() => expect(state.check).toHaveBeenCalled());
     const tabs = screen.getAllByRole('tab');

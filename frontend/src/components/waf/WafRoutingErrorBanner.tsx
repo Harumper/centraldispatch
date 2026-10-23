@@ -19,9 +19,9 @@ export default function WafRoutingErrorBanner({ message, onRetry, retryPending }
   const { t } = useTranslation('waf');
 
   return (
-    <div className="flex items-start justify-between gap-4 bg-red-500/10 border border-red-500/40 rounded-lg p-3">
+    <div className="flex items-start justify-between gap-4 bg-danger-bg border border-danger-border rounded-lg p-3">
       <div className="flex items-start gap-2 min-w-0">
-        <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0 mt-0.5" />
+        <ExclamationTriangleIcon className="h-5 w-5 text-danger flex-shrink-0 mt-0.5" />
         <div className="min-w-0">
           <p className="text-sm font-medium text-danger">{t('banner.title')}</p>
           <p className="text-xs text-red-300/80 mt-0.5 break-words">{message}</p>

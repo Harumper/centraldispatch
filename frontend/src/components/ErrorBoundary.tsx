@@ -50,7 +50,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         <div className="max-w-xl w-full bg-surface-secondary border border-danger-border rounded-xl p-8">
           <div className="flex items-start gap-4 mb-6">
             <div className="p-3 rounded-lg bg-danger-bg flex-shrink-0">
-              <ExclamationTriangleIcon className="h-6 w-6 text-red-400" />
+              <ExclamationTriangleIcon className="h-6 w-6 text-danger" />
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-semibold text-content-primary">{i18n.t('common:errorBoundary.title')}</h2>

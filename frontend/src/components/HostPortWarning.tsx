@@ -8,7 +8,7 @@ export default function HostPortWarning({ conflicts }: { conflicts: HostPortUse[
   const { t } = useTranslation('common');
   if (conflicts.length === 0) return null;
   return (
-    <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning" data-testid="host-port-warning">
+    <div role="alert" className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-sm text-warning" data-testid="host-port-warning">
       <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
       <div className="space-y-1">
         {conflicts.map((c) => (

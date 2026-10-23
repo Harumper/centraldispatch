@@ -91,16 +91,16 @@ export interface HealthClasses {
 
 const STRIPE: Record<HealthLevel, string> = {
   // `!` keeps the stripe through the wrapper's hover:border-* (all sides) override.
-  red: 'border-l-4 !border-l-red-500 border-border',
-  yellow: 'border-l-4 !border-l-yellow-500 border-border',
-  green: 'border-l-4 !border-l-green-500 border-border',
+  red: 'border-l-4 !border-l-danger border-border',
+  yellow: 'border-l-4 !border-l-warning border-border',
+  green: 'border-l-4 !border-l-success border-border',
   gray: 'border-l-4 !border-l-gray-500/60 border-border',
 };
 
 export function healthClasses(level: HealthLevel): HealthClasses {
   const base: HealthClasses = { borderColor: STRIPE[level], statusDot: level };
-  if (level === 'red') return { ...base, iconColor: 'text-red-400', iconBg: 'bg-danger-bg' };
-  if (level === 'yellow') return { ...base, iconColor: 'text-yellow-400', iconBg: 'bg-yellow-500/20' };
+  if (level === 'red') return { ...base, iconColor: 'text-danger', iconBg: 'bg-danger-bg' };
+  if (level === 'yellow') return { ...base, iconColor: 'text-warning', iconBg: 'bg-warning-bg' };
   return base;
 }
 

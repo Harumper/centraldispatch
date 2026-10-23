@@ -135,7 +135,7 @@ export default function StepDomainRoute({ route, setRoute, domains, getPreviewUr
           <div className="p-4 bg-surface-primary rounded-lg">
             <p className="text-xs text-content-muted mb-2">{t('services:wizardDomain.preview')}</p>
             <div className="flex items-center gap-2">
-              <span className="text-cyan-400 font-mono">
+              <span className="text-info font-mono">
                 {getPreviewUrl()}
               </span>
               <span className="text-content-muted">→</span>

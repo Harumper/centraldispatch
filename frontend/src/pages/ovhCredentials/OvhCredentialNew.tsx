@@ -17,7 +17,7 @@ import type { DnsProviderType } from '../../types/models';
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const INPUT_OK = 'border-border-secondary';
-const INPUT_ERR = 'border-danger-border';
+const INPUT_ERR = 'border-danger';
 
 const DRAFT_KEY = 'ovhCredentialNew.draft';
 

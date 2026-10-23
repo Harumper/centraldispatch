@@ -68,17 +68,18 @@ describe('instanceCardHealth', () => {
 
 describe('rendering helpers', () => {
   it('every level yields a left stripe and a matching dot', () => {
+    const STRIPE = { red: '!border-l-danger', yellow: '!border-l-warning', green: '!border-l-success', gray: '!border-l-gray-500' } as const; // status tokens (gray: neutral, its own batch)
     for (const level of ['red', 'yellow', 'green', 'gray'] as const) {
       const c = healthClasses(level);
       expect(c.borderColor).toContain('border-l-4');
-      expect(c.borderColor).toContain(`!border-l-${level}-500`);
+      expect(c.borderColor).toContain(STRIPE[level]);
       expect(c.statusDot).toBe(level);
     }
   });
 
   it('only red and yellow tint the icon', () => {
-    expect(healthClasses('red').iconColor).toBe('text-red-400');
-    expect(healthClasses('yellow').iconBg).toBe('bg-yellow-500/20');
+    expect(healthClasses('red').iconColor).toBe('text-danger');
+    expect(healthClasses('yellow').iconBg).toBe('bg-warning-bg');
     expect(healthClasses('green').iconColor).toBeUndefined();
     expect(healthClasses('gray').iconBg).toBeUndefined();
   });

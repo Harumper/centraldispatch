@@ -28,8 +28,8 @@ export function reachabilityState(b: { reachable: boolean; lastCheckedAt?: strin
 }
 
 const CLASSES: Record<ReachabilityState, Omit<ReachabilityClasses, 'state' | 'labelKey'>> = {
-  reachable: { iconColor: 'text-green-400', iconBg: 'bg-success-bg', statusDot: 'green', borderColor: 'border-success-border', badge: 'bg-success-bg text-green-400', dot: 'bg-green-400' },
-  unreachable: { iconColor: 'text-red-400', iconBg: 'bg-danger-bg', statusDot: 'red', borderColor: 'border-danger-border', badge: 'bg-danger-bg text-red-400', dot: 'bg-red-400' },
+  reachable: { iconColor: 'text-success', iconBg: 'bg-success-bg', statusDot: 'green', borderColor: 'border-success-border', badge: 'bg-success-bg text-success', dot: 'bg-success' },
+  unreachable: { iconColor: 'text-danger', iconBg: 'bg-danger-bg', statusDot: 'red', borderColor: 'border-danger-border', badge: 'bg-danger-bg text-danger', dot: 'bg-danger' },
   unchecked: { iconColor: 'text-content-secondary', iconBg: 'bg-surface-tertiary', statusDot: 'gray', borderColor: 'border-border', badge: 'badge-neutral', dot: 'bg-gray-400' },
 };
 

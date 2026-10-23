@@ -139,8 +139,8 @@ export default function LogViewer({
             {searchQuery && ` ${t('containers:logs.matching', { query: searchQuery })}`}
           </span>
           {isStreaming && (
-            <span className="flex items-center gap-1.5 text-green-400">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+            <span className="flex items-center gap-1.5 text-success">
+              <span className="w-2 h-2 bg-success rounded-full animate-pulse" />
               {t('containers:logs.live')}
             </span>
           )}
@@ -215,7 +215,7 @@ function EmptyState({ instanceStatus, searchQuery }: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center h-full text-content-muted">
       <div className="w-16 h-16 mb-4 rounded-full bg-surface-secondary flex items-center justify-center">
-        <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse" />
+        <div className="w-3 h-3 bg-success rounded-full animate-pulse" />
       </div>
       <p className="text-lg font-medium text-content-secondary">{t('containers:logs.waiting')}</p>
       <p className="text-sm">{t('containers:logs.waitingHint')}</p>

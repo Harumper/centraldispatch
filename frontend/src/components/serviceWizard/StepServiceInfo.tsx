@@ -161,7 +161,7 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
                     <button
                       type="button"
                       onClick={() => setService({ backends: backends.filter((_, i) => i !== index) })}
-                      className="p-2 text-red-400 hover:bg-danger-bg rounded-lg"
+                      className="p-2 text-danger hover:bg-danger-bg rounded-lg"
                     >
                       <TrashIcon className="h-4 w-4" />
                     </button>
@@ -215,12 +215,12 @@ export default function StepServiceInfo({ service, setService }: StepServiceInfo
       )}
 
       {/* Track 1 lot 4: only for https backends — still shown while checked, so a stale value can be cleared. */}
-      {(hasHttpsBackend(service) || service.insecureSkipVerify) && <label className="flex items-start gap-3 p-3 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-amber-500/40">
+      {(hasHttpsBackend(service) || service.insecureSkipVerify) && <label className="flex items-start gap-3 p-3 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-warning-border">
         <input
           type="checkbox"
           checked={service.insecureSkipVerify}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setService({ insecureSkipVerify: e.target.checked })}
-          className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-amber-500 focus:ring-amber-500"
+          className="mt-0.5 rounded bg-surface-tertiary border-border-secondary text-warning focus:ring-amber-500"
         />
         <div className="flex-1">
           <span className="text-sm text-content-primary font-medium">{t('services:general.skipTlsVerify')}</span>

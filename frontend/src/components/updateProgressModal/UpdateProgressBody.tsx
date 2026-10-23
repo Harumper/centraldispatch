@@ -34,8 +34,8 @@ export default function UpdateProgressBody({ alreadyUpToDate, connectionLost, fi
               </div>
             </div>
           ) : connectionLost ? (
-            <div className="flex flex-col items-center gap-3 p-4 bg-amber-500/10 border border-warning-border rounded-lg" data-testid="connection-lost">
-              {finalCheck === 'running' ? <CheckCircleIcon className="h-8 w-8 text-green-400" /> : <ExclamationTriangleIcon className="h-8 w-8 text-amber-400" />}
+            <div className="flex flex-col items-center gap-3 p-4 bg-warning-bg border border-warning-border rounded-lg" data-testid="connection-lost">
+              {finalCheck === 'running' ? <CheckCircleIcon className="h-8 w-8 text-success" /> : <ExclamationTriangleIcon className="h-8 w-8 text-warning" />}
               <p className="text-content-primary font-medium">{t(finalCheck === 'running' ? 'containers:updateProgress.verifiedRunning' : finalCheck === 'not-running' ? 'containers:updateProgress.verifiedNotRunning' : 'containers:updateProgress.connectionLost')}</p>
               <p className="text-sm text-content-secondary text-center">{t(finalCheck ? 'containers:updateProgress.finalCheckDetail' : 'containers:updateProgress.connectionLostDetail')}</p>
               <button onClick={onRetryConnection}
@@ -55,13 +55,13 @@ export default function UpdateProgressBody({ alreadyUpToDate, connectionLost, fi
           )}
 
           {rollbackMessage && (
-            <div className="p-3 bg-amber-500/10 border border-warning-border rounded-lg">
-              <p className="text-sm text-amber-400">{rollbackMessage}</p>
+            <div className="p-3 bg-warning-bg border border-warning-border rounded-lg">
+              <p className="text-sm text-warning">{rollbackMessage}</p>
             </div>
           )}
           {errorMessage && (
-            <div className="p-3 bg-red-500/10 border border-danger-border rounded-lg">
-              <p className="text-sm text-red-400">{errorMessage}</p>
+            <div className="p-3 bg-danger-bg border border-danger-border rounded-lg">
+              <p className="text-sm text-danger">{errorMessage}</p>
             </div>
           )}
         </div>
@@ -74,15 +74,15 @@ function StepRow({ step }: { step: StepState }) {
   return (
     <div className="flex items-start gap-3">
       <div className="mt-0.5 flex-shrink-0">
-        {step.status === 'done' ? <CheckCircleIcon className="h-5 w-5 text-green-400" /> :
-         step.status === 'error' ? <XCircleIcon className="h-5 w-5 text-red-400" /> :
+        {step.status === 'done' ? <CheckCircleIcon className="h-5 w-5 text-success" /> :
+         step.status === 'error' ? <XCircleIcon className="h-5 w-5 text-danger" /> :
          step.status === 'in_progress' ? <ArrowPathIcon className="h-5 w-5 text-link animate-spin" /> :
          <div className="h-5 w-5 rounded-full border-2 border-border-secondary" />}
       </div>
       <div className="flex-1 min-w-0">
         <span className={`text-sm font-medium ${
-          step.status === 'done' ? 'text-green-400' :
-          step.status === 'error' ? 'text-red-400' :
+          step.status === 'done' ? 'text-success' :
+          step.status === 'error' ? 'text-danger' :
           step.status === 'in_progress' ? 'text-content-primary' : 'text-content-muted'
         }`}>{step.label}</span>
         {step.detail && step.status === 'in_progress' && (
