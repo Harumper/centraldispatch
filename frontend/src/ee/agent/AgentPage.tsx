@@ -104,7 +104,7 @@ export default function AgentPage() {
         </button>
       )}>
       <div className="space-y-8">
-        {!isAdmin && <p className="text-sm text-yellow-300" data-testid="agent-admin-only">{t('agent:adminOnly')}</p>}
+        {!isAdmin && <p className="text-sm text-warning" data-testid="agent-admin-only">{t('agent:adminOnly')}</p>}
         <Info agent={agent} />
         <section className="space-y-3">
           <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('agent:page.perimeter')}</h3>

@@ -51,7 +51,7 @@ export default function AgentDeployments({ agent, canEdit }: { agent: Agent; can
               )}
               {confirmDelete === d.id && (
                 <div role="dialog" aria-label={t('agent:deployment.delete')} className="flex flex-wrap items-center gap-2 pt-1" data-testid="confirm-delete-deployment">
-                  <span className="text-xs text-red-200 flex-1">{t('agent:deployment.deleteText')}</span>
+                  <span className="text-xs text-danger flex-1">{t('agent:deployment.deleteText')}</span>
                   <button type="button" className="px-2 py-1 text-xs btn-danger rounded-lg" disabled={remove.isPending} onClick={() => remove.mutate(d.id)}>{t('agent:deployment.delete')}</button>
                   <button type="button" className="px-2 py-1 text-xs bg-surface-secondary text-content-primary rounded-lg" onClick={() => setConfirmDelete(null)}>{t('agent:perimeter.cancel')}</button>
                 </div>

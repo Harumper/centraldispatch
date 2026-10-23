@@ -54,7 +54,7 @@ function CommandStep({ enrolled, onDone }: { enrolled: Enrolled; onDone: (id: st
       {!joined && <ThrowawayEnrollment backendId={enrolled.id} live={data?.throwaway} autoStart />}
       {joined ? (
         <>
-          <p className="flex items-center gap-2 text-success bg-green-500/10 border border-success-border rounded-lg p-3" data-testid="remote-joined">
+          <p className="flex items-center gap-2 text-success bg-success-bg border border-success-border rounded-lg p-3" data-testid="remote-joined">
             <CheckCircleIcon className="h-5 w-5" />{t('remote.joined', { name: enrolled.name, ip: enrolled.meshIp })}
           </p>
           <PortTest backendId={enrolled.id} />
@@ -109,7 +109,7 @@ export default function RemoteBackendWizard({ onDone, onCancel }: { onDone: (id:
         <input id="remote-name" className={INPUT_CLASS} value={name} maxLength={63} placeholder="nas-site-b"
           aria-invalid={!!nameError} aria-describedby={nameError ? 'remote-name-error' : undefined}
           onChange={(e) => { setName(e.target.value); setNameError(null); }} />
-        {nameError && <p id="remote-name-error" role="alert" className="text-xs text-red-400 mt-1" data-testid="remote-name-error">{nameError}</p>}
+        {nameError && <p id="remote-name-error" role="alert" className="text-xs text-danger mt-1" data-testid="remote-name-error">{nameError}</p>}
         <p className="text-xs text-content-muted mt-1">{t('vpn:remote.nameHint')}</p>
       </div>
       <div>

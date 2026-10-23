@@ -68,7 +68,7 @@ export default function RemoteBackendPanel({ backendId }: { backendId: string })
         </Gate>
       )}
       <Gate permission="backends:write">
-        <div className="p-4 bg-red-500/5 border border-danger-border rounded-lg space-y-3">
+        <div className="p-4 bg-danger-bg border border-danger-border rounded-lg space-y-3">
           <p className="text-sm text-content-primary">{t('vpn:panel.cutHelp')}</p>
           <button type="button" onClick={askCut} disabled={s.state === 'REVOKED' || cut.isPending}
             className="inline-flex items-center gap-2 px-4 py-2 btn-danger rounded-lg disabled:opacity-50">

@@ -10,8 +10,8 @@ export default function SecretOnce({ secret, onDone }: { secret: ConsumerSecret;
   const { t } = useTranslation('delegation');
   const ref = useRef<HTMLElement>(null);
   return (
-    <div role="alert" className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/40 space-y-2" data-testid="consumer-secret">
-      <p className="flex items-center gap-2 text-sm font-medium text-yellow-200"><ExclamationTriangleIcon className="h-4 w-4" />{t('consumers.secretOnce')}</p>
+    <div role="alert" className="p-4 rounded-lg bg-warning-bg border border-warning-border space-y-2" data-testid="consumer-secret">
+      <p className="flex items-center gap-2 text-sm font-medium text-warning"><ExclamationTriangleIcon className="h-4 w-4" />{t('consumers.secretOnce')}</p>
       <p className="text-xs text-content-secondary">{t('consumers.username')} <code className="text-content-primary break-all">{secret.username}</code></p>
       <p className="text-xs text-content-secondary">{t('consumers.secret')} <code ref={ref} className="text-content-primary break-all" data-testid="consumer-secret-value">{secret.password}</code></p>
       <div className="flex flex-wrap gap-3">

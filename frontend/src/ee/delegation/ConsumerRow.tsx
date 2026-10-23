@@ -54,8 +54,8 @@ export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer;
         </div>
       )}
       {confirmRevoke && (
-        <div role="dialog" aria-label={t('consumers.revokeTitle')} className="p-3 rounded-lg bg-red-500/10 border border-danger-border flex flex-wrap items-center gap-2" data-testid="confirm-revoke">
-          <span className="text-xs text-red-200 flex-1">{t('consumers.revokeText')}</span>
+        <div role="dialog" aria-label={t('consumers.revokeTitle')} className="p-3 rounded-lg bg-danger-bg border border-danger-border flex flex-wrap items-center gap-2" data-testid="confirm-revoke">
+          <span className="text-xs text-danger flex-1">{t('consumers.revokeText')}</span>
           <button type="button" className={`${btn} btn-danger`} disabled={revoke.isPending} onClick={() => revoke.mutate()}>{t('consumers.revoke')}</button>
           <button type="button" className={`${btn} bg-surface-secondary text-content-primary`} onClick={() => setConfirmRevoke(false)}>{t('consumers.cancel')}</button>
         </div>
