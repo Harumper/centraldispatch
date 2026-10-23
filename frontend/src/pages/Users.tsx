@@ -98,13 +98,13 @@ export default function Users() {
           <>
           <UserAccessAlerts users={users} />
           {pendingUsers.length > 0 ? (
-            <div className="bg-orange-900/30 border border-orange-600 rounded-lg p-3 flex items-center gap-3">
-              <ClockIcon className="h-5 w-5 text-orange-500 flex-shrink-0" />
-              <span className="text-sm text-orange-300 font-medium">{pendingUsers.length} {t('users:detail.awaitingApproval')}</span>
+            <div className="bg-warning-bg border border-warning-border rounded-lg p-3 flex items-center gap-3">
+              <ClockIcon className="h-5 w-5 text-warning flex-shrink-0" />
+              <span className="text-sm text-warning font-medium">{pendingUsers.length} {t('users:detail.awaitingApproval')}</span>
               <div className="flex gap-2">
                 {pendingUsers.map((u) => (
                   <button key={u.id} onClick={(e) => { e.stopPropagation(); navigate(`/users/${u.id}`); }}
-                    className="px-2 py-0.5 bg-orange-600/30 hover:bg-orange-600/50 border border-orange-600 rounded text-xs text-orange-300">
+                    className="px-2 py-0.5 bg-warning-bg hover:bg-warning-border border border-warning-border rounded text-xs text-warning">
                     {u.name || u.email}
                   </button>
                 ))}

@@ -27,14 +27,14 @@ export const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
 };
 
 /** Locked out by the current login settings. */
-export const NO_ACCESS_BADGE = 'bg-red-600/30 text-red-200 border border-red-500/50';
+export const NO_ACCESS_BADGE = 'badge-danger border border-danger-border';
 
 /** Colour of the "how this user signs in" badge (derived authProvider). */
 export const PROVIDER_BADGE: Record<NonNullable<import('../../types/models').User['authProvider']>, string> = {
   local: 'badge-info',
   sso: 'bg-blue-500/20 text-blue-300',
   linked: 'bg-primary-500/20 text-link-hover',
-  pending_sso: 'bg-yellow-500/20 text-yellow-300',
+  pending_sso: 'bg-warning-bg text-warning',
   none: 'badge-danger',
   emergency: 'badge-warning',
 };

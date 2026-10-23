@@ -137,14 +137,14 @@ export default function UserDetail() {
         </span>
       </>}
       belowHeader={user.status === 'PENDING' && (
-        <div className="mb-6 bg-orange-900/30 border border-orange-600 rounded-xl p-5 space-y-3">
+        <div className="mb-6 bg-warning-bg border border-warning-border rounded-xl p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <ShieldCheckIcon className="h-5 w-5 text-orange-400" />
-            <h3 className="font-medium text-orange-300">{t('users:detail.pendingTitle')}</h3>
+            <ShieldCheckIcon className="h-5 w-5 text-warning" />
+            <h3 className="font-medium text-warning">{t('users:detail.pendingTitle')}</h3>
           </div>
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <label className="block text-sm text-orange-300 mb-1">{t('users:detail.assignRole')}</label>
+              <label className="block text-sm text-warning mb-1">{t('users:detail.assignRole')}</label>
               <select value={approveRole} onChange={(e) => setApproveRole(e.target.value as UserRole)}
                 className="w-full px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary">
                 <option value="VIEWER">{t('users:form.roleViewer')}</option>

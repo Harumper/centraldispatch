@@ -28,8 +28,8 @@ export default function EmergencyLoginForm({ onSuccess, onBack }: Props) {
   return (
     <>
       <div className="flex items-center gap-2 mb-4">
-        <ExclamationTriangleIcon className="h-5 w-5 text-amber-400" />
-        <h2 className="text-lg font-semibold text-amber-400">{t('auth:emergency.title')}</h2>
+        <ExclamationTriangleIcon className="h-5 w-5 text-warning" />
+        <h2 className="text-lg font-semibold text-warning">{t('auth:emergency.title')}</h2>
       </div>
       <p className="text-xs text-content-muted mb-4">{t('auth:emergency.hint')}</p>
       <form onSubmit={(e) => { e.preventDefault(); if (!login.isPending) login.mutate(); }} className="space-y-4">

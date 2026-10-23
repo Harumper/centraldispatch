@@ -27,8 +27,8 @@ export default function UserAccessAlerts({ users }: { users: User[] }) {
   return (
     <div className="space-y-2">
       {lockedOut.length > 0 && (
-        <div role="alert" className="bg-red-900/30 border border-red-600 rounded-lg p-3 flex items-start gap-3" data-testid="lockout-banner">
-          <ExclamationTriangleIcon className="h-5 w-5 text-red-400 flex-shrink-0" />
+        <div role="alert" className="bg-danger-bg border border-danger-border rounded-lg p-3 flex items-start gap-3" data-testid="lockout-banner">
+          <ExclamationTriangleIcon className="h-5 w-5 text-danger flex-shrink-0" />
           <span className="text-sm text-danger">{t('users:access.lockedOut', { count: lockedOut.length, admins: lockedAdmins })}</span>
         </div>
       )}

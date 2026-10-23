@@ -52,7 +52,7 @@ export default function AccountTab() {
         {local ? (
           <>
             {user?.mustChangePassword && (
-              <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning max-w-md">
+              <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-sm text-warning max-w-md">
                 <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
                 <span>{t('settings:account.mustChangeBanner')}</span>
               </div>

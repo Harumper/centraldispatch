@@ -58,7 +58,7 @@ export default function Login() {
         </div>
 
         {bannerKey && (
-          <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning">
+          <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-sm text-warning">
             <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />
             <span>{t(bannerKey)}</span>
           </div>
@@ -93,7 +93,7 @@ export default function Login() {
                 </p>
               )}
               <div className="mt-6 text-center">
-                <button type="button" onClick={() => setShowEmergency(true)} className="text-xs text-content-muted hover:text-amber-400 transition-colors">
+                <button type="button" onClick={() => setShowEmergency(true)} className="text-xs text-content-muted hover:text-warning transition-colors">
                   {t('auth:emergency.link')}
                 </button>
               </div>

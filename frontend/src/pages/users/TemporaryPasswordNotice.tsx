@@ -10,7 +10,7 @@ export default function TemporaryPasswordNotice({ email, password, onDone }: Pro
   const { t } = useTranslation(['users']);
   const copy = () => copyText(password, t('users:security.copied'));
   return (
-    <div role="status" className="bg-surface-secondary rounded-xl border border-amber-500/40 p-8 space-y-4">
+    <div role="status" className="bg-surface-secondary rounded-xl border border-warning-border p-8 space-y-4">
       <p className="flex items-center gap-2 text-warning font-medium"><KeyIcon className="h-5 w-5" /> {t('users:form.tempPasswordTitle', { email })}</p>
       <p className="text-sm text-content-secondary">{t('users:form.tempPasswordHint')}</p>
       <div className="flex items-center gap-2">

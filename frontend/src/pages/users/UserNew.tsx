@@ -20,7 +20,7 @@ import { INPUT_CLASS as SELECT_CLASS } from '../../lib/ui';
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const INPUT_OK = 'border-border-secondary';
-const INPUT_ERR = 'border-red-500';
+const INPUT_ERR = 'border-danger-border';
 
 const DRAFT_KEY = 'userNew.draft';
 
@@ -121,10 +121,10 @@ export default function UserNew() {
           {!providersLoading && available.length === 0 && <p role="alert" className="text-sm text-warning">{t('users:form.provider.none')}</p>}
           <ProviderChoice available={available} value={provider ?? 'local'} onChange={(p) => setDraft({ ...draft, provider: p, role: p !== 'local' && draft.role === 'CLIENT' ? 'VIEWER' : draft.role })} disabled={busy} />
           {keycloakMode && (
-            <div role="note" className="flex items-start gap-3 p-4 rounded-lg bg-amber-500/10 border border-warning-border">
-              <KeyIcon className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
+            <div role="note" className="flex items-start gap-3 p-4 rounded-lg bg-warning-bg border border-warning-border">
+              <KeyIcon className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
               <div className="text-sm">
-                <p className="text-amber-200 font-medium">{t('users:form.keycloakModeTitle')}</p>
+                <p className="text-warning font-medium">{t('users:form.keycloakModeTitle')}</p>
                 <p className="text-content-secondary mt-1">{t('users:form.keycloakModeDesc')}</p>
               </div>
             </div>
@@ -139,7 +139,7 @@ export default function UserNew() {
               placeholder={t('users:form.emailPlaceholder')}
               className={`${INPUT_CLASS} ${errors.email ? INPUT_ERR : INPUT_OK}`} disabled={busy}
               aria-invalid={!!errors.email} aria-describedby={errors.email ? 'user-email-error' : undefined} />
-            {errors.email && <p id="user-email-error" className="text-xs text-red-400 mt-1">{errors.email}</p>}
+            {errors.email && <p id="user-email-error" className="text-xs text-danger mt-1">{errors.email}</p>}
           </div>
 
           {/* Name */}
