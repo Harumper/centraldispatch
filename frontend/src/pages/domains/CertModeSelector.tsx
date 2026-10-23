@@ -24,7 +24,7 @@ interface Props {
 
 const MODES: Array<{ value: CertMode; Icon: typeof GlobeAltIcon; color: string }> = [
   { value: 'DNS_WILDCARD', Icon: GlobeAltIcon, color: 'text-success' },
-  { value: 'HTTP_PER_HOST', Icon: ServerStackIcon, color: 'text-blue-400' },
+  { value: 'HTTP_PER_HOST', Icon: ServerStackIcon, color: 'text-cat-blue-accent' },
 ];
 
 export default function CertModeSelector({ value, onChange, locked = false, warnings = [], certCount, idPrefix = 'cert-mode', compact = false }: Props) {

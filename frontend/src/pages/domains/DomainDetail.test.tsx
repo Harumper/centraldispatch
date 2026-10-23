@@ -47,7 +47,7 @@ describe('DomainDetail layout contract', () => {
     expect(screen.getByText(/domains:detail.assignedTo/)).toHaveTextContent('master');
     expect(screen.queryByText('OVH')).toBeNull(); // provider badge removed (dead field)
     expect(screen.getByText('LETSENCRYPT')).toBeInTheDocument();
-    expect(screen.getByText('domains:detail.localDnsBadge')).toHaveClass('bg-purple-500/20'); // S2: localZone badge in the header
+    expect(screen.getByText('domains:detail.localDnsBadge')).toHaveClass('badge-cat-purple'); // S2: localZone badge in the header (category token)
     // S4: scheduled local-check status next to it, a button opening the DNS tab
     expect(screen.getByRole('button', { name: 'domains:localCheck.label: domains:localCheck.TXT_MISSING' })).toHaveClass('badge-warning');
     expect(screen.getByRole('button', { name: /domains:detail.export/ })).toBeInTheDocument();

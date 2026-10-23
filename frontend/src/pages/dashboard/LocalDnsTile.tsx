@@ -21,7 +21,7 @@ export default function LocalDnsTile() {
     <section aria-label={t('dashboard:localDns.title')} className="bg-surface-secondary rounded-xl p-6 border border-border mb-8">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-purple-500/20 rounded-lg"><BoltIcon className="h-5 w-5 text-purple-400" /></div>
+          <div className="p-2 bg-cat-purple-badge rounded-lg"><BoltIcon className="h-5 w-5 text-cat-purple-accent" /></div>
           <h2 className="text-lg font-semibold text-content-primary">{t('dashboard:localDns.title')}</h2>
           <LocalDnsHealthBadge status={status} />
         </div>

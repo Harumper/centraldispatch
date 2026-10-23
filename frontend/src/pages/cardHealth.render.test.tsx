@@ -118,6 +118,6 @@ describe('instance cards (grid + list)', () => {
     expect(green.className).toContain('!border-l-success');
     expect(dot(green)).toContain('bg-success');
     expect(badge(green, 'RUNNING')).toContain('badge-success');
-    expect(badge(green, 'DISPATCHER')).toContain('text-blue-300');
+    expect(badge(green, 'DISPATCHER')).toContain('badge-cat-blue');
   });
 });

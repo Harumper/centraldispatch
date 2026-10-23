@@ -6,7 +6,7 @@ import type { WafEvent } from './wafLogParser';
 import { formatDateTime } from '../../utils/formatDate';
 
 const SEVERITY_CLS: Record<string, string> = {
-  CRITICAL: 'text-danger', ERROR: 'text-orange-300', WARNING: 'text-warning', NOTICE: 'text-blue-300',
+  CRITICAL: 'text-danger', ERROR: 'text-cat-orange', WARNING: 'text-warning', NOTICE: 'text-cat-blue',
 };
 
 /**
@@ -27,7 +27,7 @@ export default function WafEventCard({ event }: { event: WafEvent }) {
               : <ChevronRightIcon className="h-3.5 w-3.5 mt-0.5 flex-shrink-0 text-content-muted" />}
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`px-1.5 py-0.5 rounded font-medium ${event.denied ? 'badge-danger' : 'bg-orange-500/20 text-orange-300'}`}>
+            <span className={`px-1.5 py-0.5 rounded font-medium ${event.denied ? 'badge-danger' : 'badge-cat-orange'}`}>
               {event.denied ? t('events.blocked') : t('events.detected')}
             </span>
             {(event.timestampIso || event.timestamp) && (

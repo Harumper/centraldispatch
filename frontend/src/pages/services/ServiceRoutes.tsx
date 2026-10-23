@@ -198,13 +198,13 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
                     {route.pathPrefix && <span className="text-sm font-mono text-content-muted">{route.pathPrefix}</span>}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <span className={`text-xs px-2 py-0.5 rounded ${route.type === 'TCP' ? 'bg-blue-500/20 text-blue-300' : route.type === 'UDP' ? 'badge-warning' : 'badge-info'}`}>{route.type}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded ${route.type === 'TCP' ? 'badge-cat-blue' : route.type === 'UDP' ? 'badge-warning' : 'badge-info'}`}>{route.type}</span>
                     {route.tlsEnabled ? (
                       <span className="text-xs px-2 py-0.5 rounded badge-success"><LockClosedIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.tls')}</span>
                     ) : (
                       <span className="text-xs px-2 py-0.5 rounded bg-neutral-bg text-content-secondary"><LockOpenIcon className="h-3 w-3 inline mr-0.5" />{t('services:routes.noTls')}</span>
                     )}
-                    {route.websocket && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">WS</span>}
+                    {route.websocket && <span className="text-xs px-2 py-0.5 rounded badge-cat-purple">WS</span>}
                     {!route.enabled && <span className="text-xs px-2 py-0.5 rounded badge-danger">{t('common:disabled')}</span>}
                   </div>
                 </div>

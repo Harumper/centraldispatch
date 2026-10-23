@@ -120,7 +120,7 @@ export default function OvhCredentialDetail() {
     <DetailLayout
       maxWidth="5xl"
       back={back}
-      icon={<div className="p-3 rounded-xl bg-blue-500/20"><CloudIcon className="h-7 w-7 text-blue-400" /></div>}
+      icon={<div className="p-3 rounded-xl bg-cat-blue-badge"><CloudIcon className="h-7 w-7 text-cat-blue-accent" /></div>}
       title={credential.name}
       badges={<>
         <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary">{credential.provider === 'CLOUDFLARE' ? 'Cloudflare' : `OVH · ${credential.endpoint ?? 'ovh-eu'}`}</span>

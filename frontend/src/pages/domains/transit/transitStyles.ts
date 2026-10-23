@@ -4,14 +4,14 @@ import type { SegmentState } from '../../../lib/transitPath';
 
 export const SEGMENT_STATES: readonly SegmentState[] = ['verified', 'unverified', 'unverifiable', 'clear', 'passthrough', 'tunnel'];
 
-/** Theme tokens (readable dark AND light); the tunnel's blue stays as it was (the hues decision is pending). */
+/** Theme tokens (readable dark AND light); the VPN tunnel has its own category tokens (cat-tunnel, index.css). */
 export const STATE_LOOK: Record<SegmentState, { glyph: string; cls: string }> = {
   verified: { glyph: '🔒✔', cls: 'bg-success-bg text-success border-success-border' },
   unverified: { glyph: '🔒⚠', cls: 'bg-warning-bg text-warning border-warning-border' },
   unverifiable: { glyph: '🔒❓', cls: 'bg-cat-orange-badge text-cat-orange border-cat-orange-border' },
   clear: { glyph: '🔓', cls: 'bg-danger-bg text-danger border-danger-border' },
   passthrough: { glyph: '⇢', cls: 'bg-info-bg text-info border-info-border' },
-  tunnel: { glyph: '🛡', cls: 'bg-blue-500/15 text-cat-blue border-blue-500/40' },
+  tunnel: { glyph: '🛡', cls: 'bg-cat-tunnel-badge text-cat-tunnel border-cat-tunnel-line' },
 };
 
 /** The edge's colour IS the state (encrypted / verified or not); clear is also dashed (not by colour alone). */
@@ -21,7 +21,7 @@ export const STATE_STROKE: Record<SegmentState, { stroke: string; dash?: string 
   unverifiable: { stroke: 'var(--color-cat-orange)' },
   clear: { stroke: 'var(--color-danger)', dash: '6 4' },
   passthrough: { stroke: 'var(--color-info)' },
-  tunnel: { stroke: 'var(--color-cat-blue)' },
+  tunnel: { stroke: 'var(--color-cat-tunnel)' },
 };
 
 /** The pill ON the edge: a solid surface (never see-through over a crossing line), the state's border and text (tokens). */
@@ -31,7 +31,7 @@ export const PILL_LOOK: Record<SegmentState, string> = {
   unverifiable: 'border-cat-orange text-cat-orange',
   clear: 'border-danger text-danger',
   passthrough: 'border-info text-info',
-  tunnel: 'border-blue-500/60 text-cat-blue',
+  tunnel: 'border-cat-tunnel-line text-cat-tunnel',
 };
 
 /** A segment of the axis B hole: ringed so it shows at a glance. */

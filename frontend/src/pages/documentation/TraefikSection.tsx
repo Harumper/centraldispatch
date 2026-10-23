@@ -30,7 +30,7 @@ export default function TraefikSection() {
           </div>
           <div className="bg-surface-secondary rounded-lg p-4 border border-orange-500/50">
             <div className="flex items-center gap-2 mb-2">
-              <div className="w-3 h-3 rounded-full bg-orange-500" />
+              <div className="w-3 h-3 rounded-full bg-cat-orange-border" />
               <span className="font-medium text-content-primary">{t('docs:traefik.dispatcher')}</span>
             </div>
             <ul className="text-sm text-content-secondary space-y-1">
@@ -59,7 +59,7 @@ netbird:    port 33073 (UDP)     -> UDP passthrough`}
         <div className="flex items-center gap-2 text-sm flex-wrap">
           <span className="px-2 py-1 bg-surface-tertiary text-neutral rounded">PENDING</span>
           <ChevronRightIcon className="h-4 w-4 text-content-muted" />
-          <span className="px-2 py-1 bg-blue-500/20 text-blue-300 rounded">Deploy</span>
+          <span className="px-2 py-1 badge-cat-blue rounded">Deploy</span>
           <ChevronRightIcon className="h-4 w-4 text-content-muted" />
           <span className="px-2 py-1 badge-success rounded">RUNNING</span>
           <ChevronRightIcon className="h-4 w-4 text-content-muted" />

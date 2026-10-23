@@ -209,7 +209,7 @@ export default function InstanceDetail() {
       }
       title={instance.name}
       badges={<>
-        <span className={`text-xs px-2 py-0.5 rounded ${instance.role === 'MASTER' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'}`}>{instance.role}</span>
+        <span className={`text-xs px-2 py-0.5 rounded ${instance.role === 'MASTER' ? 'badge-cat-purple' : 'badge-cat-blue'}`}>{instance.role}</span>
         <span className={`text-xs px-2 py-0.5 rounded ${running ? 'badge-success' : 'badge-neutral'}`}>{instance.status}</span>
       </>}
       links={links}

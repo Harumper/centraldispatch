@@ -139,7 +139,7 @@ export default function StepDomainRoute({ route, setRoute, domains, getPreviewUr
                 {getPreviewUrl()}
               </span>
               <span className="text-content-muted">→</span>
-              <span className="text-orange-400 font-mono text-sm">
+              <span className="text-cat-orange-accent font-mono text-sm">
                 {getServiceUrl()}
               </span>
             </div>

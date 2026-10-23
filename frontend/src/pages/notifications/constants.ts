@@ -13,8 +13,8 @@ export const channelTypeIcons: Record<string, ComponentType<{ className?: string
 };
 
 export const channelTypeColors: Record<string, string> = {
-  EMAIL: 'text-blue-400 bg-blue-500/20',
-  DISCORD: 'text-purple-400 bg-purple-500/20',
-  SIGNAL: 'text-green-400 bg-success-bg',
+  EMAIL: 'text-cat-blue-accent bg-cat-blue-badge',
+  DISCORD: 'text-cat-purple-accent bg-cat-purple-badge',
+  SIGNAL: 'text-cat-green-accent bg-success-bg',
 };
 

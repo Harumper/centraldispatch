@@ -66,7 +66,7 @@ export default function UserTable({ users, currentUserEmail, onRowClick }: UserT
                 </span>
               </td>
               <td className="px-4 py-3">
-                <span className={`text-xs ${user.useKeycloakRole ? 'text-blue-400' : 'text-content-secondary'}`}>
+                <span className={`text-xs ${user.useKeycloakRole ? 'text-cat-blue-accent' : 'text-content-secondary'}`}>
                   {user.useKeycloakRole ? 'Keycloak' : t('users:roleSourceLocal')}
                 </span>
                 {user.keycloakRoles?.length > 0 && (

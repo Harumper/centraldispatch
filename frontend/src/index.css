@@ -62,6 +62,14 @@
   --color-warning-solid: var(--color-amber-700);
   --color-warning-solid-hover: var(--color-amber-800);
   --color-on-warning-solid: #ffffff;
+
+  /* Category tokens NAMED BY CATEGORY (not a status): the VPN tunnel (blue) and the Pro agent (purple) of the TLS transit
+     view, on the theme-aware category palette (canvasTheme.css). The tunnel's line is its border at half strength. */
+  --color-cat-tunnel: var(--color-cat-blue);
+  --color-cat-tunnel-badge: var(--color-cat-blue-badge);
+  --color-cat-tunnel-line: color-mix(in oklab, var(--color-cat-blue-border) 50%, transparent);
+  --color-cat-agent: var(--color-cat-purple);
+  --color-cat-agent-badge: var(--color-cat-purple-badge);
 }
 
 /* Status + link values for the two DARK themes: EXACTLY today's look — the classes they replace

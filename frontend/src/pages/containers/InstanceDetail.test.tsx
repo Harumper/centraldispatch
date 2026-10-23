@@ -54,7 +54,7 @@ describe('InstanceDetail layout contract', () => {
     expect(container.querySelector('.p-3.rounded-xl.bg-success-bg')).not.toBeNull();
     // Role/status also appear in the config card: take the header badges (spans with the badge classes).
     const badge = (text: string) => screen.getAllByText(text).find(e => e.tagName === 'SPAN' && e.className.includes('px-2'))!;
-    expect(badge('DISPATCHER')).toHaveClass('bg-blue-500/20');
+    expect(badge('DISPATCHER')).toHaveClass('badge-cat-blue'); // role = category token
     expect(badge('RUNNING')).toHaveClass('badge-success');
     for (const name of ['containers:stop', 'containers:deploy', 'containers:update', 'containers:actions.autoUpdateOff']) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(tabLabels()).toEqual(['containers:tabs.configuration', 'containers:tabs.entryPoints', 'containers:tabs.waf', 'containers:tabs.logs', 'containers:tabs.configPreview', 'common:dangerZone']); // the deletion: its own LAST tab

@@ -29,13 +29,13 @@ const getRoutingModeLabel = (mode: RoutingMode): string => {
 };
 
 const getTransportColor = (transport: TransportProtocol): string =>
-  transport === 'UDP' ? 'bg-orange-500/20 text-orange-300' : 'bg-blue-500/20 text-blue-300';
+  transport === 'UDP' ? 'badge-cat-orange' : 'badge-cat-blue';
 
 const getRoutingColor = (mode: RoutingMode): string => {
   const colors: Record<string, string> = {
     HTTP: 'badge-success',
-    HTTPS: 'bg-emerald-500/20 text-emerald-300',
-    TCP_PASSTHROUGH: 'bg-purple-500/20 text-purple-300',
+    HTTPS: 'badge-cat-emerald',
+    TCP_PASSTHROUGH: 'badge-cat-purple',
     UDP_PASSTHROUGH: 'badge-warning',
   };
   return colors[mode] || 'badge-neutral';

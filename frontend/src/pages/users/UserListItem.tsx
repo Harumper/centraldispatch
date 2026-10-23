@@ -20,8 +20,8 @@ export default function UserListItem({ user: u, currentUserEmail }: Props) {
     <DataViewListItem
       onClick={() => navigate(`/users/${u.id}`)}
       icon={UserIcon}
-      iconColor={u.role === 'ADMIN' ? 'text-danger' : u.role === 'OPERATOR' ? 'text-warning' : u.role === 'CLIENT' ? 'text-purple-400' : 'text-blue-400'}
-      iconBg={u.role === 'ADMIN' ? 'bg-danger-bg' : u.role === 'OPERATOR' ? 'bg-warning-bg' : u.role === 'CLIENT' ? 'bg-purple-500/20' : 'bg-blue-500/20'}
+      iconColor={u.role === 'ADMIN' ? 'text-danger' : u.role === 'OPERATOR' ? 'text-warning' : u.role === 'CLIENT' ? 'text-cat-purple-accent' : 'text-cat-blue-accent'}
+      iconBg={u.role === 'ADMIN' ? 'bg-danger-bg' : u.role === 'OPERATOR' ? 'bg-warning-bg' : u.role === 'CLIENT' ? 'bg-cat-purple-badge' : 'bg-cat-blue-badge'}
       title={`${u.name || u.email}${titleSuffix}`}
       badges={[
         { label: t(roleBadge.label), className: roleBadge.color, icon: roleBadge.icon },

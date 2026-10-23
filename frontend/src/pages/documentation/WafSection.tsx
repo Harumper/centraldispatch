@@ -121,7 +121,7 @@ export default function WafSection() {
                 <td className="py-2 px-3">{t('docs:waf.levelMediumDesc')}</td>
               </tr>
               <tr className="border-b border-surface-secondary">
-                <td className="py-2 px-3"><span className="px-2 py-0.5 bg-orange-500/20 text-orange-300 rounded">{t('docs:waf.levelHigh')}</span></td>
+                <td className="py-2 px-3"><span className="px-2 py-0.5 badge-cat-orange rounded">{t('docs:waf.levelHigh')}</span></td>
                 <td className="py-2 px-3">3</td>
                 <td className="py-2 px-3">3</td>
                 <td className="py-2 px-3">{t('docs:waf.levelHighDesc')}</td>

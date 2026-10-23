@@ -16,7 +16,7 @@ export default function InstanceGridItem({ instance: i }: { instance: TraefikIns
   const badges = [
     {
       label: i.role,
-      className: i.role === 'MASTER' ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300',
+      className: i.role === 'MASTER' ? 'badge-cat-purple' : 'badge-cat-blue',
     },
     {
       label: i.status,
@@ -28,8 +28,8 @@ export default function InstanceGridItem({ instance: i }: { instance: TraefikIns
     <DataViewGridItem
       onClick={() => navigate(`/containers/${i.id}`)}
       icon={ServerStackIcon}
-      iconColor={hc.iconColor ?? (i.role === 'MASTER' ? 'text-purple-400' : 'text-blue-400')}
-      iconBg={hc.iconBg ?? (i.role === 'MASTER' ? 'bg-purple-500/20' : 'bg-blue-500/20')}
+      iconColor={hc.iconColor ?? (i.role === 'MASTER' ? 'text-cat-purple-accent' : 'text-cat-blue-accent')}
+      iconBg={hc.iconBg ?? (i.role === 'MASTER' ? 'bg-cat-purple-badge' : 'bg-cat-blue-badge')}
       statusDot={hc.statusDot}
       borderColor={hc.borderColor}
       tooltip={tooltip}

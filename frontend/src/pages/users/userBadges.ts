@@ -32,7 +32,7 @@ export const NO_ACCESS_BADGE = 'badge-danger border border-danger-border';
 /** Colour of the "how this user signs in" badge (derived authProvider). */
 export const PROVIDER_BADGE: Record<NonNullable<import('../../types/models').User['authProvider']>, string> = {
   local: 'badge-info',
-  sso: 'bg-blue-500/20 text-blue-300',
+  sso: 'badge-cat-blue',
   linked: 'bg-primary-500/20 text-link-hover',
   pending_sso: 'bg-warning-bg text-warning',
   none: 'badge-danger',

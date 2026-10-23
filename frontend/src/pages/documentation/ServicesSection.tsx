@@ -5,8 +5,8 @@ import TlsPostureDoc from './TlsPostureDoc';
 
 const HEALTH_METHODS = [
   { label: 'TCP', color: 'badge-success', descKey: 'methodTcp' },
-  { label: 'HEAD', color: 'bg-blue-500/20 text-blue-300', descKey: 'methodHead' },
-  { label: 'GET', color: 'bg-purple-500/20 text-purple-300', descKey: 'methodGet' },
+  { label: 'HEAD', color: 'badge-cat-blue', descKey: 'methodHead' },
+  { label: 'GET', color: 'badge-cat-purple', descKey: 'methodGet' },
   { label: 'ICMP', color: 'badge-info', descKey: 'methodIcmp' },
   { label: 'NONE', color: 'badge-neutral', descKey: 'methodNone' },
 ] as const;

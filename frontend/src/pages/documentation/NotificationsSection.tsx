@@ -16,8 +16,8 @@ export default function NotificationsSection() {
         <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:notifications.channelTypes')}</h3>
         <div className="space-y-2">
           {([
-            { label: 'Email', color: 'bg-blue-500/20 text-blue-300', descKey: 'channelEmailDesc' },
-            { label: 'Discord', color: 'bg-purple-500/20 text-purple-300', descKey: 'channelDiscordDesc' },
+            { label: 'Email', color: 'badge-cat-blue', descKey: 'channelEmailDesc' },
+            { label: 'Discord', color: 'badge-cat-purple', descKey: 'channelDiscordDesc' },
             { label: 'Signal', color: 'badge-success', descKey: 'channelSignalDesc' },
           ] as const).map(({ label, color, descKey }) => (
             <div key={label} className="flex items-center gap-3 p-3 bg-surface-secondary rounded-lg border border-border">
@@ -35,7 +35,7 @@ export default function NotificationsSection() {
             <div className="text-sm font-medium text-link mb-2">{t('docs:notifications.containerEvents')}</div>
             <div className="flex flex-wrap gap-2">
               {['Update available', 'Updated', 'Failed', 'Stopped', 'Started'].map((e) => (
-                <span key={e} className="text-xs px-2 py-1 rounded bg-blue-500/20 text-blue-300">{e}</span>
+                <span key={e} className="text-xs px-2 py-1 rounded badge-cat-blue">{e}</span>
               ))}
             </div>
           </div>

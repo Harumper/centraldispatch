@@ -16,7 +16,7 @@ export default function ContainerUpdatesSection() {
       <div>
         <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:containerUpdates.updateWorkflow')}</h3>
         <div className="flex items-center gap-2 text-sm flex-wrap mb-4">
-          <span className="px-2 py-1 bg-blue-500/20 text-blue-300 rounded">{t('docs:containerUpdates.stepPreflight')}</span>
+          <span className="px-2 py-1 badge-cat-blue rounded">{t('docs:containerUpdates.stepPreflight')}</span>
           <ChevronRightIcon className="h-4 w-4 text-content-muted" />
           <span className="px-2 py-1 badge-info rounded">{t('docs:containerUpdates.stepPull')}</span>
           <ChevronRightIcon className="h-4 w-4 text-content-muted" />

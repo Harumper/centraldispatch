@@ -25,7 +25,7 @@ export default function DomainListItem({ domain: d }: Props) {
     ...(hasSyncError ? [{ label: t('domains:syncFailed', 'Sync failed'), className: 'badge-danger', icon: ExclamationTriangleIcon }] : []),
     ...(d.certificateType && d.certificateType !== 'NONE' ? [{ label: d.certificateType === 'LETSENCRYPT' ? 'LE' : d.certificateType, className: LOCK_BADGE[certLockTone(d.certificateType, d.certCheckStatus)], icon: ShieldCheckIcon }] : []), // maison TLS: the lock's tone
     ...(d.dynHost?.enabled ? [{ label: 'DynHost', className: 'badge-info', icon: SignalIcon }] : []),
-    ...(d.localZone ? [{ label: t('domains:detail.localDnsBadge'), className: 'bg-purple-500/20 text-purple-300', icon: BoltIcon }] : []),
+    ...(d.localZone ? [{ label: t('domains:detail.localDnsBadge'), className: 'badge-cat-purple', icon: BoltIcon }] : []),
     ...(localCheck ? [localCheck] : []),
   ];
 

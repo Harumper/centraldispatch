@@ -35,7 +35,7 @@ export default function TransitHopNode({ data }: NodeProps<HopData>) {
       {n.endpoint && (
         <p className="mt-1 flex flex-wrap gap-1 text-xs">
           <span className="rounded px-1.5 py-0.5 bg-surface-tertiary text-content-secondary">{t(`transit.location.${n.endpoint.location}`)}</span>
-          {data.showAgent && n.endpoint.agent && <span className="rounded px-1.5 py-0.5 bg-purple-500/20 text-purple-300" data-testid="transit-agent">{t('transit.agent')}</span>}
+          {data.showAgent && n.endpoint.agent && <span className="rounded px-1.5 py-0.5 bg-cat-agent-badge text-cat-agent" data-testid="transit-agent">{t('transit.agent')}</span>}
         </p>
       )}
       {n.kind !== 'backend' && <Handle type="source" position={Position.Right} isConnectable={false} className={HANDLE} />}

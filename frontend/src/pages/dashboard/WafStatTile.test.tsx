@@ -31,7 +31,7 @@ describe('WafStatTile', () => {
     expect(screen.queryByTestId('waf-hint')).toBeNull();
     const card = screen.getByTestId('stat-card');
     expect(card.textContent).toBe('dashboard:stats.waf1'); // nothing but title and count
-    expect(card.className).toContain('hover:border-red-500');
+    expect(card.className).toContain('hover:border-cat-red-border'); // tile identity on the category token
     expect(screen.getByRole('link')).toHaveAttribute('href', '/waf');
   });
 });

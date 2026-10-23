@@ -12,13 +12,15 @@ interface StatCardProps {
   hint?: ReactNode;
 }
 
+// Tile IDENTITY colours (not a status): the theme-aware category tokens (canvasTheme.css), identical to the former palette in
+// dark. Literal class strings — Tailwind only generates the classes it finds written out.
 const colorMap: Record<string, { border: string; bg: string; text: string }> = {
-  purple: { border: 'hover:border-purple-500', bg: 'bg-purple-500/20', text: 'text-purple-400' },
-  green: { border: 'hover:border-green-500', bg: 'bg-success-bg', text: 'text-green-400' },
-  blue: { border: 'hover:border-blue-500', bg: 'bg-blue-500/20', text: 'text-blue-400' },
-  orange: { border: 'hover:border-orange-500', bg: 'bg-orange-500/20', text: 'text-orange-400' },
-  amber: { border: 'hover:border-amber-500', bg: 'bg-warning-bg', text: 'text-amber-400' },
-  red: { border: 'hover:border-red-500', bg: 'bg-danger-bg', text: 'text-red-400' },
+  purple: { border: 'hover:border-cat-purple-border', bg: 'bg-cat-purple-badge', text: 'text-cat-purple-accent' },
+  green: { border: 'hover:border-cat-green-border', bg: 'bg-cat-green-badge', text: 'text-cat-green-accent' },
+  blue: { border: 'hover:border-cat-blue-border', bg: 'bg-cat-blue-badge', text: 'text-cat-blue-accent' },
+  orange: { border: 'hover:border-cat-orange-border', bg: 'bg-cat-orange-badge', text: 'text-cat-orange-accent' },
+  amber: { border: 'hover:border-cat-amber-border', bg: 'bg-cat-amber-badge', text: 'text-cat-amber-accent' },
+  red: { border: 'hover:border-cat-red-border', bg: 'bg-cat-red-badge', text: 'text-cat-red-accent' },
 };
 
 /**

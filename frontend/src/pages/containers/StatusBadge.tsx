@@ -57,7 +57,7 @@ export function RoleBadge({ role }: RoleBadgeProps) {
   const isMaster = role === 'MASTER';
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-      isMaster ? 'bg-purple-500/20 text-purple-300' : 'bg-blue-500/20 text-blue-300'
+      isMaster ? 'badge-cat-purple' : 'badge-cat-blue'
     }`}>
       {isMaster ? t('common:roles.master') : t('common:roles.dispatcher')}
     </span>
@@ -107,13 +107,13 @@ export function ActionMenu({ instance, onAction, isLoading }: ActionMenuProps) {
   const deployLabel = instance.status === 'PENDING' ? t('containers:deploy') : t('containers:redeploy');
 
   const actions: MenuItem[] = [
-    { key: 'logs', label: t('containers:viewLogs'), icon: CommandLineIcon, color: 'text-orange-400' },
-    { key: 'config', label: t('containers:previewConfig'), icon: DocumentTextIcon, color: 'text-cyan-400' },
-    { key: 'deploy', label: deployLabel, icon: ArrowPathIcon, color: 'text-blue-400' },
+    { key: 'logs', label: t('containers:viewLogs'), icon: CommandLineIcon, color: 'text-cat-orange-accent' },
+    { key: 'config', label: t('containers:previewConfig'), icon: DocumentTextIcon, color: 'text-cat-cyan-accent' },
+    { key: 'deploy', label: deployLabel, icon: ArrowPathIcon, color: 'text-cat-blue-accent' },
     { type: 'divider' },
-    { key: 'update', label: t('containers:update'), icon: ArrowUpCircleIcon, color: 'text-emerald-400', disabled: instance.status === 'PENDING' },
+    { key: 'update', label: t('containers:update'), icon: ArrowUpCircleIcon, color: 'text-cat-emerald-accent', disabled: instance.status === 'PENDING' },
     { type: 'divider' },
-    { key: 'delete', label: t('common:delete'), icon: TrashIcon, color: 'text-red-400', disabled: instance.status === 'RUNNING' },
+    { key: 'delete', label: t('common:delete'), icon: TrashIcon, color: 'text-cat-red-accent', disabled: instance.status === 'RUNNING' },
   ];
 
   return (

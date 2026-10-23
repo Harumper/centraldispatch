@@ -14,7 +14,7 @@ const statusColors: Record<ServiceStatus, string> = {
 };
 const envColors: Record<string, string> = {
   production: 'badge-danger', staging: 'bg-warning-bg text-warning',
-  development: 'bg-blue-500/20 text-blue-300', testing: 'bg-purple-500/20 text-purple-300',
+  development: 'badge-cat-blue', testing: 'badge-cat-purple',
 };
 
 interface Props { service: Service; posture?: ServicePosture; reco?: 'alert' | 'upgrade' | null; onHealthCheck?: (id: string) => void; isHealthChecking?: boolean }

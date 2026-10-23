@@ -8,7 +8,7 @@ import type { TraefikInstance } from '../../types/models';
 
 interface Props { instance: TraefikInstance; onDeploy?: (id: string) => void; onLogs?: (i: TraefikInstance) => void }
 
-const roleColors: Record<string, string> = { MASTER: 'bg-purple-500/20 text-purple-300', DISPATCHER: 'bg-blue-500/20 text-blue-300' };
+const roleColors: Record<string, string> = { MASTER: 'badge-cat-purple', DISPATCHER: 'badge-cat-blue' };
 
 export default function InstanceListItem({ instance: i, onDeploy, onLogs }: Props) {
   const { t } = useTranslation(['containers', 'common']);
@@ -28,8 +28,8 @@ export default function InstanceListItem({ instance: i, onDeploy, onLogs }: Prop
     <DataViewListItem
       onClick={() => navigate(`/containers/${i.id}`)}
       icon={ServerStackIcon}
-      iconColor={hc.iconColor ?? (i.role === 'MASTER' ? 'text-purple-400' : 'text-blue-400')}
-      iconBg={hc.iconBg ?? (i.role === 'MASTER' ? 'bg-purple-500/20' : 'bg-blue-500/20')}
+      iconColor={hc.iconColor ?? (i.role === 'MASTER' ? 'text-cat-purple-accent' : 'text-cat-blue-accent')}
+      iconBg={hc.iconBg ?? (i.role === 'MASTER' ? 'bg-cat-purple-badge' : 'bg-cat-blue-badge')}
       statusDot={hc.statusDot}
       borderColor={hc.borderColor}
       tooltip={tooltip}

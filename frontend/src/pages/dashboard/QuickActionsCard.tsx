@@ -21,10 +21,10 @@ function QuickAction({ to, icon: Icon, tint, title, desc }: { to: string; icon: 
 
 const ACTIONS: ReadonlyArray<{ to: string; icon: Icon; tint: string; key: string }> = [
   { to: '/canvas', icon: Squares2X2Icon, tint: 'text-link', key: 'openCanvas' },
-  { to: '/containers', icon: ServerStackIcon, tint: 'text-purple-400', key: 'addInstance' },
-  { to: '/domains', icon: GlobeAltIcon, tint: 'text-green-400', key: 'addDomain' },
-  { to: '/services/new', icon: CubeIcon, tint: 'text-cyan-400', key: 'addService' },
-  { to: '/backends/new', icon: CircleStackIcon, tint: 'text-amber-400', key: 'addBackend' },
+  { to: '/containers', icon: ServerStackIcon, tint: 'text-cat-purple-accent', key: 'addInstance' },
+  { to: '/domains', icon: GlobeAltIcon, tint: 'text-cat-green-accent', key: 'addDomain' },
+  { to: '/services/new', icon: CubeIcon, tint: 'text-cat-cyan-accent', key: 'addService' },
+  { to: '/backends/new', icon: CircleStackIcon, tint: 'text-cat-amber-accent', key: 'addBackend' },
   { to: '/settings', icon: Cog6ToothIcon, tint: 'text-content-secondary', key: 'settings' },
 ];
 

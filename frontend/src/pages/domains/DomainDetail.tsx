@@ -180,7 +180,7 @@ export default function DomainDetail() {
       links={links}
       badges={<>
         <Link to={tlsDomainPath(domain.id)} data-testid="domain-cert-badge" title={t('domains:certificate.manageInTls')} className="text-xs px-2 py-0.5 rounded badge-info hover:opacity-80">{domain.certificateType}</Link>
-        {domain.localZone && <span className="text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">{t('domains:detail.localDnsBadge')}</span>}
+        {domain.localZone && <span className="text-xs px-2 py-0.5 rounded badge-cat-purple">{t('domains:detail.localDnsBadge')}</span>}
         <LocalCheckBadge localZone={domain.localZone} localCheckStatus={domain.localCheckStatus} localCheckedAt={domain.localCheckedAt} onClick={() => setActiveTab('dns')} />
       </>}
       actions={

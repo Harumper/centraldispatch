@@ -5,9 +5,9 @@ import type { WafEvent } from './wafLogParser';
 
 const SEVERITY_STYLE: Record<string, string> = {
   CRITICAL: 'badge-danger',
-  ERROR: 'bg-orange-500/20 text-orange-300',
+  ERROR: 'badge-cat-orange',
   WARNING: 'badge-warning',
-  NOTICE: 'bg-blue-500/20 text-blue-300',
+  NOTICE: 'badge-cat-blue',
 };
 
 const TOP_RULES = 8;

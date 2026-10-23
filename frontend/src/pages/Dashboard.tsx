@@ -157,8 +157,8 @@ export default function Dashboard() {
                       <span
                         className={`text-xs px-2 py-1 rounded ${
                           instance.role === 'MASTER'
-                            ? 'bg-purple-500/20 text-purple-300'
-                            : 'bg-blue-500/20 text-blue-300'
+                            ? 'badge-cat-purple'
+                            : 'badge-cat-blue'
                         }`}
                       >
                         {instance.role}
