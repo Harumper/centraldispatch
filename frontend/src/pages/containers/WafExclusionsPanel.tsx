@@ -119,7 +119,7 @@ export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, 
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
         <h4 className="text-sm font-medium text-content-secondary flex items-center gap-2">
-          <ShieldExclamationIcon className="h-4 w-4 text-amber-400" />
+          <ShieldExclamationIcon className="h-4 w-4 text-warning" />
           {t('waf:exclusions.title')} ({exclusions.length})
         </h4>
       </div>
@@ -168,7 +168,7 @@ export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, 
                   ))}
                 </div>
               </div>
-              <button onClick={() => removeExclusion(i)} className="p-1 text-red-400 hover:text-danger ml-3" title={t('waf:exclusions.remove')}>
+              <button onClick={() => removeExclusion(i)} className="p-1 text-danger hover:text-danger ml-3" title={t('waf:exclusions.remove')}>
                 <TrashIcon className="h-4 w-4" />
               </button>
             </div>

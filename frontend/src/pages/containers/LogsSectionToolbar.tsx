@@ -83,8 +83,8 @@ export default function LogsSectionToolbar({ tailLines, setTailLines, filter, se
           {/* Stats */}
           <div className="flex items-center gap-2 text-xs text-content-muted">
             <span>{t('containers:logs.linesCount', { count: stats.total })}</span>
-            {stats.errors > 0 && <span className="text-red-400">{t('containers:logs.errorsCount', { count: stats.errors })}</span>}
-            {stats.warnings > 0 && <span className="text-yellow-400">{t('containers:logs.warningsCount', { count: stats.warnings })}</span>}
+            {stats.errors > 0 && <span className="text-danger">{t('containers:logs.errorsCount', { count: stats.errors })}</span>}
+            {stats.warnings > 0 && <span className="text-warning">{t('containers:logs.warningsCount', { count: stats.warnings })}</span>}
           </div>
         </div>
 
@@ -93,7 +93,7 @@ export default function LogsSectionToolbar({ tailLines, setTailLines, filter, se
           <button
             onClick={onToggleStream}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-              isStreaming ? 'bg-success-bg text-green-400 hover:bg-green-500/30' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary'
+              isStreaming ? 'bg-success-bg text-success hover:bg-success-border' : 'bg-surface-tertiary text-content-secondary hover:bg-surface-tertiary'
             }`}
             title={isStreaming ? t('containers:logs.pauseStream') : t('containers:logs.resumeStream')}
           >

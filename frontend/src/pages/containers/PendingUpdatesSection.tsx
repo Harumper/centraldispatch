@@ -39,8 +39,8 @@ export default function PendingUpdatesSection({ onStartUpdate }: PendingUpdatesS
   }
 
   return (
-    <div className="bg-amber-500/10 border border-warning-border rounded-xl p-5">
-      <h3 className="text-lg font-semibold text-amber-400 mb-3 flex items-center gap-2">
+    <div className="bg-warning-bg border border-warning-border rounded-xl p-5">
+      <h3 className="text-lg font-semibold text-warning mb-3 flex items-center gap-2">
         <ExclamationTriangleIcon className="h-5 w-5" />
         {updateStatus.pendingUpdates} {t('containers:pendingUpdates.title')}
       </h3>
@@ -64,7 +64,7 @@ export default function PendingUpdatesSection({ onStartUpdate }: PendingUpdatesS
                   onStartUpdate(pending.instanceId, pending.instanceName);
                 }
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-warning-bg text-amber-400 rounded-lg hover:bg-amber-500/30 transition-colors text-sm font-medium"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-warning-bg text-warning rounded-lg hover:bg-warning-border transition-colors text-sm font-medium"
             >
               <ArrowUpCircleIcon className="h-4 w-4" />
               {t('containers:pendingUpdates.applyUpdate')}

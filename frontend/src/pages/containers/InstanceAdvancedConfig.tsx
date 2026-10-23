@@ -92,11 +92,11 @@ export default function InstanceAdvancedConfig({ instanceId, initialValue }: Pro
       />
 
       {validationError && (
-        <p className="mt-2 text-sm text-red-400 whitespace-pre-wrap">{validationError}</p>
+        <p className="mt-2 text-sm text-danger whitespace-pre-wrap">{validationError}</p>
       )}
 
       {overrides.length > 0 && (
-        <div className="mt-3 p-3 rounded-lg border border-amber-500/40 bg-amber-500/10">
+        <div className="mt-3 p-3 rounded-lg border border-warning-border bg-warning-bg">
           <p className="text-sm font-medium text-warning">{t('containers:advancedYaml.overrideTitle')}</p>
           <ul className="mt-1 space-y-0.5">
             {overrides.map((o, i) => (

@@ -199,8 +199,8 @@ export default function LogsSection({ instance }: LogsSectionProps) {
         </span>
         <div className="flex items-center gap-3">
           {isStreaming && (
-            <span className="flex items-center gap-1.5 text-green-400">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" /> {t('containers:logs.live')}
+            <span className="flex items-center gap-1.5 text-success">
+              <span className="w-2 h-2 bg-success rounded-full animate-pulse" /> {t('containers:logs.live')}
             </span>
           )}
           {!autoScroll && (

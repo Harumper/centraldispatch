@@ -37,7 +37,7 @@ export default function InstanceAcmeCard({ instance }: { instance: TraefikInstan
   return (
     <div className="mt-6 p-4 bg-surface-tertiary rounded-lg flex items-center justify-between gap-4" data-testid="instance-acme-card">
       <div className="flex items-center gap-3 min-w-0">
-        <LockClosedIcon className="h-5 w-5 text-green-400 shrink-0" />
+        <LockClosedIcon className="h-5 w-5 text-success shrink-0" />
         <div className="min-w-0">
           <p className="text-xs text-content-muted mb-0.5">{t('containers:acme.title')}</p>
           <p className="text-sm text-content-primary truncate" title={text}>{text}</p>

@@ -71,7 +71,7 @@ export default function InstanceFormFields({ formData, setFormData, masterInstan
         </label>
       )}
       {isDispatcher && formData.standalone && (
-        <div role="note" className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-warning" data-testid="standalone-warning">
+        <div role="note" className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-bg px-4 py-3 text-sm text-warning" data-testid="standalone-warning">
           <ExclamationTriangleIcon className="h-5 w-5 shrink-0" /><span>{t('form.standaloneWarning')}</span>
         </div>
       )}

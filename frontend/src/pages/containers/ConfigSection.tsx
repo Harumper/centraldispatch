@@ -48,7 +48,7 @@ export default function ConfigSection({
   const imageBadge = !deployed
     ? { text: t('containers:config.notDeployed'), className: 'badge-neutral' }
     : updateAvailable
-      ? { text: t('containers:config.updateAvailable'), className: 'bg-yellow-500/20 text-yellow-300' }
+      ? { text: t('containers:config.updateAvailable'), className: 'bg-warning-bg text-warning' }
       : { text: t('containers:config.upToDate'), className: 'badge-success' };
   const imageTitle = versionInfo?.imageId ? `${t('containers:config.imageDigest')}: ${versionInfo.imageId.replace('sha256:', '').slice(0, 12)}` : undefined;
   const networks = versionInfo?.networks?.length ? versionInfo.networks.join(', ') : 'N/A';

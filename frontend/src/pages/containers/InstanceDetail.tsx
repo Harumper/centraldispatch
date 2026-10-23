@@ -204,7 +204,7 @@ export default function InstanceDetail() {
       back={back}
       icon={
         <div className={`p-3 rounded-xl ${running ? 'bg-success-bg' : 'bg-surface-tertiary'}`}>
-          <ServerStackIcon className={`h-7 w-7 ${running ? 'text-green-400' : 'text-content-secondary'}`} />
+          <ServerStackIcon className={`h-7 w-7 ${running ? 'text-success' : 'text-content-secondary'}`} />
         </div>
       }
       title={instance.name}

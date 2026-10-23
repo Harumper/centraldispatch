@@ -184,7 +184,7 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
                         <div className="flex items-center gap-2">
                           <button onClick={() => handleEditEntryPoint(ep)} className="p-1 text-content-secondary hover:text-content-primary"><PencilIcon className="h-4 w-4" /></button>
                           <button onClick={async () => { if (await confirm({ title: t('containers:entryPoints.deleteTitle'), message: t('containers:entryPoints.deleteMessage'), confirmLabel: t('common:delete'), variant: 'danger' })) deleteEntryPointMutation.mutate({ instanceId: selectedInstance.id, epId: ep.id }); }}
-                            className="p-1 text-red-400 hover:text-danger"><TrashIcon className="h-4 w-4" /></button>
+                            className="p-1 text-danger hover:text-danger"><TrashIcon className="h-4 w-4" /></button>
                         </div>
                       </div>
                     ))}

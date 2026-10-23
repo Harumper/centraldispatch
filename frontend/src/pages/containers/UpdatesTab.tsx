@@ -71,15 +71,15 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
         </div>
         <div className="bg-surface-secondary rounded-xl p-4 border border-border">
           <div className="flex items-center gap-2 mb-2">
-            <ExclamationTriangleIcon className="h-5 w-5 text-amber-400" />
+            <ExclamationTriangleIcon className="h-5 w-5 text-warning" />
             <span className="text-sm text-content-secondary">{t('containers:updates.pendingTitle')}</span>
           </div>
-          <div className="text-2xl font-bold text-amber-400">{updateStatus?.pendingUpdates || 0}</div>
+          <div className="text-2xl font-bold text-warning">{updateStatus?.pendingUpdates || 0}</div>
           <p className="text-xs text-content-muted mt-1">{t('containers:updates.monitored', { count: updateStatus?.instances?.total || 0 })}</p>
         </div>
         <div className="bg-surface-secondary rounded-xl p-4 border border-border">
           <div className="flex items-center gap-2 mb-2">
-            <CheckCircleIcon className="h-5 w-5 text-green-400" />
+            <CheckCircleIcon className="h-5 w-5 text-success" />
             <span className="text-sm text-content-secondary">{t('containers:updates.lastUpdate')}</span>
           </div>
           <div className="text-sm text-content-primary">
@@ -91,8 +91,8 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
 
       {/* Pending Updates */}
       {updateStatus?.pendingInstances && updateStatus.pendingInstances.length > 0 && (
-        <div className="bg-amber-500/10 border border-warning-border rounded-xl p-4">
-          <h3 className="text-lg font-semibold text-amber-400 mb-3 flex items-center gap-2">
+        <div className="bg-warning-bg border border-warning-border rounded-xl p-4">
+          <h3 className="text-lg font-semibold text-warning mb-3 flex items-center gap-2">
             <ExclamationTriangleIcon className="h-5 w-5" />
             {t('containers:updates.pendingAvailable')}
           </h3>
@@ -109,7 +109,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                       onStartUpdate(pending.instanceId, pending.instanceName);
                     }
                   }}
-                  className="px-3 py-1.5 bg-warning-bg text-amber-400 rounded-lg hover:bg-amber-500/30 text-sm font-medium"
+                  className="px-3 py-1.5 bg-warning-bg text-warning rounded-lg hover:bg-warning-border text-sm font-medium"
                 >
                   {t('containers:pendingUpdates.applyUpdate')}
                 </button>
@@ -128,7 +128,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
           </h3>
           <div className="flex items-center gap-2">
             <span className="text-xs text-content-muted">{t('containers:updates.autoRefresh')}</span>
-            <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+            <div className="w-2 h-2 bg-success rounded-full animate-pulse"></div>
           </div>
         </div>
 
@@ -139,11 +139,11 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-3">
                     {log.success === true ? (
-                      <CheckCircleIcon className="h-5 w-5 text-green-400 mt-0.5 flex-shrink-0" />
+                      <CheckCircleIcon className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
                     ) : log.success === false ? (
-                      <XCircleIcon className="h-5 w-5 text-red-400 mt-0.5 flex-shrink-0" />
+                      <XCircleIcon className="h-5 w-5 text-danger mt-0.5 flex-shrink-0" />
                     ) : log.updateAvailable ? (
-                      <ExclamationTriangleIcon className="h-5 w-5 text-amber-400 mt-0.5 flex-shrink-0" />
+                      <ExclamationTriangleIcon className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
                     ) : (
                       <InformationCircleIcon className="h-5 w-5 text-blue-400 mt-0.5 flex-shrink-0" />
                     )}
@@ -151,13 +151,13 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                       <div className="flex items-center gap-2">
                         <span className="text-content-primary font-medium">{log.instanceName}</span>
                         {log.updateAvailable && !log.updateApplied && (
-                          <span className="px-2 py-0.5 text-xs bg-warning-bg text-amber-400 rounded">{t('containers:updates.badgeAvailable')}</span>
+                          <span className="px-2 py-0.5 text-xs bg-warning-bg text-warning rounded">{t('containers:updates.badgeAvailable')}</span>
                         )}
                         {log.updateApplied && log.success && (
-                          <span className="px-2 py-0.5 text-xs bg-success-bg text-green-400 rounded">{t('containers:updates.badgeApplied')}</span>
+                          <span className="px-2 py-0.5 text-xs bg-success-bg text-success rounded">{t('containers:updates.badgeApplied')}</span>
                         )}
                         {log.updateApplied && log.success === false && (
-                          <span className="px-2 py-0.5 text-xs bg-danger-bg text-red-400 rounded">{t('containers:updates.badgeFailed')}</span>
+                          <span className="px-2 py-0.5 text-xs bg-danger-bg text-danger rounded">{t('containers:updates.badgeFailed')}</span>
                         )}
                       </div>
                       <div className="text-sm text-content-secondary mt-1">
@@ -173,7 +173,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                           {t('containers:updates.remote')} {log.newDigest?.substring(0, 20)}...
                         </div>
                       )}
-                      {log.error && <div className="text-sm text-red-400 mt-1">{log.error}</div>}
+                      {log.error && <div className="text-sm text-danger mt-1">{log.error}</div>}
                     </div>
                   </div>
                   <div className="text-right">

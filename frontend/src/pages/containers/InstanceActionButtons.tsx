@@ -22,13 +22,13 @@ export default function InstanceActionButtons({ instance, running, pending, onSt
       <div className="flex flex-wrap items-center gap-2">
         {running ? (
           <button onClick={() => onStop()} disabled={pending.stop}
-            className="flex items-center gap-2 px-4 py-2 bg-danger-bg text-red-400 rounded-lg hover:bg-red-500/30 disabled:opacity-50 transition-colors">
+            className="flex items-center gap-2 px-4 py-2 bg-danger-bg text-danger rounded-lg hover:bg-danger-border disabled:opacity-50 transition-colors">
             <StopIcon className={`h-4 w-4 ${pending.stop ? 'animate-pulse' : ''}`} />
             {pending.stop ? t('containers:actions.stopping') : t('containers:stop')}
           </button>
         ) : instance.status === 'STOPPED' ? (
           <button onClick={() => onStart()} disabled={pending.start}
-            className="flex items-center gap-2 px-4 py-2 bg-success-bg text-green-400 rounded-lg hover:bg-green-500/30 disabled:opacity-50 transition-colors">
+            className="flex items-center gap-2 px-4 py-2 bg-success-bg text-success rounded-lg hover:bg-success-border disabled:opacity-50 transition-colors">
             <PlayIcon className={`h-4 w-4 ${pending.start ? 'animate-pulse' : ''}`} />
             {pending.start ? t('containers:actions.starting') : t('containers:start')}
           </button>
@@ -38,11 +38,11 @@ export default function InstanceActionButtons({ instance, running, pending, onSt
           <CogIcon className={`h-4 w-4 ${pending.deploy ? 'animate-spin' : ''}`} /> {t('containers:deploy')}
         </button>
         <button onClick={onUpdate} disabled={instance.status === 'PENDING'} title={t('containers:updateHint')}
-          className="flex items-center gap-2 px-4 py-2 bg-info-bg text-cyan-400 rounded-lg hover:bg-cyan-500/30 disabled:opacity-50 transition-colors">
+          className="flex items-center gap-2 px-4 py-2 bg-info-bg text-info rounded-lg hover:bg-info-border disabled:opacity-50 transition-colors">
           <ArrowUpCircleIcon className="h-4 w-4" /> {t('containers:update')}
         </button>
         <button onClick={onRecreate} disabled={instance.status === 'PENDING'} title={t('containers:recreateHint')}
-          className="flex items-center gap-2 px-4 py-2 badge-warning rounded-lg hover:bg-amber-500/30 disabled:opacity-50 transition-colors">
+          className="flex items-center gap-2 px-4 py-2 badge-warning rounded-lg hover:bg-warning-border disabled:opacity-50 transition-colors">
           <ArrowPathIcon className="h-4 w-4" /> {t('containers:recreate')}
         </button>
         <button onClick={() => onToggleAutoUpdate()} disabled={pending.autoUpdate}

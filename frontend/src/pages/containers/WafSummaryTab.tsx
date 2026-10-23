@@ -44,7 +44,7 @@ export default function WafSummaryTab({ instance }: WafSummaryTabProps) {
       <div className="p-6 border-b border-border/50 flex items-start justify-between gap-4">
         <div className="flex items-start gap-4">
           <div className="p-3 rounded-xl bg-warning-bg">
-            <ShieldCheckIcon className="h-7 w-7 text-amber-400" />
+            <ShieldCheckIcon className="h-7 w-7 text-warning" />
           </div>
           <div>
             <div className="flex items-center gap-3 mb-1">
