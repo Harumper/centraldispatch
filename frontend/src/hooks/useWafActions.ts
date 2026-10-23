@@ -93,6 +93,13 @@ export function useWafActions(instanceId: string) {
     },
   });
 
+  // WAF lot A — suspend / reactivate: reversible, hot reloaded; container, routing and wafEnabled kept.
+  const setSuspended = useMutation({
+    mutationFn: (suspended: boolean) => (suspended ? traefikApi.suspendWaf(instanceId) : traefikApi.resumeWaf(instanceId)),
+    onSuccess: (_res, suspended) => { toast.success(t(suspended ? 'waf:suspend.done' : 'waf:suspend.resumed')); invalidate(); },
+    onError: (error: AxiosError<WafActionErrorBody>) => { toast.error(error.response?.data?.error || t('waf:suspend.failed')); invalidate(); },
+  });
+
   const redeploy = useMutation({
     mutationFn: () => traefikApi.redeployWaf(instanceId),
     onSuccess: (res: AxiosResponse<WafDeployResponse>) =>
@@ -109,5 +116,5 @@ export function useWafActions(instanceId: string) {
   });
 
   // Brique 4: no Dispatcher-level settings any more — the WAF is set per domain (WAF page › Domains tab).
-  return { deploy, remove, removal, redeploy, routingError };
+  return { deploy, remove, removal, setSuspended, redeploy, routingError };
 }

@@ -42,7 +42,8 @@ function matchChain(domain: string, inner: string[], id: number, actions: string
   return [`${head},chain"`, ...tail.map((r, i) => `  ${r}${i === tail.length - 1 ? `,${actions}` : ',chain'}"`)];
 }
 
-export function wafHostRules(domains: WafDomainSettings[]): string[] {
+/** WAF lot A — `suspended`: every domain DetectionOnly (observes, never blocks), whatever its own mode. */
+export function wafHostRules(domains: WafDomainSettings[], opts: { suspended?: boolean } = {}): string[] {
   const on = domains.filter((d) => d.wafEnabled).sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name));
   const names = on.map((d) => d.name.toLowerCase());
   const lines: string[] = [];
@@ -53,8 +54,9 @@ export function wafHostRules(domains: WafDomainSettings[]): string[] {
     const inner = insideOf(name, names);
     const pl = getParanoiaLevel(d.wafLevel);
     const t = getAnomalyThresholds(d.wafLevel);
-    lines.push(`# ${safeComment(name, 'domain')} — ${getModSecRuleEngine(d.wafMode)}, PL${pl}${inner.length ? ` (minus ${inner.length} inner WAF domain(s))` : ''}`);
-    lines.push(...matchChain(name, inner, hostId++, `ctl:ruleEngine=${getModSecRuleEngine(d.wafMode)},setvar:tx.blocking_paranoia_level=${pl},setvar:tx.detection_paranoia_level=${pl},setvar:tx.inbound_anomaly_score_threshold=${t.inbound},setvar:tx.outbound_anomaly_score_threshold=${t.outbound}`));
+    const engine = opts.suspended ? 'DetectionOnly' : getModSecRuleEngine(d.wafMode);
+    lines.push(`# ${safeComment(name, 'domain')} — ${engine}${opts.suspended ? ` (suspended; its mode: ${getModSecRuleEngine(d.wafMode)})` : ''}, PL${pl}${inner.length ? ` (minus ${inner.length} inner WAF domain(s))` : ''}`);
+    lines.push(...matchChain(name, inner, hostId++, `ctl:ruleEngine=${engine},setvar:tx.blocking_paranoia_level=${pl},setvar:tx.detection_paranoia_level=${pl},setvar:tx.inbound_anomaly_score_threshold=${t.inbound},setvar:tx.outbound_anomaly_score_threshold=${t.outbound}`));
     for (const x of (Array.isArray(d.wafExclusions) ? d.wafExclusions : []) as Exclusion[]) {
       if (!x.path || !x.ruleIds?.length) continue;
       const urlPath = assertModsecSafe(x.path, MODSEC_PATH_RE, 'path');

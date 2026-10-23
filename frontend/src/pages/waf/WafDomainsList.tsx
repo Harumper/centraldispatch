@@ -12,9 +12,9 @@ import { domainApi } from '../../services/api';
 import WafDomainRow, { WAF_DETAIL_GRID, type WafDomain } from './WafDomainRow';
 
 /** `eligible`: the WAF sits on the Master → Dispatcher hop — a Dispatcher behind a Master (same guard as the server). */
-interface Props { instanceId: string; eligible: boolean; onDirtyChange?: (dirty: boolean) => void }
+interface Props { instanceId: string; eligible: boolean; onDirtyChange?: (dirty: boolean) => void; suspended?: boolean }
 
-export default function WafDomainsList({ instanceId, eligible, onDirtyChange }: Props) {
+export default function WafDomainsList({ instanceId, eligible, onDirtyChange, suspended }: Props) {
   const { t } = useTranslation(['waf', 'domains']);
   const [dirtyRows, setDirtyRows] = useState<Set<string>>(new Set());
   useEffect(() => { onDirtyChange?.(dirtyRows.size > 0); }, [dirtyRows, onDirtyChange]);
@@ -51,7 +51,7 @@ export default function WafDomainsList({ instanceId, eligible, onDirtyChange }: 
           <span className="text-right">{t('waf:overview.columns.actions')}</span>
         </div>
         <ul className="space-y-2">
-          {mine.map((d) => <WafDomainRow key={d.id} domain={d} instanceId={instanceId} eligible={eligible} focused={d.id === focus} onDirtyChange={markDirty} />)}
+          {mine.map((d) => <WafDomainRow key={d.id} domain={d} instanceId={instanceId} eligible={eligible} focused={d.id === focus} onDirtyChange={markDirty} suspended={suspended} />)}
         </ul>
       </div></div>
     </div>

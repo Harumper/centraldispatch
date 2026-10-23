@@ -7,6 +7,7 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { observableInstance, operableInstance } from '../../middleware/scopeGuards.js';
 import { wafImageTarget } from '../../services/waf/wafImage.js';
 import { removeDispatcherWaf } from '../../services/waf/wafRemove.js';
+import { setWafSuspended } from '../../services/waf/wafSuspend.js';
 import { adminOnly } from '../../middleware/adminOnly.js';
 
 const router = Router();
@@ -119,6 +120,25 @@ router.post('/instances/:id/waf/remove', operableInstance, requirePermission('tr
     res.status(500).json({ error: (error as Error).message || 'Failed to remove the WAF' });
   }
 });
+
+// WAF lot A — suspend (every domain DetectionOnly: observes, never blocks) / reactivate (each domain's own mode), hot
+// reloaded; container, routing and wafEnabled kept. Admin only, in the account's scope.
+for (const [op, suspended] of [['suspend', true], ['resume', false]] as const) {
+  router.post(`/instances/:id/waf/${op}`, operableInstance, requirePermission('traefik:write'), adminOnly(`${op} a Dispatcher's WAF`), async (req, res) => {
+    try {
+      const r = await setWafSuspended(req.params.id, suspended);
+      if (!r.ok) return res.status(r.status).json(r.body);
+      await logAudit({ action: AuditAction.UPDATE, category: AuditCategory.TRAEFIK, resourceType: 'WAF', resourceId: req.params.id, message: suspended ? 'WAF suspended — every domain DetectionOnly (observes, never blocks)' : 'WAF reactivated — each domain\'s own mode', userId: req.session?.user?.id });
+      if (r.reconcile?.error || r.reconcile?.masterRoutingApplied === false) {
+        return res.status(502).json({ suspended: r.suspended, reconcile: r.reconcile, error: r.reconcile.error ?? 'The WAF was recreated but the Master routing was not applied', code: 'WAF_NOT_APPLIED' });
+      }
+      res.json({ ok: true, suspended: r.suspended, reconcile: r.reconcile });
+    } catch (error) {
+      console.error(`[WAF] Error on WAF ${op}:`, error);
+      res.status(500).json({ error: (error as Error).message || `Failed to ${op} the WAF` });
+    }
+  });
+}
 
 // Get WAF logs
 router.get('/instances/:id/waf/logs', observableInstance, async (req, res) => {

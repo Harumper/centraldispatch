@@ -99,6 +99,8 @@ export interface TraefikInstance {
   dockerNetwork?: string | null;
   dockerExposedByDefault: boolean;
   wafEnabled: boolean;
+  /** WAF lot A — suspended by an admin: every domain DetectionOnly (observes, never blocks), whatever its mode. */
+  wafSuspended?: boolean;
   wafContainerName?: string | null;
   wafMode: WafMode;
   wafLevel: WafLevel;

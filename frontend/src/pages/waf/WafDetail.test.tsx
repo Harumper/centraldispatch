@@ -15,7 +15,8 @@ import { ConfirmProvider } from '../../components/ConfirmModal';
 import WafDetail from './WafDetail';
 import type { TraefikInstance } from '../../types/models';
 
-const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, updateWafSettings: vi.fn(async () => ({ data: {} })),
+const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>,
+  suspendWaf: vi.fn(async () => ({ data: { ok: true, suspended: true } })), resumeWaf: vi.fn(async () => ({ data: { ok: true, suspended: false } })), updateWafSettings: vi.fn(async () => ({ data: {} })),
   removeWaf: vi.fn(async () => ({ data: { ok: true, domains: ['shop.example.test'], reconcile: { wanted: false, action: 'undeployed' }, master: { id: 'm1', recreateRequired: true as boolean | null } } })) }));
 vi.mock('../../services/api', () => ({
   traefikApi: {
@@ -24,7 +25,7 @@ vi.mock('../../services/api', () => ({
     getWafExclusions: async () => ({ data: { exclusions: [{ path: '/oauth/', ruleIds: ['930120'], description: 'OAuth' }] } }),
     getWafExclusionPresets: async () => ({ data: [] }),
     updateWafSettings: state.updateWafSettings,
-    deployWaf: vi.fn(), removeWaf: state.removeWaf, redeployWaf: vi.fn(),
+    deployWaf: vi.fn(), removeWaf: state.removeWaf, redeployWaf: vi.fn(), suspendWaf: state.suspendWaf, resumeWaf: state.resumeWaf,
   },
   domainApi: { getWaf: async () => ({ data: { wafExclusions: [{ path: '/api', ruleIds: ['1'] }] } }), setWaf: vi.fn(), getDomains: async () => ({ data: [
     { id: 'd1', name: 'shop.example.test', traefikId: 'i1', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'HIGH', wafExclusions: [{ path: '/api', ruleIds: ['1'] }] },
@@ -205,6 +206,46 @@ describe('WafDetail', () => {
       renderPage();
       await screen.findByRole('heading', { level: 1, name: 'beta' });
       expect(screen.queryByRole('tab', { name: /common:dangerZone/ })).toBeNull();
+    });
+  });
+
+  describe('WAF lot A — Suspend / Reactivate (header, reversible, said)', () => {
+    const asRole = (role: string) => useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role, permissions: ['traefik:write'] } } as never);
+    beforeEach(() => { state.suspendWaf.mockClear(); state.resumeWaf.mockClear(); });
+
+    it('admin: « Suspend » in the header (not the Danger zone), confirmed first, then the suspend call', async () => {
+      asRole('ADMIN');
+      renderPage();
+      await screen.findByRole('heading', { level: 1, name: 'beta' });
+      expect(screen.queryByTestId('waf-suspended-badge')).toBeNull();
+      await userEvent.click(screen.getByTestId('waf-suspend'));
+      expect(state.suspendWaf).not.toHaveBeenCalled();
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'suspend.action' }));
+      expect(state.suspendWaf).toHaveBeenCalledWith('i1');
+    });
+
+    it('suspended: the state badge is shown, the WAF domain line says it is forced to detection (its mode kept), reactivating needs no confirm', async () => {
+      asRole('ADMIN');
+      state.instance = { ...base, wafSuspended: true };
+      renderPage('/waf/i1?tab=domains');
+      expect(await screen.findByTestId('waf-suspended-badge')).toHaveTextContent('waf:suspend.badge');
+      const rows = await screen.findAllByTestId('waf-domain-row');
+      const shop = rows.find((r) => r.textContent?.includes('shop.example.test'))!;
+      expect(within(shop).getByTestId('waf-domain-forced')).toHaveTextContent('waf:suspend.forced');
+      expect((within(shop).getByTestId('waf-domain-mode') as HTMLSelectElement).value).toBe('BLOCK'); // its own mode, back on reactivation
+      const blog = rows.find((r) => r.textContent?.includes('blog.example.test'))!;
+      expect(within(blog).queryByTestId('waf-domain-forced')).toBeNull(); // WAF off: nothing forced
+      await userEvent.click(screen.getByTestId('waf-resume'));
+      expect(state.resumeWaf).toHaveBeenCalledWith('i1');
+    });
+
+    it('any other role: no Suspend button (the server refuses it: 403 ADMIN_ONLY) — the state badge still shown', async () => {
+      asRole('OPERATOR');
+      state.instance = { ...base, wafSuspended: true };
+      renderPage();
+      expect(await screen.findByTestId('waf-suspended-badge')).toBeInTheDocument();
+      expect(screen.queryByTestId('waf-suspend')).toBeNull();
+      expect(screen.queryByTestId('waf-resume')).toBeNull();
     });
   });
 });

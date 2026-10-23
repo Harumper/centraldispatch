@@ -25,9 +25,11 @@ interface Props {
   /** Form B — the single-domain bar: `lead` replaces the whole name cell (the Dispatcher), `actions` come before Save / Cancel. */
   lead?: ReactNode; actions?: ReactNode;
   testId?: string; id?: string; className?: string; liRef?: Ref<HTMLLIElement>; focused?: boolean;
+  /** WAF lot A — the Dispatcher's WAF is suspended: this domain's mode is kept (it comes back on reactivation) but forced DetectionOnly now — said. */
+  suspended?: boolean;
 }
 
-export default function WafDomainCells({ domain, instanceId, eligible, grid, onDirtyChange, name, middle, below, lead, actions, testId = 'waf-overview-domain', id, className = '', liRef, focused }: Props) {
+export default function WafDomainCells({ domain, instanceId, eligible, grid, onDirtyChange, name, middle, below, lead, actions, testId = 'waf-overview-domain', id, className = '', liRef, focused, suspended }: Props) {
   const { t } = useTranslation(['waf', 'domains', 'containers', 'common']);
   const d = useWafDomainDraft(domain, instanceId, eligible, onDirtyChange);
   return (
@@ -53,6 +55,7 @@ export default function WafDomainCells({ domain, instanceId, eligible, grid, onD
             <option value="DETECT">{t('waf:overview.modeDetect')}</option>
           </select>
         )}
+        {d.draft.on && suspended && <span className="mt-1 inline-block rounded px-2 py-0.5 text-xs badge-warning" data-testid="waf-domain-forced" title={t('waf:suspend.forcedHint')}>{t('waf:suspend.forced')}</span>}
       </span>
       <span className="pt-0.5" data-col="level">
         {!d.draft.on ? OFF : (

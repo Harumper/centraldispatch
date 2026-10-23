@@ -111,7 +111,8 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
   const statusCell = (
     <div data-col="status">
       {instance.wafEnabled && statusQuery
-        ? <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={status} />
+        ? <div className="flex flex-wrap items-center gap-1.5"><WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={status} />
+          {instance.wafSuspended && <span className="rounded px-2 py-0.5 text-xs badge-warning border border-warning-border" data-testid="waf-suspended-badge">{t('waf:suspend.badgeShort')}</span>}</div>
         : <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-bg text-content-secondary">{t('waf:overview.inactive')}</span>}
     </div>
   );
@@ -132,7 +133,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
       {single ? (
         // ONE eligible domain: ONE bar — the Dispatcher, that domain's controls, the container's state and actions
         <div className="p-5 space-y-2" onClick={stop}>
-          <ul><WafDomainCells grid={WAF_ROW_GRID} domain={single} instanceId={instance.id} eligible onDirtyChange={(dirty) => markDirty(single.id, dirty)} testId="waf-single-bar" className="items-center"
+          <ul><WafDomainCells grid={WAF_ROW_GRID} domain={single} instanceId={instance.id} eligible suspended={!!instance.wafSuspended} onDirtyChange={(dirty) => markDirty(single.id, dirty)} testId="waf-single-bar" className="items-center"
             lead={<div className="min-w-0" data-col="dispatcher">{nameLink}{showDispatcher && <p className="mt-1 pl-14 text-xs text-content-muted truncate" data-testid="waf-single-dispatcher">{t('waf:overview.dispatcherMeta', { name: instance.name })}</p>}</div>}
             middle={<>{statusCell}{routesCell}</>} actions={containerActions} /></ul>
           {blockedLines}
@@ -154,7 +155,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
         {domains.length > 0 && (
           <div className="px-5 pb-4 pt-2 border-t border-border/50 space-y-1" onClick={stop}>
             {editable.length > 0 && <ul className="space-y-1">
-              {editable.map((d) => <WafDomainCells key={d.id} grid={WAF_ROW_GRID} middle={<><span data-col="status" /><span data-col="routes" /></>} domain={d} instanceId={instance.id} eligible onDirtyChange={(dirty) => markDirty(d.id, dirty)} />)}
+              {editable.map((d) => <WafDomainCells key={d.id} grid={WAF_ROW_GRID} middle={<><span data-col="status" /><span data-col="routes" /></>} domain={d} instanceId={instance.id} eligible suspended={!!instance.wafSuspended} onDirtyChange={(dirty) => markDirty(d.id, dirty)} />)}
             </ul>}
             {blockedLines}
           </div>

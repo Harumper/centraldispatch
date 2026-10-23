@@ -131,6 +131,8 @@
     "POST /api/cert-manager/master/disable",
     "POST /api/cert-manager/master/enable",
     "POST /api/traefik/instances/:id/waf/remove",
+    "POST /api/traefik/instances/:id/waf/suspend",
+    "POST /api/traefik/instances/:id/waf/resume",
     "POST /api/cert-manager/master/import",
     "POST /api/cert-manager/recreate",
     "POST /api/container-updates/check",

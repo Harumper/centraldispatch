@@ -20,9 +20,9 @@ export type WafDomain = Domain & { wafExclusions?: unknown[] };
 /** DOMAIN · WAF · MODE · LEVEL · EXCLUSIONS · ACTIONS — the overview's widths for the shared cells, in rem. */
 export const WAF_DETAIL_GRID = 'grid grid-cols-[minmax(0,2fr)_5rem_6.875rem_8.125rem_minmax(0,1fr)_8.125rem] gap-3';
 
-interface Props { domain: WafDomain; instanceId: string; eligible: boolean; focused: boolean; onDirtyChange?: (id: string, dirty: boolean) => void }
+interface Props { domain: WafDomain; instanceId: string; eligible: boolean; focused: boolean; onDirtyChange?: (id: string, dirty: boolean) => void; suspended?: boolean }
 
-export default function WafDomainRow({ domain, instanceId, eligible, focused, onDirtyChange }: Props) {
+export default function WafDomainRow({ domain, instanceId, eligible, focused, onDirtyChange, suspended }: Props) {
   const { t } = useTranslation(['waf', 'domains', 'common']);
   const refresh = useDomainWafRefresh(domain.id, instanceId);
   const [dirty, setDirty] = useState({ quick: false, exclusions: false });
@@ -52,7 +52,7 @@ export default function WafDomainRow({ domain, instanceId, eligible, focused, on
   );
 
   return (
-    <WafDomainCells grid={WAF_DETAIL_GRID} domain={domain} instanceId={instanceId} eligible={eligible} onDirtyChange={onQuickDirty}
+    <WafDomainCells grid={WAF_DETAIL_GRID} domain={domain} instanceId={instanceId} eligible={eligible} onDirtyChange={onQuickDirty} suspended={suspended}
       testId="waf-domain-row" id={`waf-domain-${domain.id}`} liRef={rowRef} focused={focused}
       className={`rounded-lg border border-border bg-surface-tertiary/40 px-3 py-3 ${focused ? 'ring-2 ring-primary-500/60' : ''}`} // lot D: a card per line, the overview's family
       name={<Link to={`/domains/${domain.id}`} className="hover:text-link-hover">{domain.name}</Link>}

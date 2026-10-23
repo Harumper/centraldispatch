@@ -26,11 +26,12 @@ async function masterRecreateRequired(masterId: string): Promise<boolean | null>
 }
 
 export async function removeDispatcherWaf(instanceId: string): Promise<RemoveWafOutcome> {
-  const inst = await prisma.traefikInstance.findUnique({ where: { id: instanceId }, select: { role: true, parentId: true } });
+  const inst = await prisma.traefikInstance.findUnique({ where: { id: instanceId }, select: { role: true, parentId: true, wafSuspended: true } });
   if (!inst) return { ok: false, status: 404, body: { error: 'Instance not found', code: 'NOT_FOUND' } };
   if (inst.role !== 'DISPATCHER') return { ok: false, status: 400, body: { error: 'Only a Dispatcher has a WAF', code: 'WAF_NOT_DISPATCHER' } };
   const on = await prisma.domain.findMany({ where: { traefikId: instanceId, wafEnabled: true }, select: { name: true }, orderBy: { name: 'asc' } });
   if (on.length) await prisma.domain.updateMany({ where: { traefikId: instanceId, wafEnabled: true }, data: { wafEnabled: false } });
+  if (inst.wafSuspended) await prisma.traefikInstance.update({ where: { id: instanceId }, data: { wafSuspended: false } }); // lot A: a removed WAF is not « suspended » — a later one starts on its domains' modes
   const reconcile = await reconcileDispatcherWaf(instanceId, 'off'); // derived flag → false, routing direct, container removed
   console.log(`[WafRemove] ${instanceId}: WAF off on ${on.length} domain(s), reconcile ${reconcile.action}${reconcile.error ? ` (error: ${reconcile.error})` : ''}`);
   const master = inst.parentId ? { id: inst.parentId, recreateRequired: await masterRecreateRequired(inst.parentId) } : null;

@@ -23,6 +23,7 @@ import WafImageCard from './WafImageCard';
 import DetailLayout, { DANGER_TAB } from '../../components/DetailLayout';
 import DangerZone from '../../components/DangerZone';
 import WafRemovalNotice from './WafRemovalNotice';
+import WafSuspendButton from './WafSuspendButton';
 import { deletionMessage } from '../../lib/deletionImpact';
 import { useAuthStore } from '../../stores/authStore';
 import type { TraefikInstance } from '../../types';
@@ -62,7 +63,7 @@ export default function WafDetail() {
     enabled: !!instanceId,
   });
   const statusQuery = useWafStatus(instanceId ?? '', !!instance?.wafEnabled);
-  const { deploy, redeploy, remove, removal, routingError } = useWafActions(instanceId ?? '');
+  const { deploy, redeploy, remove, removal, setSuspended, routingError } = useWafActions(instanceId ?? '');
   const isAdmin = useAuthStore((s) => s.isAdmin());
   // Lot D: an inactive WAF keeps its tabs — it opens on Domains, where a domain's WAF is turned on
   const activeTab: TabKey = chosenTab ?? (instance && !instance.wafEnabled ? 'domains' : 'config');
@@ -107,6 +108,7 @@ export default function WafDetail() {
         {instance.wafEnabled
           ? <WafStatusBadge isLoading={statusQuery.isLoading} isError={statusQuery.isError} status={statusQuery.data?.status} />
           : <span className="text-xs px-2 py-0.5 rounded badge-neutral" data-testid="waf-inactive-badge">{t('waf:overview.inactive')}</span>}
+        {instance.wafSuspended && <span className="text-xs px-2 py-0.5 rounded badge-warning border border-warning-border" data-testid="waf-suspended-badge">{t('waf:suspend.badge')}</span>}
         {isWafDeployed && <span className="text-xs text-content-muted font-mono">{instance.wafContainerName}</span>}
         <button onClick={() => leaveTo(`/containers/${instance.id}`)}
           className="inline-flex items-center gap-1 text-xs text-link hover:text-link-hover transition-colors">
@@ -115,7 +117,10 @@ export default function WafDetail() {
       </>}
       // Lot D: only the deployment actions depend on the state (removing the WAF lives in the Danger zone tab, lot C)
       actions={instance.wafEnabled && (
-        <WafActionButtons isWafDeployed={isWafDeployed} runtimeStatus={statusQuery.data?.status} deploy={deploy} redeploy={redeploy} />
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && <WafSuspendButton name={instance.name} suspended={!!instance.wafSuspended} setSuspended={setSuspended} />}
+          <WafActionButtons isWafDeployed={isWafDeployed} runtimeStatus={statusQuery.data?.status} deploy={deploy} redeploy={redeploy} />
+        </div>
       )}
       belowHeader={(routingError || removal) && (<>
         {removal && <WafRemovalNotice removal={removal} />}
@@ -143,7 +148,7 @@ export default function WafDetail() {
         </div>
       </div>
       <div hidden={activeTab !== 'domains'} className="bg-surface-secondary rounded-xl border border-border">
-        <WafDomainsList instanceId={instance.id} eligible={eligible} onDirtyChange={setDirty} />
+        <WafDomainsList instanceId={instance.id} eligible={eligible} onDirtyChange={setDirty} suspended={!!instance.wafSuspended} />
       </div>
       <div hidden={activeTab !== 'events'} className={activeTab === 'events' && isWafDeployed ? 'flex-1 min-h-0 flex flex-col' : undefined}>
         {isWafDeployed

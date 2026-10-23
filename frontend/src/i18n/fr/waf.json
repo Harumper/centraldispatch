@@ -174,5 +174,18 @@
     "masterRecreate": "Le Master doit maintenant être recréé pour finir d'appliquer ce changement.",
     "masterUnknown": "L'état du Master n'a pas pu être lu : vérifiez s'il demande une recréation.",
     "openMaster": "Ouvrir le Master"
+  },
+  "suspend": {
+    "action": "Suspendre le WAF",
+    "resumeAction": "Réactiver le WAF",
+    "badge": "Suspendu — observe sans bloquer",
+    "badgeShort": "Suspendu",
+    "forced": "Forcé en détection",
+    "forcedHint": "Le WAF de ce Dispatcher est suspendu : ce domaine est seulement observé (DetectionOnly). Son propre mode revient à la réactivation.",
+    "confirmTitle": "Suspendre le WAF de {{name}} ?",
+    "confirmText": "Plus aucun domaine de « {{name}} » n'est bloqué : le WAF continue d'observer et de journaliser (DetectionOnly) jusqu'à la réactivation. Le conteneur et le routage sont gardés ; le mode de chaque domaine revient à la réactivation.",
+    "done": "WAF suspendu — il observe sans bloquer",
+    "resumed": "WAF réactivé — le mode de chaque domaine s'applique de nouveau",
+    "failed": "Impossible de changer la suspension du WAF"
   }
 }

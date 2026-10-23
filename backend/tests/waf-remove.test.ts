@@ -65,6 +65,11 @@ describe('removeDispatcherWaf — the normal path, honest about the Master', () 
     db.instance = { id: 'd1', role: 'DISPATCHER', parentId: 'm1', wafEnabled: false, wafContainerName: null };
     expect(await removeDispatcherWaf('d1')).toMatchObject({ ok: true, domains: [], reconcile: { action: 'none' }, master: { recreateRequired: false } });
   });
+  it('lot A — a suspended WAF that is removed is no longer « suspended » (a later WAF starts on its domains\' modes)', async () => {
+    db.instance!.wafSuspended = true;
+    await removeDispatcherWaf('d1');
+    expect(db.instanceUpdates).toEqual([{ wafSuspended: false }, { wafEnabled: false }]);
+  });
   it('not a Dispatcher / missing → refused, nothing written', async () => {
     db.instance = { id: 'm1', role: 'MASTER', parentId: null };
     expect(await removeDispatcherWaf('m1')).toMatchObject({ ok: false, status: 400, body: { code: 'WAF_NOT_DISPATCHER' } });

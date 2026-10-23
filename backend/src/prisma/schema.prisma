@@ -82,6 +82,9 @@ model TraefikInstance {
   // the termination / drift logic reads it. wafMode / wafLevel / wafExclusions here are the pre-brique-4 values,
   // inherited by the domains at migration and no longer edited (the settings live on each domain).
   wafEnabled            Boolean   @default(false)
+  // WAF lot A — SUSPENDED by an admin: every domain's rules are generated DetectionOnly (it observes, never blocks),
+  // whatever its own mode; container and routing kept. Independent of wafEnabled (its meaning unchanged).
+  wafSuspended          Boolean   @default(false)
   wafContainerName      String?   // Auto-generated: waf-{instance-name}
   wafMode               WafMode   @default(BLOCK)
   wafLevel              WafLevel  @default(MEDIUM)

@@ -59,6 +59,12 @@ describe('WafDispatcherRow (U1)', () => {
     expect(at()).toBe('/waf/i1');
   });
 
+  it('WAF lot A — a suspended WAF says it on its row (« Suspended » next to the state) and on each WAF domain line (forced to detection); an off domain shows nothing', () => {
+    renderRow({ ...base, wafSuspended: true } as TraefikInstance, running);
+    expect(screen.getByTestId('waf-suspended-badge')).toHaveTextContent('waf:suspend.badgeShort');
+    expect(line('beta.example.test').getByTestId('waf-domain-forced')).toBeInTheDocument();
+    expect(line('blog.example.test').queryByTestId('waf-domain-forced')).toBeNull();
+  });
   it('quick controls on each domain line, as the pre-brique-4 overview dropdowns: a choice selects, ONE Save → one PUT for THAT domain', async () => {
     renderRow(base, running);
     expect(screen.getByTestId('waf-domain-count')).toHaveTextContent('1/2');
