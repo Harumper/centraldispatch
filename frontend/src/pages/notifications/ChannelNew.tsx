@@ -19,7 +19,7 @@ import type { NotificationEventOption } from '../../lib/notificationEvents';
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const INPUT_OK = 'border-border-secondary';
-const INPUT_ERR = 'border-red-500';
+const INPUT_ERR = 'border-danger-border';
 
 const DRAFT_KEY = 'channelNew.draft';
 
@@ -163,7 +163,7 @@ export default function ChannelNew() {
               onChange={(e) => set('name', e.target.value)} placeholder={t('notifications:form.namePlaceholder')}
               className={`${INPUT_CLASS} ${errors.name ? INPUT_ERR : INPUT_OK}`} disabled={busy}
               aria-invalid={!!errors.name} aria-describedby={errors.name ? 'channel-name-error' : undefined} />
-            {errors.name && <p id="channel-name-error" className="text-xs text-red-400 mt-1">{errors.name}</p>}
+            {errors.name && <p id="channel-name-error" className="text-xs text-danger mt-1">{errors.name}</p>}
           </div>
 
           <div>

@@ -43,7 +43,7 @@ export default function WafEventsLog({ instanceId, fill }: WafEventsLogProps) {
     <div className={`bg-surface-secondary rounded-xl border border-border overflow-hidden${fill ? ' flex-1 min-h-[24rem] flex flex-col' : ''}`} data-testid="waf-events-viewer">
       <div className="p-4 border-b border-border/50 flex items-center justify-between shrink-0">
         <h3 className="text-sm font-medium text-content-secondary flex items-center gap-2">
-          <ShieldExclamationIcon className="h-4 w-4 text-amber-400" />
+          <ShieldExclamationIcon className="h-4 w-4 text-warning" />
           {t('events.title')}
           {events.length > 0 && <span className="text-xs badge-warning px-1.5 py-0.5 rounded">{events.length}</span>}
         </h3>
@@ -64,7 +64,7 @@ export default function WafEventsLog({ instanceId, fill }: WafEventsLogProps) {
         {logsQuery.isLoading ? (
           <div className="flex justify-center py-8"><div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-primary-500" /></div>
         ) : logsQuery.isError || logsQuery.data?.error ? (
-          <p className="text-sm text-orange-400 py-4 text-center">{t('events.fetchError')}</p>
+          <p className="text-sm text-warning py-4 text-center">{t('events.fetchError')}</p>
         ) : showRaw ? (
           // React escapes text nodes — attack payloads render as inert text.
           <pre className={`text-xs text-content-secondary font-mono whitespace-pre-wrap break-all ${scroll} overflow-y-auto bg-surface-tertiary rounded-lg p-3`}>{raw || t('events.rawEmpty')}</pre>

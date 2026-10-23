@@ -109,7 +109,7 @@ export default function ChannelDetail() {
       badges={<>
         <span className={`text-xs px-2 py-0.5 rounded ${colorClass}`}>{channel.type}</span>
         {channel.enabled ? (
-          <span className="text-xs px-2 py-0.5 rounded badge-success border border-green-500/50">{t('common:status.active')}</span>
+          <span className="text-xs px-2 py-0.5 rounded badge-success border border-success-border">{t('common:status.active')}</span>
         ) : (
           <span className="text-xs px-2 py-0.5 rounded bg-surface-tertiary text-content-secondary border border-border">{t('common:disabled')}</span>
         )}

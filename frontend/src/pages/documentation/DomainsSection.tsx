@@ -81,11 +81,11 @@ Result: https://api.example.com/v1/* -> http://10.0.20.5:3000/*`}
         <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:domains.routeTypes')}</h3>
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-surface-secondary rounded-lg p-3 border border-border text-center">
-            <div className="text-lg font-bold text-cyan-400">HTTP</div>
+            <div className="text-lg font-bold text-info">HTTP</div>
             <div className="text-xs text-content-muted">{t('docs:domains.layer7')}</div>
           </div>
           <div className="bg-surface-secondary rounded-lg p-3 border border-border text-center">
-            <div className="text-lg font-bold text-amber-400">TCP</div>
+            <div className="text-lg font-bold text-warning">TCP</div>
             <div className="text-xs text-content-muted">{t('docs:domains.layer4')}</div>
           </div>
           <div className="bg-surface-secondary rounded-lg p-3 border border-border text-center">

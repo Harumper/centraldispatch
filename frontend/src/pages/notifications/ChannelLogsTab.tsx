@@ -41,9 +41,9 @@ export default function ChannelLogsTab({ channelId }: ChannelLogsTabProps) {
           {logs.map((log) => (
             <div key={log.id} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0">
               {log.success ? (
-                <CheckCircleIcon className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
+                <CheckCircleIcon className="w-5 h-5 text-success flex-shrink-0 mt-0.5" />
               ) : (
-                <XCircleIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <XCircleIcon className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
               )}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-4">
@@ -57,7 +57,7 @@ export default function ChannelLogsTab({ channelId }: ChannelLogsTabProps) {
                   )}
                 </div>
                 {log.error && (
-                  <p className="text-xs text-red-400 mt-1 bg-red-500/10 p-2 rounded">{log.error}</p>
+                  <p className="text-xs text-danger mt-1 bg-danger-bg p-2 rounded">{log.error}</p>
                 )}
               </div>
             </div>

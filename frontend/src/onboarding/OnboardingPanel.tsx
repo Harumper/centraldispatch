@@ -57,7 +57,7 @@ export default function OnboardingPanel() {
         <ul className="px-4 pb-3 space-y-1.5">
           {items.map((it) => (
             <li key={it.id} className="flex items-center gap-2 text-sm" data-testid={`checklist-${it.id}`} data-done={it.done}>
-              {it.done ? <CheckCircleIcon className="h-4 w-4 text-green-400" /> : <span className="h-4 w-4 rounded-full border border-content-muted" aria-hidden="true" />}
+              {it.done ? <CheckCircleIcon className="h-4 w-4 text-success" /> : <span className="h-4 w-4 rounded-full border border-content-muted" aria-hidden="true" />}
               {it.done || !it.to
                 ? <span className={it.done ? 'text-content-muted line-through' : 'text-content-primary'}>{t(`tour:checklist.items.${it.id}`)}</span>
                 : <Link to={it.to} className="text-link-hover hover:text-primary-200 underline">{t(`tour:checklist.items.${it.id}`)}</Link>}

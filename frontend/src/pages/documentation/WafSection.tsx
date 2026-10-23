@@ -78,7 +78,7 @@ export default function WafSection() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-surface-secondary rounded-lg p-4 border border-border">
             <div className="flex items-center gap-2 mb-2">
-              <ShieldExclamationIcon className="h-5 w-5 text-red-400" />
+              <ShieldExclamationIcon className="h-5 w-5 text-danger" />
               <span className="font-medium text-content-primary">{t('docs:waf.modeBlock')}</span>
             </div>
             <p className="text-sm text-content-secondary">{t('docs:waf.modeBlockDesc')}</p>
@@ -142,7 +142,7 @@ export default function WafSection() {
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
           {(['sqli', 'xss', 'pathTraversal', 'rce', 'lfi', 'rfi', 'commandInjection', 'protocolAttacks', 'scannerDetection'] as const).map((key) => (
             <div key={key} className="flex items-center gap-2 text-sm text-neutral">
-              <CheckCircleIcon className="h-4 w-4 text-green-400" />
+              <CheckCircleIcon className="h-4 w-4 text-success" />
               {t(`docs:waf.owasp.${key}`)}
             </div>
           ))}

@@ -51,9 +51,9 @@ export default function NotificationSidebar({
                 className="flex items-start gap-3 p-3"
               >
                 {log.success ? (
-                  <CheckCircleIcon className="w-4 h-4 text-green-400 flex-shrink-0 mt-0.5" />
+                  <CheckCircleIcon className="w-4 h-4 text-success flex-shrink-0 mt-0.5" />
                 ) : (
-                  <XCircleIcon className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                  <XCircleIcon className="w-4 h-4 text-danger flex-shrink-0 mt-0.5" />
                 )}
                 <div className="flex-1 min-w-0">
                   <div className="text-sm text-content-primary truncate">{log.subject}</div>
@@ -66,7 +66,7 @@ export default function NotificationSidebar({
                     </span>
                   </div>
                   {log.error && (
-                    <p className="text-xs text-red-400 mt-1 truncate">{log.error}</p>
+                    <p className="text-xs text-danger mt-1 truncate">{log.error}</p>
                   )}
                 </div>
               </div>

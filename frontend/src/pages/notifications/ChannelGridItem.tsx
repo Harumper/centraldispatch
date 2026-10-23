@@ -13,7 +13,7 @@ export default function ChannelGridItem({ channel: c }: { channel: NotificationC
 
   const badges = [
     c.enabled
-      ? { label: t('common:status.active'), className: 'bg-success-bg text-green-400' }
+      ? { label: t('common:status.active'), className: 'bg-success-bg text-success' }
       : { label: t('common:disabled'), className: 'bg-surface-tertiary text-content-secondary' },
   ];
 

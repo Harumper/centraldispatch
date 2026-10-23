@@ -29,8 +29,8 @@ export default function LocalDnsTile() {
       </div>
       <div className="grid grid-cols-3 gap-4 text-center">
         <div><p className="text-2xl font-bold text-content-primary">{local.length}</p><p className="text-xs text-content-secondary">{t('dashboard:localDns.zones')}</p></div>
-        <div><p className="text-2xl font-bold text-green-400">{ok}</p><p className="text-xs text-content-secondary">{t('dashboard:localDns.ok')}</p></div>
-        <div><p className={`text-2xl font-bold ${alerts.length > 0 ? 'text-red-400' : 'text-content-primary'}`}>{alerts.length}</p><p className="text-xs text-content-secondary">{t('dashboard:localDns.alerts')}</p></div>
+        <div><p className="text-2xl font-bold text-success">{ok}</p><p className="text-xs text-content-secondary">{t('dashboard:localDns.ok')}</p></div>
+        <div><p className={`text-2xl font-bold ${alerts.length > 0 ? 'text-danger' : 'text-content-primary'}`}>{alerts.length}</p><p className="text-xs text-content-secondary">{t('dashboard:localDns.alerts')}</p></div>
       </div>
       {unchecked > 0 && <p className="text-xs text-content-muted mt-3 text-center">{t('dashboard:localDns.unchecked', { count: unchecked })}</p>}
       {alerts.length > 0 && (

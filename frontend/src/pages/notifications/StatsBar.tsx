@@ -38,18 +38,18 @@ export default function StatsBar({ channels, logs, eventCount }: StatsBarProps) 
       </div>
       <div className="bg-surface-secondary rounded-xl p-4 border border-border">
         <div className="flex items-center gap-2 mb-2">
-          <CheckCircleIcon className="w-5 h-5 text-green-400" />
+          <CheckCircleIcon className="w-5 h-5 text-success" />
           <div className="text-sm text-content-secondary">{t('notifications:stats.successRate')}</div>
         </div>
-        <div className="text-2xl font-bold text-green-400">{logs.successRate}%</div>
+        <div className="text-2xl font-bold text-success">{logs.successRate}%</div>
         <div className="text-xs text-content-muted">{t('notifications:stats.successful', { count: logs.successful })}</div>
       </div>
       <div className="bg-surface-secondary rounded-xl p-4 border border-border">
         <div className="flex items-center gap-2 mb-2">
-          <XCircleIcon className="w-5 h-5 text-red-400" />
+          <XCircleIcon className="w-5 h-5 text-danger" />
           <div className="text-sm text-content-secondary">{t('notifications:stats.failed')}</div>
         </div>
-        <div className="text-2xl font-bold text-red-400">{logs.failed}</div>
+        <div className="text-2xl font-bold text-danger">{logs.failed}</div>
         <div className="text-xs text-content-muted">{t('notifications:stats.notifications')}</div>
       </div>
       <div className="bg-surface-secondary rounded-xl p-4 border border-border">

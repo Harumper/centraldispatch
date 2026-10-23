@@ -15,8 +15,8 @@ interface AlertProps {
 
 const styles: Record<AlertType, string> = {
   info: 'bg-blue-500/10 border-blue-500/30 text-blue-200',
-  warning: 'bg-amber-500/10 border-warning-border text-amber-200',
-  success: 'bg-green-500/10 border-success-border text-green-200',
+  warning: 'bg-warning-bg border-warning-border text-warning',
+  success: 'bg-success-bg border-success-border text-success',
 };
 
 const icons: Record<AlertType, React.ComponentType<React.SVGProps<SVGSVGElement>>> = {

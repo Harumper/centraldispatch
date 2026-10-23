@@ -168,9 +168,9 @@ export default function Dashboard() {
                       <span
                         className={`flex items-center text-sm ${
                           instance.status === 'RUNNING'
-                            ? 'text-green-400'
+                            ? 'text-success'
                             : instance.status === 'STOPPED'
-                            ? 'text-red-400'
+                            ? 'text-danger'
                             : 'text-content-secondary'
                         }`}
                       >

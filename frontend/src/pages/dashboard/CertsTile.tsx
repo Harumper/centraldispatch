@@ -47,20 +47,20 @@ export default function CertsTile() {
     <section aria-label={t('dashboard:certs.title')} className="bg-surface-secondary rounded-xl p-6 border border-border mb-8">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-success-bg rounded-lg"><ShieldCheckIcon className="h-5 w-5 text-green-400" /></div>
+          <div className="p-2 bg-success-bg rounded-lg"><ShieldCheckIcon className="h-5 w-5 text-success" /></div>
           <h2 className="text-lg font-semibold text-content-primary">{t('dashboard:certs.title')}</h2>
         </div>
         <Link to="/certificates" className="text-link hover:text-link-hover text-sm">{t('dashboard:certs.viewCertificates')}</Link>
       </div>
       {failing > 0 && (
-        <Link to="/certificates?state=FAILING" className="block mb-4 px-3 py-2 rounded-lg bg-red-500/10 border border-danger-border text-sm text-danger hover:bg-danger-bg" data-testid="certs-failing">
+        <Link to="/certificates?state=FAILING" className="block mb-4 px-3 py-2 rounded-lg bg-danger-bg border border-danger-border text-sm text-danger hover:bg-danger-bg" data-testid="certs-failing">
           {t('dashboard:certs.renewalFailing', { count: failing })}
         </Link>
       )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-        <div><p className="text-2xl font-bold text-green-400">{ok}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.ok')}</p></div>
-        <div><p className={`text-2xl font-bold ${expiring.length > 0 ? 'text-amber-400' : 'text-content-primary'}`}>{expiring.length}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.expiring')}</p></div>
-        <div><p className={`text-2xl font-bold ${issues.length > 0 ? 'text-red-400' : 'text-content-primary'}`}>{issues.length}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.issues')}</p></div>
+        <div><p className="text-2xl font-bold text-success">{ok}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.ok')}</p></div>
+        <div><p className={`text-2xl font-bold ${expiring.length > 0 ? 'text-warning' : 'text-content-primary'}`}>{expiring.length}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.expiring')}</p></div>
+        <div><p className={`text-2xl font-bold ${issues.length > 0 ? 'text-danger' : 'text-content-primary'}`}>{issues.length}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.issues')}</p></div>
         <div data-testid="certs-unreachable"><p className={`text-2xl font-bold ${unreachable.length > 0 ? 'text-content-secondary' : 'text-content-primary'}`}>{unreachable.length}</p><p className="text-xs text-content-secondary">{t('dashboard:certs.unreachable')}</p></div>
       </div>
       {unchecked > 0 && <p className="text-xs text-content-muted mt-3 text-center">{t('dashboard:certs.unchecked', { count: unchecked })}</p>}

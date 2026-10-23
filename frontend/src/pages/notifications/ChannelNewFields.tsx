@@ -7,7 +7,7 @@ import type { NotificationEvent } from '../../types';
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const INPUT_OK = 'border-border-secondary';
-const INPUT_ERR = 'border-red-500';
+const INPUT_ERR = 'border-danger-border';
 
 /* ---------- Type-specific configuration fields ---------- */
 
@@ -65,7 +65,7 @@ export function TypeSpecificFields({ draft, set, busy, errors }: TypeFieldsProps
         <input type="text" value={draft.emailTo} onChange={(e) => set('emailTo', e.target.value)}
           placeholder="admin@example.com, ops@example.com" className={IC} disabled={busy} />
       </div>
-      {errors.typeConfig && <p className="text-xs text-red-400">{errors.typeConfig}</p>}
+      {errors.typeConfig && <p className="text-xs text-danger">{errors.typeConfig}</p>}
     </div>
   );
 
@@ -83,7 +83,7 @@ export function TypeSpecificFields({ draft, set, busy, errors }: TypeFieldsProps
         <input type="text" value={draft.discordUsername} onChange={(e) => set('discordUsername', e.target.value)}
           placeholder="CentralDispatch" className={IC_OK} disabled={busy} />
       </div>
-      {errors.typeConfig && <p className="text-xs text-red-400">{errors.typeConfig}</p>}
+      {errors.typeConfig && <p className="text-xs text-danger">{errors.typeConfig}</p>}
     </div>
   );
 
@@ -106,7 +106,7 @@ export function TypeSpecificFields({ draft, set, busy, errors }: TypeFieldsProps
         <input type="text" value={draft.signalRecipients} onChange={(e) => set('signalRecipients', e.target.value)}
           placeholder="+33698765432, +33611223344" className={IC} disabled={busy} />
       </div>
-      {errors.typeConfig && <p className="text-xs text-red-400">{errors.typeConfig}</p>}
+      {errors.typeConfig && <p className="text-xs text-danger">{errors.typeConfig}</p>}
     </div>
   );
 }
