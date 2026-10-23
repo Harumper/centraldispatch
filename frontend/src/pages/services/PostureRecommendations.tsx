@@ -17,7 +17,7 @@ const TONE: Record<JunctionReco['kind'], string> = {
 };
 /** The upgrade needs a name or an anchor (not just untick skip-verify): the strict form, atomically. */
 const needsChange = (r: JunctionReco & { kind: 'upgrade' }) => !!(r.prefill.serverName || r.prefill.anchorId || r.needsAnchor);
-const BTN = 'px-3 py-1 rounded-lg text-xs bg-primary-600 hover:bg-primary-700 text-white';
+const BTN = 'px-3 py-1 rounded-lg text-xs bg-primary-700 hover:bg-primary-800 text-white';
 
 interface Props { service: Service; freshDays?: number; onFix: (prefill: ApplyPrefill, needsAnchor: boolean) => void; onReprobe: () => void }
 

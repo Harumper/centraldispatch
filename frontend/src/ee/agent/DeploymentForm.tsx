@@ -47,7 +47,7 @@ export default function DeploymentForm({ deployment, busy, onSubmit, onCancel }:
         </select>
       </label>
       <div className="flex gap-2 sm:col-span-2">
-        <button type="submit" disabled={busy || !formData.names.trim() || !formData.certPath || !formData.keyPath} className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white text-sm disabled:opacity-50">{t('deployment.save')}</button>
+        <button type="submit" disabled={busy || !formData.names.trim() || !formData.certPath || !formData.keyPath} className="px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors text-white text-sm disabled:opacity-50">{t('deployment.save')}</button>
         <button type="button" onClick={onCancel} className="px-4 py-2 bg-surface-secondary rounded-lg text-content-primary text-sm">{t('perimeter.cancel')}</button>
       </div>
     </form>

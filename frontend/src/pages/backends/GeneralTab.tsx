@@ -82,7 +82,7 @@ export default function BackendGeneralTab({ backend, onSave, isSaving }: General
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={() => setIsEditing(false)} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
             <button onClick={handleSave} disabled={isSaving || !name.trim() || !host.trim()}
-              className="px-4 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+              className="px-4 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white disabled:opacity-50">
               {isSaving ? t('common:saving') : t('common:save')}
             </button>
           </div>

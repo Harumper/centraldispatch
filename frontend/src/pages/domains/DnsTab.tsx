@@ -136,7 +136,7 @@ export default function DnsTab({ domain }: DnsTabProps) {
               </p>
             </div>
             <button onClick={() => setupMut.mutate(setupTargetIp.trim() || undefined)} disabled={setupMut.isPending}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50 flex-shrink-0">
+              className="flex items-center gap-2 px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg disabled:opacity-50 flex-shrink-0">
               <BoltIcon className="h-4 w-4" />
               {setupMut.isPending ? t('common:creating') : t('domains:dnsTab.setupButton')}
             </button>

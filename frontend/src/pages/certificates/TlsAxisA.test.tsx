@@ -127,7 +127,7 @@ describe('axis A in the TLS home', () => {
   it('lot C — direct issuance: « Verify the zone » is a secondary button (not the save\'s look), said immediate, and says why it waits', async () => {
     renderIt(domain({ acmeCredentialId: ' ' }));
     const verify = await screen.findByTestId('tls-issuance-verify');
-    expect(verify).not.toHaveClass('bg-primary-600');
+    expect(verify).not.toHaveClass('bg-primary-700'); // the primary button's fill (AA: primary-700)
     expect(verify).toBeDisabled();
     expect(verify).toHaveAttribute('title', 'domains:issuance.verifyNeedsCredential');
     expect(screen.getByTestId('tls-issuance-immediate')).toHaveTextContent('house.axisA.immediate');

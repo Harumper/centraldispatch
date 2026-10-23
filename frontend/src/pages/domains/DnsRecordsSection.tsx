@@ -69,7 +69,7 @@ export default function DnsRecordsSection({ zone, onRemoveZone }: Props) {
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('domains:dnsRecords.records')}</h3>
         <div className="flex items-center gap-2">
-          <button onClick={() => setShowAdd(true)} className="flex items-center gap-2 px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-500 text-white rounded-lg">
+          <button onClick={() => setShowAdd(true)} className="flex items-center gap-2 px-3 py-1.5 text-sm bg-primary-700 hover:bg-primary-800 text-white rounded-lg">
             <PlusIcon className="h-4 w-4" />{t('domains:dnsRecords.addRecord')}
           </button>
           <button onClick={onRemoveZone} className="flex items-center gap-2 px-3 py-1.5 text-sm text-red-400 hover:bg-danger-bg rounded-lg">
@@ -91,7 +91,7 @@ export default function DnsRecordsSection({ zone, onRemoveZone }: Props) {
           <div className="flex justify-end gap-2">
             <button onClick={() => setShowAdd(false)} className="px-3 py-1.5 text-sm text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
             <button onClick={() => addMut.mutate()} disabled={addMut.isPending || !draft.value.trim()}
-              className="px-4 py-1.5 text-sm bg-primary-600 hover:bg-primary-500 text-white rounded-lg disabled:opacity-50">
+              className="px-4 py-1.5 text-sm bg-primary-700 hover:bg-primary-800 text-white rounded-lg disabled:opacity-50">
               {addMut.isPending ? t('domains:dnsRecords.adding') : t('domains:dnsRecords.add')}
             </button>
           </div>

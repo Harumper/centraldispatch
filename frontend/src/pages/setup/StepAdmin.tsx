@@ -27,7 +27,7 @@ export default function StepAdmin({ values, onChange, error, auth, onKeycloakLog
     return (
       <div className="space-y-5">
         <SetupInfo title={t('setup:admin.keycloakTitle')}><p>{t('setup:admin.keycloakOnly')}</p></SetupInfo>
-        <button type="button" onClick={onKeycloakLogin} className="px-6 py-3 bg-primary-600 hover:bg-primary-700 rounded-lg text-white font-medium">{t('setup:admin.keycloakButton')}</button>
+        <button type="button" onClick={onKeycloakLogin} className="px-6 py-3 bg-primary-700 hover:bg-primary-800 rounded-lg text-white font-medium">{t('setup:admin.keycloakButton')}</button>
       </div>
     );
   }

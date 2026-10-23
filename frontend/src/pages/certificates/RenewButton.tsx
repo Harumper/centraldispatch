@@ -26,7 +26,7 @@ export default function RenewButton({ cert, status, compact = false }: { cert: M
         aria-label={t('actions.renew')} data-testid="cert-renew"
         className={compact
           ? 'p-1.5 rounded-lg text-link hover:bg-surface-tertiary disabled:opacity-40 disabled:cursor-not-allowed'
-          : 'inline-flex items-center gap-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg'}>
+          : 'inline-flex items-center gap-1 px-4 py-2 bg-primary-700 hover:bg-primary-800 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg'}>
         <ArrowPathIcon className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />{!compact && t('actions.renew')}
       </button>
       {!compact && reason && <span className="text-xs text-content-muted" data-testid="renew-blocked">{reason}</span>}

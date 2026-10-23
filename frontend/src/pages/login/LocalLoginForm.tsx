@@ -47,7 +47,7 @@ export default function LocalLoginForm({ onSuccess }: Props) {
         <input id="login-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" className={inputClass} />
       </div>
       <button type="submit" disabled={login.isPending}
-        className="w-full px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50">
+        className="w-full px-4 py-2.5 bg-primary-700 hover:bg-primary-800 text-white font-medium rounded-lg transition-colors disabled:opacity-50">
         {login.isPending ? t('auth:signingIn') : t('auth:signIn')}
       </button>
     </form>

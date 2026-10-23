@@ -239,7 +239,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
           )}
         </div>
         <button type="button" onClick={handleSaveDynhost}
-          className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white"
+          className="px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors text-white"
           disabled={saveDynhostMutation.isPending}>
           {saveDynhostMutation.isPending ? t('common:saving') : t('domains:dynhost.saveDynhost')}
         </button>

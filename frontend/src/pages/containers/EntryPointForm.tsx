@@ -89,7 +89,7 @@ export default function EntryPointForm({ epFormData, setEpFormData, editing, onS
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={onCancel}
                   className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
-                <button type="submit" className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white">
+                <button type="submit" className="px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 text-white">
                   {editing ? t('common:update') : t('common:create')}
                 </button>
               </div>

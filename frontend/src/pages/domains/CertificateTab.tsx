@@ -43,7 +43,7 @@ export default function CertificateTab({ domain }: { domain: Domain }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-content-secondary flex-1 min-w-[16rem]">{t('domains:certificate.managedInTls')}</p>
           <Link to={tlsDomainPath(domain.id)} data-testid="manage-in-tls"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm transition-colors">
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg text-sm transition-colors">
             {t('domains:certificate.manageInTls')} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
           </Link>
         </div>

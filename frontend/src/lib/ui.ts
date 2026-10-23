@@ -24,7 +24,7 @@ export const INPUT_CLASS_FORM =
 
 /** Primary action button. */
 export const BTN_PRIMARY =
-  'px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50';
+  'px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors text-white disabled:opacity-50';
 
 /** Secondary (neutral) action button. */
 export const BTN_SECONDARY =

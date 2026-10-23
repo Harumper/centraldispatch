@@ -113,7 +113,7 @@ export default function StrictVerifyForm({ service, onRefresh, prefill }: { serv
       <div className="flex flex-wrap justify-end gap-2">
         {current && !atomic && <button type="button" onClick={() => save.mutate({ clear: true })} disabled={save.isPending} className="px-3 py-1.5 text-sm text-content-secondary hover:text-content-primary">{t('strict.clear')}</button>}
         <button type="button" onClick={() => save.mutate({})} disabled={save.isPending || (!serverName.trim() && !anchorId && !newAnchor.pem.trim())}
-          className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 rounded-lg text-white text-sm disabled:opacity-50" data-testid="strict-save">
+          className="px-3 py-1.5 bg-primary-700 hover:bg-primary-800 rounded-lg text-white text-sm disabled:opacity-50" data-testid="strict-save">
           {save.isPending ? t('strict.checking') : t(atomic ? 'strict.saveAtomic' : 'strict.save')}
         </button>
       </div>

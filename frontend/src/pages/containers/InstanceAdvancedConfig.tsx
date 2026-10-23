@@ -115,7 +115,7 @@ export default function InstanceAdvancedConfig({ instanceId, initialValue }: Pro
         <button
           onClick={() => mutation.mutate(value)}
           disabled={mutation.isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors"
         >
           <CodeBracketIcon className={`h-4 w-4 ${mutation.isPending ? 'animate-pulse' : ''}`} />
           {mutation.isPending ? t('containers:advancedYaml.saving') : t('containers:advancedYaml.save')}

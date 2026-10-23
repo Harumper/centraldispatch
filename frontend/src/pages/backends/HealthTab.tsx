@@ -19,7 +19,7 @@ export default function BackendHealthTab({ backend, onCheck, isChecking }: Healt
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('health.hostReachability')}</h2>
         <button onClick={onCheck} disabled={isChecking}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+          className="flex items-center gap-2 px-4 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white disabled:opacity-50">
           <ArrowPathIcon className={`h-4 w-4 ${isChecking ? 'animate-spin' : ''}`} />
           {isChecking ? t('button.checking') : t('button.checkNow')}
         </button>

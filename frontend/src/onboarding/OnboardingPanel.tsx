@@ -47,7 +47,7 @@ export default function OnboardingPanel() {
           {open ? <ChevronUpIcon className="h-4 w-4 text-content-muted" /> : <ChevronDownIcon className="h-4 w-4 text-content-muted" />}
         </button>
         {offerTour && (
-          <button type="button" onClick={start} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 hover:bg-primary-700 rounded-lg text-sm text-white" data-testid="panel-tour">
+          <button type="button" onClick={start} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-700 hover:bg-primary-800 rounded-lg text-sm text-white" data-testid="panel-tour">
             <MapIcon className="h-4 w-4" /> {t('tour:offer.start')}
           </button>
         )}

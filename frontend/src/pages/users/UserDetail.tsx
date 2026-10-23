@@ -264,7 +264,7 @@ function EditForm({ form, setForm, busy, onSave, onCancel }: EditFormProps) {
       <div className="flex justify-end gap-3 pt-4 border-t border-border">
         <button onClick={onCancel} disabled={busy} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
         <button onClick={onSave} disabled={busy}
-          className="px-4 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+          className="px-4 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white disabled:opacity-50">
           {busy ? t('common:saving') : t('common:save')}
         </button>
       </div>

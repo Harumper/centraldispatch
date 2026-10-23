@@ -71,7 +71,7 @@ export default function WafDomainCells({ domain, instanceId, eligible, grid, onD
         {d.dirty && (<>
           <button type="button" disabled={d.pending} onClick={d.reset} data-testid="waf-domain-cancel" className="px-2 py-1 text-xs text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
           <button type="button" disabled={d.pending} onClick={d.apply} data-testid="waf-domain-save"
-            className="px-3 py-1 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-xs disabled:opacity-50">{d.pending ? t('common:saving') : t('common:save')}</button>
+            className="px-3 py-1 bg-primary-700 hover:bg-primary-800 text-white rounded-lg text-xs disabled:opacity-50">{d.pending ? t('common:saving') : t('common:save')}</button>
         </>)}
       </span>
       {d.showTerminates && <p className="col-span-full pl-6 text-xs text-warning" data-testid="waf-domain-terminates">{t('domains:waf.terminates')}</p>}

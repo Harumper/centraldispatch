@@ -79,7 +79,7 @@ export default function InternetPopover({ windowId, onClose }: Props) {
         ) : (
           <>
             <button type="button" onClick={() => world.mutate()} disabled={world.isPending}
-              className="w-full px-3 py-1.5 bg-primary-600 hover:bg-primary-700 rounded-lg text-white text-xs flex items-center justify-center gap-1.5 disabled:opacity-50">
+              className="w-full px-3 py-1.5 bg-primary-700 hover:bg-primary-800 rounded-lg text-white text-xs flex items-center justify-center gap-1.5 disabled:opacity-50">
               <ArrowPathIcon className={`h-3.5 w-3.5 ${world.isPending ? 'animate-spin' : ''}`} />
               {world.isPending ? t('canvas:internetPopover.measuring') : t('canvas:internetPopover.run', { target: settings?.globalpingTarget })}
             </button>

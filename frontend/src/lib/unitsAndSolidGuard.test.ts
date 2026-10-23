@@ -31,3 +31,11 @@ describe('units and solid danger guard', () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe('primary button — AA', () => {
+  it('no primary BUTTON on primary-600 any more (white on it is 4.1:1): primary-700 / hover 800 (5.9:1), like BTN_PRIMARY', () => {
+    const BUTTON_600 = /(['"`])[^'"`\n]*\bbg-primary-600\b[^'"`\n]*\bhover:bg-primary-(?:500|700)\b[^'"`\n]*\1/g;
+    const hits = Object.entries(SOURCES).flatMap(([f, s]) => (s.match(BUTTON_600) ?? []).map((m) => `${f}: ${m.slice(0, 80)}`));
+    expect(hits).toEqual([]);
+  });
+});

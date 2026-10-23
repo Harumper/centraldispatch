@@ -169,7 +169,7 @@ export default function LogViewer({
           {!autoScroll && (
             <button
               onClick={onScrollToBottom}
-              className="flex items-center gap-1 px-2 py-1 bg-primary-600 text-white rounded hover:bg-primary-500 transition-colors"
+              className="flex items-center gap-1 px-2 py-1 bg-primary-700 text-white rounded hover:bg-primary-800 transition-colors"
             >
               <ChevronDoubleDownIcon className="h-3 w-3" />
               {t('containers:logs.scrollToBottom')}

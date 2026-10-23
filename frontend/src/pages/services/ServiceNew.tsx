@@ -239,12 +239,12 @@ export default function ServiceNew() {
               )}
               {step < LAST_STEP ? (
                 <button key="next" type="button" onClick={goNext}
-                  className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white">
+                  className="px-6 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white">
                   {t('services:wizard.next')}
                 </button>
               ) : (
                 <button key="create" type="submit" disabled={isSubmitting || settling}
-                  className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+                  className="px-6 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white disabled:opacity-50">
                   {isSubmitting ? t('common:creating') : t('services:wizard.createService')}
                 </button>
               )}

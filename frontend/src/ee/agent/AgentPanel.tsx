@@ -29,7 +29,7 @@ export default function AgentPanel({ backendId }: { backendId: string }) {
       )}
       <p className="text-sm text-content-secondary">{t(agent ? 'agent:panel.reRegister' : 'agent:panel.none')}</p>
       <button type="button" onClick={() => mint.mutate()} disabled={mint.isPending}
-        className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
+        className="px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors text-white disabled:opacity-50">
         {t(agent ? 'agent:panel.reRegisterButton' : 'agent:panel.register')}
       </button>
       {reg && (

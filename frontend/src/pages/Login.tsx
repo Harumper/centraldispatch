@@ -83,7 +83,7 @@ export default function Login() {
               )}
               {keycloak && (
                 <button type="button" onClick={login}
-                  className={`w-full flex items-center justify-center px-6 py-3 font-medium rounded-lg transition-colors ${local ? 'bg-surface-tertiary hover:bg-surface-primary text-content-primary border border-border-secondary' : 'bg-primary-600 hover:bg-primary-700 text-white'}`}>
+                  className={`w-full flex items-center justify-center px-6 py-3 font-medium rounded-lg transition-colors ${local ? 'bg-surface-tertiary hover:bg-surface-primary text-content-primary border border-border-secondary' : 'bg-primary-700 hover:bg-primary-800 text-white'}`}>
                   <KeycloakIcon />{t('auth:keycloakButton')}
                 </button>
               )}

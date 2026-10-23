@@ -114,9 +114,9 @@ export default function SetupWizard() {
                 <button key="explore" type="button" disabled={busy || settling} onClick={() => goFinal('/')} className="px-4 py-2 bg-surface-tertiary hover:bg-surface-primary border border-border-secondary rounded-lg text-content-primary disabled:opacity-50">{t('setup:done.exploreAlone')}</button>
               )}
               {current === 'done' ? (
-                <button key="tour" type="button" disabled={busy || settling} onClick={() => goFinal('/', true)} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">{t('setup:done.takeTour')}</button>
+                <button key="tour" type="button" disabled={busy || settling} onClick={() => goFinal('/', true)} className="px-6 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white disabled:opacity-50">{t('setup:done.takeTour')}</button>
               ) : !keycloakOnlyAdmin && (
-                <button key={current} type="submit" disabled={busy || settling} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+                <button key={current} type="submit" disabled={busy || settling} className="px-6 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white disabled:opacity-50">
                   {busy ? t('common:saving') : t(label)}
                 </button>
               )}

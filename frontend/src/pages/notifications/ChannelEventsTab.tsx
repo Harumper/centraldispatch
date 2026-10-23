@@ -90,7 +90,7 @@ export default function ChannelEventsTab({ channel, events, onRefresh }: Channel
       <div className="flex items-center justify-between mt-6 pt-4 border-t border-border">
         <p className="text-sm text-content-muted">{selectedEvents.length} event{selectedEvents.length !== 1 ? 's' : ''} selected</p>
         <button onClick={handleSave} disabled={updateMutation.isPending || !hasChanges}
-          className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 disabled:opacity-50 transition-colors">
+          className="px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 disabled:opacity-50 transition-colors">
           {updateMutation.isPending ? t('common:saving') : t('common:save')}
         </button>
       </div>

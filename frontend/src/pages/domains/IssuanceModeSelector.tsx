@@ -71,7 +71,7 @@ export default function IssuanceModeSelector({ domainName, certMode, locked = fa
             </select>
             <button type="button" onClick={() => verify.mutate()} disabled={!selected || !domainName.trim() || verify.isPending}
               title={!selected ? t('domains:issuance.verifyNeedsCredential') : undefined} data-testid={`${idPrefix}-verify`}
-              className={`inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm disabled:opacity-50 ${immediateHint ? 'border border-border-secondary bg-surface-tertiary text-content-primary hover:border-primary-500' : 'bg-primary-600 hover:bg-primary-700 text-white'}`}>
+              className={`inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm disabled:opacity-50 ${immediateHint ? 'border border-border-secondary bg-surface-tertiary text-content-primary hover:border-primary-500' : 'bg-primary-700 hover:bg-primary-800 text-white'}`}>
               <ArrowPathIcon className={`h-4 w-4 ${verify.isPending ? 'animate-spin' : ''}`} />{verify.isPending ? t('domains:issuance.checking') : t('domains:issuance.verifyZone')}
             </button>
           </div>

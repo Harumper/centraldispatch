@@ -69,7 +69,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           <div className="flex items-center gap-3">
             <button
               onClick={this.handleRetry}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white text-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white text-sm"
             >
               <ArrowPathIcon className="h-4 w-4" />
               {i18n.t('common:errorBoundary.retry')}

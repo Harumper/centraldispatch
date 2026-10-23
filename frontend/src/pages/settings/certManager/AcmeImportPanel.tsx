@@ -40,7 +40,7 @@ export default function AcmeImportPanel() {
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className={`${btn} bg-surface-tertiary text-content-primary`} disabled={preview.isPending} onClick={() => preview.mutate()}>{t('import.preview')}</button>
         {preview.data && !preview.data.directoryMismatch && preview.data.imported.length > 0 && !confirming && (
-          <button type="button" className={`${btn} bg-primary-600 hover:bg-primary-700 text-white`} disabled={job.busy} onClick={() => setConfirming(true)}>{t('import.run', { count: preview.data.imported.length })}</button>
+          <button type="button" className={`${btn} bg-primary-700 hover:bg-primary-800 text-white`} disabled={job.busy} onClick={() => setConfirming(true)}>{t('import.run', { count: preview.data.imported.length })}</button>
         )}
       </div>
       {preview.isError && <p className="text-xs text-danger" role="alert">{getApiErrorMessage(preview.error, t('import.previewFailed'))}</p>}
@@ -48,7 +48,7 @@ export default function AcmeImportPanel() {
       {confirming && (
         <div role="dialog" aria-label={t('import.confirmTitle')} className="p-3 rounded-lg bg-surface-tertiary border border-border flex flex-wrap items-center gap-3" data-testid="confirm-import">
           <span className="text-sm text-content-secondary flex-1">{t('import.confirmText')}</span>
-          <button type="button" className={`${btn} bg-primary-600 hover:bg-primary-700 text-white`} onClick={() => { setConfirming(false); job.start(masterTlsApi.importAcme); }}>{t('import.confirm')}</button>
+          <button type="button" className={`${btn} bg-primary-700 hover:bg-primary-800 text-white`} onClick={() => { setConfirming(false); job.start(masterTlsApi.importAcme); }}>{t('import.confirm')}</button>
           <button type="button" className={`${btn} bg-surface-secondary text-content-primary`} onClick={() => setConfirming(false)}>{t('master.cancel')}</button>
         </div>
       )}

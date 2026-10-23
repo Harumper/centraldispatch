@@ -74,7 +74,7 @@ export default function UserSecurityPanel({ user, isSelf }: { user: User; isSelf
         {localOff && (hasLocal || initial) && <p className="text-xs text-content-muted" data-testid="local-off-note">{t('users:access.localOffNote')}</p>}
         {locked && !localOff && (
           <button type="button" onClick={() => unlock.mutate()} disabled={unlock.isPending}
-            className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white inline-flex items-center gap-2 disabled:opacity-50">
+            className="px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors text-white inline-flex items-center gap-2 disabled:opacity-50">
             <LockOpenIcon className="h-4 w-4" /> {t('users:security.unlock')}
           </button>
         )}

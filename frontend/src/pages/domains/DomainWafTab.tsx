@@ -40,7 +40,7 @@ export default function DomainWafTab({ domain }: { domain: Domain }) {
         <div className="space-y-2">
           <p className="text-xs text-content-muted">{t('domains:waf.managedOnWafPage', { name: d.traefik.name })}</p>
           <Link to={`/waf/${d.traefik.id}?tab=domains&domain=${domain.id}`} data-testid="domain-waf-manage"
-            className="inline-flex items-center gap-1 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm transition-colors">
+            className="inline-flex items-center gap-1 px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg text-sm transition-colors">
             {t('domains:waf.manage')} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
           </Link>
         </div>

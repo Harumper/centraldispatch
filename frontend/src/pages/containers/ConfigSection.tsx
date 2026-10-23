@@ -114,7 +114,7 @@ export default function ConfigSection({
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onCancel} className="px-4 py-2 text-content-secondary hover:text-content-primary">{t('common:cancel')}</button>
             <button type="submit" disabled={isPending}
-              className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-50">
+              className="px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg disabled:opacity-50">
               {isPending ? t('common:saving') : t('common:save')}
             </button>
           </div>

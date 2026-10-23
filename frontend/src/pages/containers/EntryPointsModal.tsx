@@ -160,7 +160,7 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
               <>
                 <div className="flex gap-2 mb-4">
                   <button onClick={() => setShowEntryPointForm(true)}
-                    className="flex items-center gap-2 px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white">
+                    className="flex items-center gap-2 px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 text-white">
                     <PlusIcon className="h-4 w-4" />{t('containers:entryPoints.add')}
                   </button>
                   <button onClick={() => createDefaultEpMutation.mutate(selectedInstance.id)}

@@ -50,7 +50,7 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
           {credentials?.filter((c) => c.provider !== 'CLOUDFLARE').map((c) => <option key={c.id} value={c.id}>{c.name} ({c.endpoint ?? 'ovh-eu'})</option>)}
         </select>
         <button type="button" onClick={() => save.mutate()} disabled={!changed || save.isPending}
-          className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-50 text-sm">
+          className="px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg disabled:opacity-50 text-sm">
           {save.isPending ? t('common:saving') : t('common:save')}
         </button>
       </div>

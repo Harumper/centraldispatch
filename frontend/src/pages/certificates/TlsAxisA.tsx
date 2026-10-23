@@ -88,7 +88,7 @@ export default function TlsAxisA({ v, onDirtyChange }: { v: DomainTls; onDirtyCh
         <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-3 rounded-b-xl border-t border-border bg-surface-secondary/95 px-6 py-3 backdrop-blur" data-testid="axis-a-bar">
           <span className="mr-auto text-sm text-content-secondary">{t('certificates:house.axisA.unsaved')}</span>
           <button type="button" onClick={f.reset} disabled={f.save.isPending} className="px-3 py-1.5 text-sm text-content-secondary hover:text-content-primary" data-testid="tls-axis-cancel">{t('common:cancel')}</button>
-          <button type="submit" disabled={f.save.isPending} className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm disabled:opacity-50" data-testid="tls-axis-save">
+          <button type="submit" disabled={f.save.isPending} className="px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg text-sm disabled:opacity-50" data-testid="tls-axis-save">
             {f.save.isPending ? t('common:saving') : t('common:save')}
           </button>
         </div>

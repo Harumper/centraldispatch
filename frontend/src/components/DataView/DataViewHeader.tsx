@@ -33,7 +33,7 @@ export default function DataViewHeader({ title, subtitle, icon: Icon, addButton,
           <button
             onClick={() => navigate(addButton.to)}
             data-tour={addButton.tourId}
-            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors"
           >
             <PlusIcon className="h-5 w-5" />
             {addButton.label}

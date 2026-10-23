@@ -34,7 +34,7 @@ export default function TourOffer() {
         <p className="text-xs text-content-secondary">{t('tour:offer.body')}</p>
       </div>
       <button type="button" onClick={dismiss} className="px-3 py-1.5 text-sm text-content-muted hover:text-content-primary">{t('tour:dismiss')}</button>
-      <button type="button" onClick={start} className="px-4 py-1.5 bg-primary-600 hover:bg-primary-700 rounded-lg text-sm text-white">{t('tour:offer.start')}</button>
+      <button type="button" onClick={start} className="px-4 py-1.5 bg-primary-700 hover:bg-primary-800 rounded-lg text-sm text-white">{t('tour:offer.start')}</button>
     </div>
   );
 }

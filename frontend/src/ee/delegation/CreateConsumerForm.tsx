@@ -32,7 +32,7 @@ export default function CreateConsumerForm({ domains, onCreated }: { domains: Ar
         <option value="ISOLATED">{t('consumers.custody.ISOLATED')}</option><option value="CENTRAL">{t('consumers.custody.CENTRAL')}</option>
       </select>
       <button type="submit" disabled={!formData.name.trim() || !formData.domainIds.length || create.isPending}
-        className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">{t('consumers.create')}</button>
+        className="px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors text-white disabled:opacity-50">{t('consumers.create')}</button>
     </form>
   );
 }

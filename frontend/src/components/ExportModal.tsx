@@ -130,7 +130,7 @@ export default function ExportModal({ isOpen, onClose, traefikInstances, lockedD
             {t('common:cancel')}
           </button>
           <button onClick={handleExport} disabled={loading}
-            className="flex items-center px-4 py-2 bg-primary-600 hover:bg-primary-500 disabled:bg-surface-tertiary text-content-primary rounded-lg transition-colors">
+            className="flex items-center px-4 py-2 bg-primary-700 hover:bg-primary-800 disabled:bg-surface-tertiary text-white rounded-lg transition-colors">
             <ArrowDownTrayIcon className="h-4 w-4 mr-2" />
             {loading ? t('common:exportModal.exporting') : t('common:exportModal.exportAs', { format: format.toUpperCase() })}
           </button>

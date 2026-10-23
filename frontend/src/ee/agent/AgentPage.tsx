@@ -67,7 +67,7 @@ function UpdateBox({ agent, refresh }: { agent: Agent; refresh: () => void }) {
             {choices.map((v) => <option key={v} value={v}>v{v}</option>)}
           </select>
           <button type="button" onClick={() => order.mutate()} disabled={!target || order.isPending || !agent.online || !!agent.revokedAt}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors text-white disabled:opacity-50">
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 transition-colors text-white disabled:opacity-50">
             <ArrowUpCircleIcon className="h-4 w-4" />{t('agent:update.button', { version: target })}
           </button>
         </div>

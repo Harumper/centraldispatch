@@ -88,7 +88,7 @@ export default function TerminationSection({ domain, embedded = false, value, on
           {!isAdmin && <p className={`text-xs text-content-secondary ${controlled ? 'sm:col-span-2' : ''}`} data-testid="termination-admin-only">{t('domains:termination.adminOnly')}</p>}
           {isAdmin && !controlled && <div className="flex justify-end">
             <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending}
-              className="px-4 py-2 bg-primary-600 rounded-lg hover:bg-primary-700 text-white transition-colors disabled:opacity-50">
+              className="px-4 py-2 bg-primary-700 rounded-lg hover:bg-primary-800 text-white transition-colors disabled:opacity-50">
               {t('domains:termination.save')}
             </button>
           </div>}

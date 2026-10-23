@@ -232,7 +232,7 @@ function SecretsTab({ secrets, setSecrets, onSave }: {
         </div>
       </div>
       <div className="flex justify-end">
-        <button onClick={onSave} className="px-4 py-2 bg-primary-600 text-content-primary rounded-lg hover:bg-primary-700 transition-colors">
+        <button onClick={onSave} className="px-4 py-2 bg-primary-700 text-white rounded-lg hover:bg-primary-800 transition-colors">
           {t('ovh:secrets.saveSecrets')}
         </button>
       </div>

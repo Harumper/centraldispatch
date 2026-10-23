@@ -21,7 +21,7 @@ export default function TemporaryPasswordNotice({ email, password, onDone }: Pro
       </div>
       <p className="text-xs text-warning">{t('users:security.shownOnce')}</p>
       <div className="flex justify-end">
-        <button type="button" onClick={onDone} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white">{t('users:security.done')}</button>
+        <button type="button" onClick={onDone} className="px-6 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white">{t('users:security.done')}</button>
       </div>
     </div>
   );

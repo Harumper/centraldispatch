@@ -70,7 +70,7 @@ export default function TxtBlockerPanel({ domainName, result: controlled, onResu
 
       <div className="flex items-center gap-3">
         <button type="button" onClick={() => verify.mutate()} disabled={verify.isPending}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-50 text-sm">
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary-700 hover:bg-primary-800 text-white rounded-lg disabled:opacity-50 text-sm">
           <ArrowPathIcon className={`h-4 w-4 ${verify.isPending ? 'animate-spin' : ''}`} />{verify.isPending ? t('domains:blocker.verifying') : t('domains:blocker.verify')}
         </button>
       </div>

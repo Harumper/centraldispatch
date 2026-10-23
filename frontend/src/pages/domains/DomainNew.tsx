@@ -184,9 +184,9 @@ export default function DomainNew() {
                 <button type="button" onClick={goPrevious} disabled={isSubmitting} className={BTN_SECONDARY}>{t('domains:wizard.previous')}</button>
               )}
               {!isLast ? (
-                <button key="next" type="button" onClick={goNext} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white">{t('domains:wizard.next')}</button>
+                <button key="next" type="button" onClick={goNext} className="px-6 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white">{t('domains:wizard.next')}</button>
               ) : !outcome ? (
-                <button key="create" type="submit" disabled={isSubmitting || settling} className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+                <button key="create" type="submit" disabled={isSubmitting || settling} className="px-6 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white disabled:opacity-50">
                   {isSubmitting ? t('domains:wizard.creating') : t('domains:wizard.create')}
                 </button>
               ) : null}

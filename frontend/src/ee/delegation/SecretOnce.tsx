@@ -15,7 +15,7 @@ export default function SecretOnce({ secret, onDone }: { secret: ConsumerSecret;
       <p className="text-xs text-content-secondary">{t('consumers.username')} <code className="text-content-primary break-all">{secret.username}</code></p>
       <p className="text-xs text-content-secondary">{t('consumers.secret')} <code ref={ref} className="text-content-primary break-all" data-testid="consumer-secret-value">{secret.password}</code></p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className="px-3 py-1 text-sm bg-primary-600 hover:bg-primary-700 text-white rounded-lg" onClick={() => copyText(secret.password, t('consumers.copied'), ref.current)}>{t('consumers.copy')}</button>
+        <button type="button" className="px-3 py-1 text-sm bg-primary-700 hover:bg-primary-800 text-white rounded-lg" onClick={() => copyText(secret.password, t('consumers.copied'), ref.current)}>{t('consumers.copy')}</button>
         <button type="button" className="px-3 py-1 text-sm bg-surface-tertiary text-content-primary rounded-lg" onClick={onDone}>{t('consumers.secretDone')}</button>
       </div>
     </div>

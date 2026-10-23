@@ -243,7 +243,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
         {/* Footer */}
         <div className="p-5 border-t border-border flex justify-end">
           <button onClick={handleClose}
-            className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-600 hover:bg-primary-700 text-content-primary">
+            className="px-4 py-2 rounded-lg font-medium transition-colors bg-primary-700 hover:bg-primary-800 text-white">
             {autoCloseIn > 0 ? t('containers:updateProgress.closeIn', { seconds: autoCloseIn }) : t('common:close')}
           </button>
         </div>

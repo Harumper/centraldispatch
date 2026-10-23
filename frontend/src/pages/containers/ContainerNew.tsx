@@ -148,7 +148,7 @@ export default function ContainerNew() {
               {t('common:cancel')}
             </button>
             <button type="submit" disabled={busy}
-              className="px-6 py-2 bg-primary-600 hover:bg-primary-700 rounded-lg text-white disabled:opacity-50">
+              className="px-6 py-2 bg-primary-700 hover:bg-primary-800 rounded-lg text-white disabled:opacity-50">
               {busy ? t('containers:newPage.submitting') : t('containers:newPage.submit')}
             </button>
           </div>
