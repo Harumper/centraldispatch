@@ -49,6 +49,12 @@ jest.unstable_mockModule('../src/services/traefik/errorPagesBootstrap.js', () =>
   reconcileErrorPagesOnStart: async () => ({ masters: 0, rewritten: [] }),
 }));
 
+// Under load (the whole suite + the front's vitest on the same host) importing the WHOLE app takes 20-30 s and the FIRST
+// request pays a cold start (~0.7 s idle, measured with --testTimeout=60): jest's default 5 s per test / hook made the first
+// test flake. Explicit, generous budgets — the behaviour checked is unchanged (test infra only, no application code).
+const IMPORT_BUDGET_MS = 120_000;
+const REQUEST_BUDGET_MS = 30_000;
+
 describe('GET /api/health', () => {
   let app: unknown;
   let startupSettled: Promise<void> = Promise.resolve();
@@ -57,7 +63,7 @@ describe('GET /api/health', () => {
     const mod = await import('../src/index.js');
     app = mod.default;
     startupSettled = mod.startupSettled;
-  });
+  }, IMPORT_BUDGET_MS);
   // Nothing of the start-up may run after this file (bounded: a start-up step that throws never settles it).
   afterAll(async () => { await Promise.race([startupSettled, new Promise((r) => setTimeout(r, 15_000))]); }, 20_000);
 
@@ -68,11 +74,11 @@ describe('GET /api/health', () => {
     expect(res.body).toHaveProperty('timestamp');
     expect(res.body).not.toHaveProperty('version');
     expect(res.body).not.toHaveProperty('auth');
-  });
+  }, REQUEST_BUDGET_MS);
 
   it('returns 404 for unknown routes', async () => {
     const res = await request(app as never).get('/api/nonexistent');
     expect(res.status).toBe(404);
     expect(res.body).toHaveProperty('error', 'Route not found');
-  });
+  }, REQUEST_BUDGET_MS);
 });
