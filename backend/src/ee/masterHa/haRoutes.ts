@@ -18,7 +18,7 @@ import { haActive, publicEntryPoints, replicaNames } from './haTopology.js';
 import { haStatus } from './haStatus.js';
 
 export const haRouter = Router();
-const Recreate = z.object({ masterId: z.string().uuid() }).strict();
+const Recreate = z.object({ masterId: z.guid() }).strict();
 
 haRouter.get('/status', requirePermission('settings:read'), async (_req, res) => {
   try { res.json(await haStatus()); } catch (e) {

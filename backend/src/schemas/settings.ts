@@ -73,7 +73,7 @@ const UpdateAppSettingsSchemaBase = z.object({
     z.string().max(1024),
   ]).optional(),
   /** L3: the hub (emission) credential. `ovhCredentialId` is still accepted as a legacy alias (preprocessed below). */
-  acmeCredentialId: z.string().uuid().nullable().optional(),
+  acmeCredentialId: z.guid().nullable().optional(),
   // Hub zone receiving the `_acme-challenge` CNAME delegations (lot 2 ACME).
   // Trailing dot tolerated (normalized by the route); '' clears the zone.
   acmeDelegationZone: z.string().max(254).regex(
@@ -124,7 +124,7 @@ export const UpdatePreferencesSchema = z.object({
 }).strict();
 
 export const ResolveManyErrorsSchema = z.object({
-  ids: z.array(z.string().uuid()).min(1).max(500),
+  ids: z.array(z.guid()).min(1).max(500),
 }).strict();
 
 export const CleanupErrorsSchema = z.object({

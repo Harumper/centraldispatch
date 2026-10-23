@@ -8,7 +8,7 @@ import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import grants, { GrantError } from './grantService.js';
 
 const router = Router();
-const SetGrantsSchema = z.object({ traefikIds: z.array(z.string().uuid()).max(100) }).strict();
+const SetGrantsSchema = z.object({ traefikIds: z.array(z.guid()).max(100) }).strict();
 const STATUS: Record<GrantError['code'], number> = { USER_NOT_FOUND: 404, NOT_SCOPABLE: 409, INSTANCE_NOT_FOUND: 404, CANNOT_GRANT_MASTER: 400 };
 const MESSAGE: Partial<Record<GrantError['code'], string>> = {
   CANNOT_GRANT_MASTER: 'A Master carries every client\'s traffic and can never be granted to a client',

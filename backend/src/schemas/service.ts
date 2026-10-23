@@ -23,7 +23,7 @@ const EnvironmentSchema = z.enum(['', 'production', 'staging', 'development', 't
  *    upserts an auto-tagged Backend row behind the scenes.
  */
 const ByBackendId = z.object({
-  backendId: z.string().uuid(),
+  backendId: z.guid(),
   port: Port,
   protocol: ProtocolSchema.optional(),
   weight: z.number().int().min(1).max(100).optional(),

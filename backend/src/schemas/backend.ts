@@ -19,7 +19,7 @@ const Protocol = z.enum(['http', 'https', 'h2c', 'tcp', 'udp']);
 const Port = z.number().int().min(1).max(65535);
 
 const AttachByBackendId = z.object({
-  backendId: z.string().uuid(),
+  backendId: z.guid(),
   port: Port,
   protocol: Protocol.optional(),
   weight: z.number().int().min(1).max(100).optional(),

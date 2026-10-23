@@ -23,7 +23,7 @@ export const CreateTraefikInstanceSchema = z.object({
   name: z.string().regex(NAME_PATTERN, 'name must be alphanumeric with hyphens/underscores'),
   description: z.string().max(500).optional().nullable(),
   role: TraefikRoleSchema.optional(),
-  parentId: z.string().uuid().optional().nullable(),
+  parentId: z.guid().optional().nullable(),
   httpPort: Port.optional(),
   httpsPort: Port.optional(),
   dashboardPort: OptionalPort,

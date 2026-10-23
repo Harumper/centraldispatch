@@ -3,7 +3,7 @@
  * Zod schemas for Route create/update.
  */
 import { z } from 'zod';
-import { Subdomain, PathPrefix } from './common.js';
+import { Subdomain, PathPrefix, boundedRecord } from './common.js';
 
 /**
  * Optional path prefix. Cleared form inputs arrive as an empty string —
@@ -29,9 +29,10 @@ const RouteName = z.string().min(1).max(200).refine(
   'name must not contain control characters'
 );
 
-const CustomHeaderSchema = z.record(
+const CustomHeaderSchema = boundedRecord(
   z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/),
-  z.string().max(1024)
+  z.string().max(1024),
+  64,
 );
 
 /** Middleware references — stored as JSON array of preset names. */
@@ -39,8 +40,8 @@ const MiddlewareRefs = z.array(z.string().min(1).max(64)).max(32);
 
 export const CreateRouteSchema = z.object({
   name: RouteName,
-  domainId: z.string().uuid(),
-  serviceId: z.string().uuid().nullable().optional(),
+  domainId: z.guid(),
+  serviceId: z.guid().nullable().optional(),
   type: RouteTypeSchema.optional(),
   subdomain: Subdomain.optional(),
   pathPrefix: OptionalPathPrefix,

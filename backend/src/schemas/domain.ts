@@ -26,7 +26,7 @@ const legacyCredentialKey = (v: unknown) => {
 const CreateDomainBase = z.object({
   name: DomainName,
   description: Description,
-  traefikId: z.string().uuid().nullable().optional(),
+  traefikId: z.guid().nullable().optional(),
   autoSync: z.boolean().optional(),
   forceHttps: z.boolean().optional(),
   wwwRedirect: WwwRedirectSchema.optional(),
@@ -34,9 +34,9 @@ const CreateDomainBase = z.object({
   certMode: CertModeSchema.optional(),
   wildcardSans: z.array(DomainName.or(z.string().regex(/^\*\./))).max(16).optional(),
   /** DynHost (OVH_API) credential — L3 name; `ovhCredentialId` still accepted (preprocessed). */
-  dnsCredentialId: z.string().uuid().nullable().optional(),
+  dnsCredentialId: z.guid().nullable().optional(),
   /** L3 direct issuance: this DNS_WILDCARD public domain issues its own certificates with this credential. */
-  acmeCredentialId: z.string().uuid().nullable().optional(),
+  acmeCredentialId: z.guid().nullable().optional(),
   positionX: z.number().optional(),
   positionY: z.number().optional(),
 }).strict();

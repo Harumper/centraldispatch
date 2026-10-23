@@ -21,7 +21,7 @@ import { ActionRefused, assertEngineReady, recheckCertificates } from '../servic
 export const jobsRouter = Router();
 
 const JobSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('RENEW'), certificateId: z.string().uuid() }),
+  z.object({ kind: z.literal('RENEW'), certificateId: z.guid() }),
   z.object({ kind: z.literal('SYNC_TLS') }),
 ]);
 type JobRequest = z.infer<typeof JobSchema>;

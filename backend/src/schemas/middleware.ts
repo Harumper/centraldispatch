@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { Identifier, Description } from './common.js';
 
 // Enforces an object (not array / primitive) and caps serialized size.
-const TraefikConfigObject = z.record(z.unknown()).refine(
+const TraefikConfigObject = z.record(z.string(), z.unknown()).refine(
   v => JSON.stringify(v).length <= 20000,
   'config JSON must be under 20 KB'
 );

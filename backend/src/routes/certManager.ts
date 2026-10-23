@@ -28,7 +28,7 @@ router.get('/', requirePermission('settings:read'), async (_req, res) => {
 
 // Lot UI-1 — the inventory: filters (state, expiring within N days, cran, owner) and sort; then one certificate.
 const Filters = z.object({
-  state: z.string().optional().transform((v) => (v ? v.split(',') : undefined)).pipe(z.array(z.enum(['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'])).optional()),
+  state: z.string().optional().transform((v) => (v ? v.split(',') : undefined)).pipe(z.array(z.enum(['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'])).max(5).optional()),
   expiringWithinDays: z.coerce.number().int().min(0).max(3650).optional(),
   cran: z.enum(['MASTER', 'DISPATCHER', 'BACKEND', 'HANDOVER']).optional(),
   owner: z.enum(['CD', 'CONSUMER', 'AGENT']).optional(),

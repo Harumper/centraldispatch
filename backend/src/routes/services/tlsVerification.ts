@@ -18,7 +18,7 @@ import { autoApplyForService } from './crud.js';
 const router = Router();
 const StrictVerificationSchema = z.object({
   serverName: z.string().max(253).nullable(),
-  anchorId: z.string().uuid().nullable(),
+  anchorId: z.guid().nullable(),
   confirm: z.boolean().optional(),
   skipVerifyOff: z.boolean().optional(), // brique 5-bis: atomic, probe-CONFIRMED switch off skip-verify (no override)
 }).strict();

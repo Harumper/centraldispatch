@@ -16,11 +16,11 @@ export const UpdateInstanceAcmeEmailSchema = z.object({
 }).strict();
 
 export const UpdateInstanceParentSchema = z.object({
-  parentId: z.string().uuid().nullable(),
+  parentId: z.guid().nullable(),
 }).strict();
 
 export const AssignDomainSchema = z.object({
-  traefikId: z.string().uuid().nullable(),
+  traefikId: z.guid().nullable(),
 }).strict();
 
 // Bulk route creation — each entry is a lightweight route descriptor.
@@ -28,13 +28,13 @@ const BulkRouteEntry = z.object({
   name: z.string().max(120).optional(),
   subdomain: z.string().max(253).optional(),
   pathPrefix: z.string().max(512).nullable().optional(),
-  serviceId: z.string().uuid().nullable().optional(),
+  serviceId: z.guid().nullable().optional(),
   serviceUrl: z.string().max(512),
   enabled: z.boolean().optional(),
 }).strict();
 
 export const BulkCreateRoutesSchema = z.object({
-  domainId: z.string().uuid(),
+  domainId: z.guid(),
   routes: z.array(BulkRouteEntry).min(1).max(200),
 }).strict();
 

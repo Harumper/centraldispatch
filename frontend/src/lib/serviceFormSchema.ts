@@ -46,7 +46,7 @@ export const identitySchema = z.object({
 });
 
 export const backendRowSchema = z.object({
-  backendId: z.string().uuid().nullable(),
+  backendId: z.guid().nullable(),
   host: z.string(),
   port: Port,
   protocol: Protocol,
@@ -82,7 +82,7 @@ export const monitoringSchema = z.object({
 
 /** Route target. `domainId: ''` means "no route" (allowed in the wizard, refused when a route is being saved). */
 export const routeSchema = z.object({
-  domainId: emptyOr(z.string().uuid()),
+  domainId: emptyOr(z.guid()),
   subdomain: Subdomain,
   pathPrefix: emptyOr(PathPrefix),
   type: RouteKind,

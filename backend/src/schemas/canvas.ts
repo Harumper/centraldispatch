@@ -5,6 +5,7 @@
  * attackers can't drop megabyte-sized blobs in the state file.
  */
 import { z } from 'zod';
+import { boundedRecord } from './common.js';
 
 const ViewportSchema = z.object({
   x: z.number(),
@@ -27,12 +28,12 @@ const ConnectionStateSchema = z.object({
 // keeping an upper bound on the payload.
 export const UpdateCanvasStateSchema = z.object({
   viewport: ViewportSchema.optional(),
-  serviceGroups: z.record(z.string().max(120), z.unknown()).optional(),
-  connections: z.record(z.string().max(200), ConnectionStateSchema.partial()).optional(),
+  serviceGroups: boundedRecord(z.string().max(120), z.unknown(), 1000).optional(),
+  connections: boundedRecord(z.string().max(200), ConnectionStateSchema.partial(), 5000).optional(),
   internetNode: z.object({
     position: PositionSchema.partial().optional(),
   }).passthrough().optional(),
-  positions: z.record(z.string().max(120), PositionSchema.partial()).optional(),
+  positions: boundedRecord(z.string().max(120), PositionSchema.partial(), 5000).optional(),
 }).passthrough().refine(
   v => JSON.stringify(v).length <= 200 * 1024,
   'canvas state payload must stay under 200 KB'

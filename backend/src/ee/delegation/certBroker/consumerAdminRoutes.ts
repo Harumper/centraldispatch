@@ -18,8 +18,8 @@ import { cut } from '../../agent/agentRegistry.js';
 
 const router = Router();
 const admin = adminOnly('manage the certificate consumers (machine identities and their perimeters)');
-const Create = z.object({ name: z.string().min(1).max(80).regex(/^[\w.@ -]+$/), domainIds: z.array(z.string().uuid()).min(1).max(200), custody: z.enum(['ISOLATED', 'CENTRAL']).optional() }).strict();
-const Domains = z.object({ domainIds: z.array(z.string().uuid()).min(1).max(200) }).strict();
+const Create = z.object({ name: z.string().min(1).max(80).regex(/^[\w.@ -]+$/), domainIds: z.array(z.guid()).min(1).max(200), custody: z.enum(['ISOLATED', 'CENTRAL']).optional() }).strict();
+const Domains = z.object({ domainIds: z.array(z.guid()).min(1).max(200) }).strict();
 const STATUS: Record<ConsumerError['code'], number> = { NOT_FOUND: 404, UNKNOWN_DOMAIN: 400, NAME_TAKEN: 409, MANAGED: 409, REVOKED: 409 };
 
 function fail(res: Response, e: unknown, what: string) {

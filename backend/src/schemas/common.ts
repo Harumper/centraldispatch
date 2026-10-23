@@ -63,3 +63,14 @@ export const TagList = z.array(z.string().min(1).max(40).regex(/^[\p{L}\p{N}\-._
 
 /** Free-form description — length-capped, no control chars other than \n / \t. */
 export const Description = z.string().max(2000).nullable().optional();
+
+/**
+ * A record whose KEY COUNT is capped BEFORE its entries are parsed: zod parses every entry and keeps one issue per failing
+ * entry, so an oversized map (the JSON body allows 10 MB) would allocate an issue each — the class of GHSA-mrhx-c7xc-m3w5,
+ * which zod 4.6.6 closes for bounded ARRAYS only. A non-object input falls through to the record's own type error.
+ */
+export function boundedRecord<K extends z.core.$ZodRecordKey, V extends z.core.SomeType>(key: K, value: V, maxKeys: number) {
+  return z.unknown()
+    .refine((v) => typeof v !== 'object' || v === null || Array.isArray(v) || Object.keys(v).length <= maxKeys, `at most ${maxKeys} entries`)
+    .pipe(z.record(key, value));
+}

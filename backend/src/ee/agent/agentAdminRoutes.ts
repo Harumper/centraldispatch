@@ -26,12 +26,12 @@ import { availableFor } from './releases.js';
 import { reconcileCentral } from './centralService.js';
 
 const router = Router();
-const Domains = z.object({ domainIds: z.array(z.string().uuid()).max(200) }).strict();
+const Domains = z.object({ domainIds: z.array(z.guid()).max(200) }).strict();
 const Deployment = z.object({
   names: z.array(z.string().min(1).max(253)).min(1).max(20), certPath: z.string().max(512), keyPath: z.string().max(512),
   reloadKind: z.enum(['NONE', 'DOCKER_SIGNAL', 'DOCKER_RESTART', 'SYSTEMD_RELOAD', 'SYSTEMD_RESTART', 'COMMAND']),
   reloadTarget: z.string().max(128).nullable().optional(), reloadArgs: z.array(z.string().max(256)).max(16).optional(),
-  checkAddress: z.string().max(260).nullable().optional(), serviceId: z.string().uuid().nullable().optional(),
+  checkAddress: z.string().max(260).nullable().optional(), serviceId: z.guid().nullable().optional(),
 }).strict();
 const STATUS: Record<string, number> = { NOT_FOUND: 404, INVALID: 400, OUT_OF_PERIMETER: 403, UNKNOWN_DOMAIN: 400, MANAGED: 409, NAME_TAKEN: 409 };
 const view = { id: true, name: true, custody: true, backendId: true, revokedAt: true, lastUsedAt: true, agentVersion: true, agentHost: true, agentPlatform: true, agentTargetVersion: true, agentUpdateError: true, agentCertExpiresAt: true, createdAt: true, backend: { select: { id: true, name: true, host: true } }, domains: { select: { domain: { select: { id: true, name: true } } } }, agentDeployments: { orderBy: { createdAt: 'asc' as const } } } as const;
