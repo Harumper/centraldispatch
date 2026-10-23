@@ -12,7 +12,7 @@ const statusColors: Record<ServiceStatus, string> = {
   ONLINE: 'badge-success',
   OFFLINE: 'badge-danger',
   UNKNOWN: 'badge-neutral',
-  MAINTENANCE: 'bg-yellow-500/20 text-yellow-300',
+  MAINTENANCE: 'bg-warning-bg text-warning',
 };
 
 export default function ServiceGridItem({ service: s, posture, reco }: { service: Service; posture?: ServicePosture; reco?: 'alert' | 'upgrade' | null }) {
@@ -34,7 +34,7 @@ export default function ServiceGridItem({ service: s, posture, reco }: { service
     <DataViewGridItem
       onClick={() => navigate(`/services/${s.id}`)}
       icon={ServerIcon}
-      iconColor={isOnline ? 'text-green-400' : 'text-content-secondary'}
+      iconColor={isOnline ? 'text-success' : 'text-content-secondary'}
       iconBg={isOnline ? 'bg-success-bg' : 'bg-surface-tertiary'}
       borderColor={isOnline ? 'border-success-border' : undefined}
       title={s.name}

@@ -19,7 +19,7 @@ const RemoteBackendWizard = eeLazy<{ onDone: (id: string) => void; onCancel: () 
 const INPUT_CLASS =
   'w-full px-4 py-2.5 bg-surface-tertiary border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 const INPUT_OK = 'border-border-secondary';
-const INPUT_ERR = 'border-red-500';
+const INPUT_ERR = 'border-danger-border';
 
 const SS_PENDING_BACKEND = 'pendingBackendId';
 const DRAFT_KEY = 'backendNew.draft';
@@ -155,7 +155,7 @@ export default function BackendNew() {
               aria-describedby={errors.name ? 'backend-name-error' : 'backend-name-help'}
             />
             {errors.name ? (
-              <p id="backend-name-error" className="text-xs text-red-400 mt-1">{errors.name}</p>
+              <p id="backend-name-error" className="text-xs text-danger mt-1">{errors.name}</p>
             ) : (
               <p id="backend-name-help" className="text-xs text-content-muted mt-1">{t('backends:form.nameHelp')}</p>
             )}
@@ -175,7 +175,7 @@ export default function BackendNew() {
               aria-describedby={errors.host ? 'backend-host-error' : 'backend-host-help'}
             />
             {errors.host ? (
-              <p id="backend-host-error" className="text-xs text-red-400 mt-1">{errors.host}</p>
+              <p id="backend-host-error" className="text-xs text-danger mt-1">{errors.host}</p>
             ) : (
               <p id="backend-host-help" className="text-xs text-content-muted mt-1">{t('backends:form.hostHelp')}</p>
             )}

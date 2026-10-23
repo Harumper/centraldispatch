@@ -173,7 +173,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
             ))}
           </div>
           {isHttp && form.brandAllErrors && (
-            <p role="note" className="text-xs text-warning bg-amber-500/10 border border-warning-border rounded-lg p-2" data-testid="brand-all-errors-warning">{t('services:routes.brandAllErrorsWarning')}</p>
+            <p role="note" className="text-xs text-warning bg-warning-bg border border-warning-border rounded-lg p-2" data-testid="brand-all-errors-warning">{t('services:routes.brandAllErrorsWarning')}</p>
           )}
           <div className="flex justify-end gap-3 pt-2">
             <button onClick={closeForm} className="px-4 py-2 text-content-secondary hover:text-content-primary transition-colors">{t('common:cancel')}</button>
@@ -193,7 +193,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
               <div key={route.id} className={`p-4 bg-surface-tertiary rounded-lg flex items-center justify-between ${!route.enabled ? 'opacity-50' : ''}`}>
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
-                    <GlobeAltIcon className="h-4 w-4 text-cyan-400" />
+                    <GlobeAltIcon className="h-4 w-4 text-info" />
                     <span className="text-base font-mono text-content-primary">{fullDomain}</span>
                     {route.pathPrefix && <span className="text-sm font-mono text-content-muted">{route.pathPrefix}</span>}
                   </div>
@@ -209,13 +209,13 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
-                  <button onClick={() => toggleMut.mutate(route.id)} className={`p-2 rounded-lg hover:bg-surface-tertiary ${route.enabled ? 'text-green-400' : 'text-content-muted'}`}>
+                  <button onClick={() => toggleMut.mutate(route.id)} className={`p-2 rounded-lg hover:bg-surface-tertiary ${route.enabled ? 'text-success' : 'text-content-muted'}`}>
                     {route.enabled ? <SignalIcon className="h-4 w-4" /> : <SignalSlashIcon className="h-4 w-4" />}
                   </button>
                   <button onClick={() => handleEdit(route)} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg">
                     <PencilIcon className="h-4 w-4" />
                   </button>
-                  <button onClick={() => handleDelete(route)} className="p-2 text-red-400 hover:text-danger hover:bg-danger-bg rounded-lg">
+                  <button onClick={() => handleDelete(route)} className="p-2 text-danger hover:text-danger hover:bg-danger-bg rounded-lg">
                     <TrashIcon className="h-4 w-4" />
                   </button>
                 </div>

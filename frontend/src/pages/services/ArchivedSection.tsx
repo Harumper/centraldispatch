@@ -94,14 +94,14 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
         className="flex items-center gap-2 p-4 bg-surface-secondary rounded-xl border border-border cursor-pointer hover:border-border-secondary"
         onClick={onToggle}
       >
-        <ArchiveBoxIcon className="h-5 w-5 text-amber-400" />
+        <ArchiveBoxIcon className="h-5 w-5 text-warning" />
         <span className="text-content-primary font-medium">{t('services:archive')}</span>
         <span className="text-xs text-content-muted">({archivedServices.length})</span>
         <span className="text-xs text-content-muted ml-auto mr-2">{t('services:archiveSection.autoPurge')}</span>
         <button
           onClick={(e) => { e.stopPropagation(); handlePurgeAll(); }}
           disabled={purgeAllMutation.isPending}
-          className="flex items-center gap-1 px-2 py-1 text-xs text-red-400 hover:text-danger hover:bg-red-500/10 rounded disabled:opacity-50"
+          className="flex items-center gap-1 px-2 py-1 text-xs text-danger hover:text-danger hover:bg-danger-bg rounded disabled:opacity-50"
           title={t('services:archiveSection.purgeAllTitle')}
         >
           <TrashIcon className="h-3.5 w-3.5" />
@@ -127,7 +127,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
                 <button
                   onClick={() => restoreMutation.mutate(service.id)}
                   disabled={restoreMutation.isPending}
-                  className="p-1.5 text-green-400 hover:bg-green-500/10 rounded"
+                  className="p-1.5 text-success hover:bg-success-bg rounded"
                   title={t('services:archiveSection.restore')}
                 >
                   <ArrowUturnLeftIcon className="h-4 w-4" />
@@ -135,7 +135,7 @@ export default function ArchivedSection({ isExpanded, onToggle }: ArchivedSectio
                 <button
                   onClick={async () => { if (await confirm({ title: t('services:archiveSection.deleteService'), message: permanentDeleteMessage(service), confirmLabel: t('common:delete'), variant: 'danger' })) permanentDeleteMutation.mutate(service.id); }}
                   disabled={permanentDeleteMutation.isPending}
-                  className="p-1.5 text-red-400 hover:bg-red-500/10 rounded"
+                  className="p-1.5 text-danger hover:bg-danger-bg rounded"
                   title={t('common:delete')}
                 >
                   <TrashIcon className="h-4 w-4" />

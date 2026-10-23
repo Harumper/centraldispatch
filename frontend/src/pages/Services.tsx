@@ -120,12 +120,12 @@ export default function Services() {
     },
     label: (k) => k === '__no_domain__' ? t('services:noDomain', 'No domain') : (domainMap.get(k) ?? k),
     icon: () => ServerIcon,
-    iconColor: (k) => k === '__no_domain__' ? 'text-content-muted' : 'text-cyan-400',
+    iconColor: (k) => k === '__no_domain__' ? 'text-content-muted' : 'text-info',
     borderColor: (k) => k === '__no_domain__' ? 'border-border' : 'border-info-border',
     meta: (_k, items) => {
       const online = items.filter((s) => s.status === 'ONLINE').length;
       const total = items.length;
-      const color = online === total ? 'text-green-400' : online === 0 ? 'text-red-400' : 'text-yellow-400';
+      const color = online === total ? 'text-success' : online === 0 ? 'text-danger' : 'text-warning';
       return [<span key="status" className={color}>{t('services:groupOnline', { online, total })}</span>];
     },
     defaultOpen: false,

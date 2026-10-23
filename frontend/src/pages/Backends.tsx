@@ -112,7 +112,7 @@ export default function Backends() {
                 type="checkbox"
                 checked={showEphemeral}
                 onChange={(e) => setShowEphemeral(e.target.checked)}
-                className="rounded bg-surface-tertiary border-border-secondary text-amber-500"
+                className="rounded bg-surface-tertiary border-border-secondary text-warning"
               />
               <span>{t('backends:filters.showEphemeral', { defaultValue: 'Show temporary ({{n}})', n: ephemeralCount })}</span>
             </label>

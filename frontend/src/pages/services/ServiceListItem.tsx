@@ -10,10 +10,10 @@ import PostureRecoChip from './PostureRecoChip';
 
 const statusColors: Record<ServiceStatus, string> = {
   ONLINE: 'badge-success', OFFLINE: 'badge-danger',
-  UNKNOWN: 'badge-neutral', MAINTENANCE: 'bg-yellow-500/20 text-yellow-300',
+  UNKNOWN: 'badge-neutral', MAINTENANCE: 'bg-warning-bg text-warning',
 };
 const envColors: Record<string, string> = {
-  production: 'badge-danger', staging: 'bg-yellow-500/20 text-yellow-300',
+  production: 'badge-danger', staging: 'bg-warning-bg text-warning',
   development: 'bg-blue-500/20 text-blue-300', testing: 'bg-purple-500/20 text-purple-300',
 };
 
@@ -39,7 +39,7 @@ export default function ServiceListItem({ service: s, posture, reco, onHealthChe
     <DataViewListItem
       onClick={() => navigate(`/services/${s.id}`)}
       icon={ServerIcon}
-      iconColor={isOnline ? 'text-green-400' : 'text-content-secondary'}
+      iconColor={isOnline ? 'text-success' : 'text-content-secondary'}
       iconBg={isOnline ? 'bg-success-bg' : 'bg-surface-tertiary'}
       borderColor={isOnline ? 'border-success-border' : 'border-border'}
       title={s.name}

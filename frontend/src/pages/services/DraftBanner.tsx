@@ -10,13 +10,13 @@ export default function DraftBanner({ onResume, onDiscard }: { onResume: () => v
   const { t } = useTranslation(['services']);
   return (
         
-          <div className="mb-6 p-4 bg-amber-500/10 border border-warning-border rounded-lg flex items-center justify-between gap-4">
+          <div className="mb-6 p-4 bg-warning-bg border border-warning-border rounded-lg flex items-center justify-between gap-4">
             <div className="text-sm text-content-primary">
               {t('services:newPage.draftBanner')}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               <button onClick={onResume}
-                className="px-3 py-1.5 bg-warning-bg hover:bg-amber-500/30 rounded text-sm text-warning">
+                className="px-3 py-1.5 bg-warning-bg hover:bg-warning-border rounded text-sm text-warning">
                 {t('services:newPage.resumeDraft')}
               </button>
               <button onClick={onDiscard}

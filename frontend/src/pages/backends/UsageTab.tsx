@@ -47,7 +47,7 @@ export default function BackendUsageTab({ backend }: UsageTabProps) {
                 <td className="px-4 py-3 text-sm text-content-secondary">{j.weight}</td>
                 <td className="px-4 py-3">
                   <span className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded ${
-                    j.healthy ? 'bg-success-bg text-green-400' : 'bg-danger-bg text-red-400'
+                    j.healthy ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'
                   }`}>
                     <span className={`w-2 h-2 rounded-full ${j.healthy ? 'bg-green-400' : 'bg-red-400'}`} />
                     {j.healthy ? t('usage.table.healthy') : t('usage.table.unhealthy')}
