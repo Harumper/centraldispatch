@@ -65,7 +65,6 @@
   },
   "toasts": {
     "deployed": "WAF déployé — le trafic est filtré",
-    "removed": "WAF retiré — trafic routé en direct",
     "redeployed": "WAF redéployé",
     "deployFailed": "Échec du déploiement du WAF",
     "removeFailed": "Échec du retrait du WAF",
@@ -154,5 +153,26 @@
   "quick": {
     "on": "WAF activé",
     "unsavedText": "Des réglages WAF de ce Dispatcher ne sont pas enregistrés. Les abandonner et ouvrir le détail ?"
+  },
+  "remove": {
+    "heading": "Retirer le WAF de ce Dispatcher",
+    "description": "Coupe le WAF de tous les domaines de ce Dispatcher, puis retire son conteneur (le Master les route d'abord en direct). Leur mode, leur niveau et leurs exclusions sont gardés pour une réactivation.",
+    "nothing": "Aucun domaine n'a son WAF actif et aucun conteneur n'est déployé : rien à retirer.",
+    "action": "Retirer le WAF",
+    "pending": "Retrait…",
+    "confirmTitle": "Retirer le WAF de {{name}} ?",
+    "confirmIntro": "Plus aucun domaine de « {{name}} » ne sera filtré.",
+    "noteDomains": "le WAF est coupé sur chacun de ses domaines (mode, niveau et exclusions gardés)",
+    "noteContainer": "le conteneur WAF est retiré une fois le Master passé en routage direct",
+    "noteMaster": "le Master peut ensuite demander à être recréé (ce sera dit sur cette page)",
+    "confirmFooter": "Réversible : réactivez le WAF domaine par domaine dans l'onglet Domaines.",
+    "done_one": "WAF retiré — coupé sur {{count}} domaine",
+    "done_other": "WAF retiré — coupé sur {{count}} domaines",
+    "noticeDomains_one": "WAF retiré : coupé sur {{names}}.",
+    "noticeDomains_other": "WAF retiré : coupé sur {{count}} domaines ({{names}}).",
+    "noticeNoDomain": "WAF retiré : aucun domaine ne l'avait actif.",
+    "masterRecreate": "Le Master doit maintenant être recréé pour finir d'appliquer ce changement.",
+    "masterUnknown": "L'état du Master n'a pas pu être lu : vérifiez s'il demande une recréation.",
+    "openMaster": "Ouvrir le Master"
   }
 }

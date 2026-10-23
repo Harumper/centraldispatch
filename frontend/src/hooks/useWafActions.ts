@@ -13,6 +13,10 @@ interface WafActionErrorBody {
   domains?: string[];
 }
 
+/** WAF lot C — the removal's outcome: the domains turned off, the Master's « recreate required » (null: unreadable). */
+export interface WafRemoval { domains: string[]; master: { id: string; recreateRequired: boolean | null } | null }
+type WafRemoveResponse = WafRemoval & { ok: true };
+
 /** Deploy/redeploy responses carry the route-flip outcome (backend 2d58021d). */
 interface WafDeployResponse {
   masterRoutingApplied?: boolean;
@@ -70,9 +74,19 @@ export function useWafActions(instanceId: string) {
     },
   });
 
-  const undeploy = useMutation({
-    mutationFn: () => traefikApi.undeployWaf(instanceId),
-    onSuccess: () => { setRoutingError(null); toast.success(t('waf:toasts.removed')); invalidate(); },
+  // WAF lot C — « Remove the WAF »: every domain off, the container removed by the reconcile. The Master's
+  // « recreate required » comes back with it and is kept (a notice on the page, not a toast that vanishes).
+  const [removal, setRemoval] = useState<WafRemoval | null>(null);
+  const remove = useMutation({
+    mutationFn: () => traefikApi.removeWaf(instanceId),
+    onSuccess: (res: AxiosResponse<WafRemoveResponse>) => {
+      setRoutingError(null);
+      setRemoval({ domains: res.data.domains, master: res.data.master });
+      toast.success(t('waf:remove.done', { count: res.data.domains.length }));
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: ['domains'] }); // their WAF went off
+      if (res.data.master) queryClient.invalidateQueries({ queryKey: ['traefik-instance-version', res.data.master.id] });
+    },
     onError: (error: AxiosError<WafActionErrorBody>) => {
       toast.error(error.response?.data?.error || t('waf:toasts.removeFailed'));
       invalidate();
@@ -95,5 +109,5 @@ export function useWafActions(instanceId: string) {
   });
 
   // Brique 4: no Dispatcher-level settings any more — the WAF is set per domain (WAF page › Domains tab).
-  return { deploy, undeploy, redeploy, routingError };
+  return { deploy, remove, removal, redeploy, routingError };
 }

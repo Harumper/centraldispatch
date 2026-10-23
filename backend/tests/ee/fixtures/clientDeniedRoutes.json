@@ -220,6 +220,7 @@
     "POST /api/traefik/instances/:id/waf/deploy",
     "POST /api/traefik/instances/:id/waf/redeploy",
     "POST /api/traefik/instances/:id/waf/undeploy",
+    "POST /api/traefik/instances/:id/waf/remove",
     "POST /api/users",
     "POST /api/users/:id/approve",
     "POST /api/users/:id/reject",

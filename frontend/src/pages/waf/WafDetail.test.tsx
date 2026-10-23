@@ -6,7 +6,8 @@
  * Dispatcher-level mode / level (the instance route stays 409).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { useAuthStore } from '../../stores/authStore';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -14,7 +15,8 @@ import { ConfirmProvider } from '../../components/ConfirmModal';
 import WafDetail from './WafDetail';
 import type { TraefikInstance } from '../../types/models';
 
-const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, updateWafSettings: vi.fn(async () => ({ data: {} })) }));
+const state = vi.hoisted(() => ({ instance: {} as Record<string, unknown>, updateWafSettings: vi.fn(async () => ({ data: {} })),
+  removeWaf: vi.fn(async () => ({ data: { ok: true, domains: ['shop.example.test'], reconcile: { wanted: false, action: 'undeployed' }, master: { id: 'm1', recreateRequired: true as boolean | null } } })) }));
 vi.mock('../../services/api', () => ({
   traefikApi: {
     getInstance: async () => ({ data: state.instance }),
@@ -22,7 +24,7 @@ vi.mock('../../services/api', () => ({
     getWafExclusions: async () => ({ data: { exclusions: [{ path: '/oauth/', ruleIds: ['930120'], description: 'OAuth' }] } }),
     getWafExclusionPresets: async () => ({ data: [] }),
     updateWafSettings: state.updateWafSettings,
-    deployWaf: vi.fn(), undeployWaf: vi.fn(), redeployWaf: vi.fn(),
+    deployWaf: vi.fn(), removeWaf: state.removeWaf, redeployWaf: vi.fn(),
   },
   domainApi: { getWaf: async () => ({ data: { wafExclusions: [{ path: '/api', ruleIds: ['1'] }] } }), setWaf: vi.fn(), getDomains: async () => ({ data: [
     { id: 'd1', name: 'shop.example.test', traefikId: 'i1', wafEnabled: true, wafMode: 'BLOCK', wafLevel: 'HIGH', wafExclusions: [{ path: '/api', ruleIds: ['1'] }] },
@@ -150,5 +152,59 @@ describe('WafDetail', () => {
     const b = renderPage('/waf/i1');
     await screen.findByRole('heading', { level: 1, name: 'beta' });
     expect(b.container.firstElementChild).not.toHaveClass('h-full');
+  });
+
+  describe('WAF lot C — « Remove the WAF » in its Danger zone tab (admin)', () => {
+    const asRole = (role: string) => useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role, permissions: ['traefik:write'] } } as never);
+    beforeEach(() => { state.removeWaf.mockClear(); });
+
+    it('an admin gets the Danger zone tab, LAST; confirmed explicitly, it calls the removal and says the Master needs a recreate (link to it)', async () => {
+      asRole('ADMIN');
+      renderPage();
+      await screen.findByRole('heading', { level: 1, name: 'beta' });
+      const tabs = screen.getAllByRole('tab');
+      expect(tabs[tabs.length - 1]).toHaveTextContent('common:dangerZone');
+      await userEvent.click(tabs[tabs.length - 1]);
+      await userEvent.click(screen.getByTestId('danger-zone-action'));
+      expect(state.removeWaf).not.toHaveBeenCalled(); // never without the confirmation
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('waf:remove.noteMaster');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'waf:remove.action' }));
+      expect(state.removeWaf).toHaveBeenCalledWith('i1');
+      const notice = await screen.findByTestId('waf-removal-notice');
+      expect(notice).toHaveTextContent('remove.noticeDomains');
+      expect(within(screen.getByTestId('waf-removal-master')).getByRole('link')).toHaveAttribute('href', '/containers/m1');
+      expect(screen.getByTestId('waf-removal-master')).toHaveTextContent('remove.masterRecreate');
+    });
+
+    it('the Master\'s state unreadable → said as unknown (never « nothing to do »); not required → no Master line', async () => {
+      asRole('ADMIN');
+      state.removeWaf.mockResolvedValueOnce({ data: { ok: true, domains: [], reconcile: { wanted: false, action: 'none' }, master: { id: 'm1', recreateRequired: null } } });
+      renderPage('/waf/i1');
+      await screen.findByRole('heading', { level: 1, name: 'beta' });
+      const tabs = screen.getAllByRole('tab');
+      await userEvent.click(tabs[tabs.length - 1]);
+      await userEvent.click(screen.getByTestId('danger-zone-action'));
+      await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'waf:remove.action' }));
+      expect(await screen.findByTestId('waf-removal-master')).toHaveTextContent('remove.masterUnknown');
+    });
+
+    it('nothing to remove (no domain on, no container) → the action is offered but disabled, said why', async () => {
+      asRole('ADMIN');
+      state.instance = { ...base, wafEnabled: false, wafContainerName: null };
+      renderPage();
+      await screen.findByRole('heading', { level: 1, name: 'beta' });
+      const tabs = screen.getAllByRole('tab');
+      await userEvent.click(tabs[tabs.length - 1]);
+      expect(screen.getByTestId('danger-zone-action')).toBeDisabled();
+      expect(screen.getByText('waf:remove.nothing')).toBeInTheDocument();
+    });
+
+    it('any other role: no Danger zone tab (the server refuses it: 403 ADMIN_ONLY)', async () => {
+      asRole('OPERATOR');
+      renderPage();
+      await screen.findByRole('heading', { level: 1, name: 'beta' });
+      expect(screen.queryByRole('tab', { name: /common:dangerZone/ })).toBeNull();
+    });
   });
 });

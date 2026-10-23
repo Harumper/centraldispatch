@@ -15,7 +15,7 @@ import type { TraefikInstance } from '../../types/models';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { WafStatusData } from '../../hooks/useWafStatus';
 
-const api = vi.hoisted(() => ({ updateWafSettings: vi.fn(async () => ({ data: {} })), undeployWaf: vi.fn(async () => ({ data: {} })), setWaf: vi.fn(async () => ({ data: { ok: true, reconcile: { action: 'reloaded' } } })) }));
+const api = vi.hoisted(() => ({ updateWafSettings: vi.fn(async () => ({ data: {} })), setWaf: vi.fn(async () => ({ data: { ok: true, reconcile: { action: 'reloaded' } } })) }));
 vi.mock('../../services/api', () => ({
   traefikApi: new Proxy({}, { get: (_t, prop: string) => (api as Record<string, unknown>)[prop] ?? vi.fn(async () => ({ data: {} })) }),
   domainApi: { setWaf: api.setWaf },
@@ -41,7 +41,7 @@ const renderRow = (instance = base, statusQuery?: UseQueryResult<WafStatusData>)
 const at = () => screen.getByTestId('loc').textContent;
 
 describe('WafDispatcherRow (U1)', () => {
-  beforeEach(() => { api.updateWafSettings.mockClear(); api.undeployWaf.mockClear(); api.setWaf.mockClear(); });
+  beforeEach(() => { api.updateWafSettings.mockClear(); api.setWaf.mockClear(); });
   /** A plain cell of the Dispatcher's group header (its ROUTES column) — a plain click on the row. */
   const rowCell = () => screen.getByTestId('waf-group-header').querySelector('[data-col="routes"]') as HTMLElement;
   const line = (name: string) => within(screen.getByText(name).closest('[data-testid="waf-overview-domain"]') as HTMLElement);

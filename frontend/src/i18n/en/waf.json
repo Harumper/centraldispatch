@@ -65,7 +65,6 @@
   },
   "toasts": {
     "deployed": "WAF deployed — traffic is filtered",
-    "removed": "WAF removed — traffic routed directly",
     "redeployed": "WAF redeployed",
     "deployFailed": "Failed to deploy WAF",
     "removeFailed": "Failed to remove WAF",
@@ -154,5 +153,26 @@
   "quick": {
     "on": "WAF on",
     "unsavedText": "Some WAF settings of this Dispatcher are not saved. Discard them and open the detail?"
+  },
+  "remove": {
+    "heading": "Remove the WAF from this Dispatcher",
+    "description": "Turns the WAF off on every domain of this Dispatcher, then removes its container (the Master routes them directly first). Their mode, level and exclusions are kept for a later re-enable.",
+    "nothing": "No domain has its WAF on and no container is deployed: nothing to remove.",
+    "action": "Remove the WAF",
+    "pending": "Removing…",
+    "confirmTitle": "Remove the WAF from {{name}}?",
+    "confirmIntro": "Every domain of \"{{name}}\" stops being filtered.",
+    "noteDomains": "the WAF is turned off on each of its domains (mode, level and exclusions are kept)",
+    "noteContainer": "the WAF container is removed once the Master routes them directly",
+    "noteMaster": "the Master may then ask to be recreated (it is said on this page)",
+    "confirmFooter": "Reversible: turn the WAF back on per domain in the Domains tab.",
+    "done_one": "WAF removed — turned off on {{count}} domain",
+    "done_other": "WAF removed — turned off on {{count}} domains",
+    "noticeDomains_one": "WAF removed: turned off on {{names}}.",
+    "noticeDomains_other": "WAF removed: turned off on {{count}} domains ({{names}}).",
+    "noticeNoDomain": "WAF removed: no domain had it on.",
+    "masterRecreate": "The Master now needs to be recreated to finish applying this change.",
+    "masterUnknown": "The Master's state could not be read: check whether it asks to be recreated.",
+    "openMaster": "Open the Master"
   }
 }

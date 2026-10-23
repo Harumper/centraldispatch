@@ -58,7 +58,8 @@ export const traefikApi = {
   // WAF management
   getWafStatus: (id: string) => api.get(`/traefik/instances/${id}/waf/status`),
   deployWaf: (id: string) => api.post(`/traefik/instances/${id}/waf/deploy`),
-  undeployWaf: (id: string) => api.post(`/traefik/instances/${id}/waf/undeploy`),
+  /** WAF lot C — every domain's WAF off, then the reconcile removes the container (admin). */
+  removeWaf: (id: string) => api.post(`/traefik/instances/${id}/waf/remove`),
   redeployWaf: (id: string) => api.post(`/traefik/instances/${id}/waf/redeploy`),
   getWafLogs: (id: string, lines = 100) => api.get(`/traefik/instances/${id}/waf/logs`, { params: { lines } }),
   // WAF Exclusions

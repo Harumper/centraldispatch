@@ -20,12 +20,16 @@ import WafRoutingErrorBanner from '../../components/waf/WafRoutingErrorBanner';
 import WafEventsLog from './WafEventsLog';
 import WafDomainsList from './WafDomainsList';
 import WafImageCard from './WafImageCard';
-import DetailLayout from '../../components/DetailLayout';
+import DetailLayout, { DANGER_TAB } from '../../components/DetailLayout';
+import DangerZone from '../../components/DangerZone';
+import WafRemovalNotice from './WafRemovalNotice';
+import { deletionMessage } from '../../lib/deletionImpact';
+import { useAuthStore } from '../../stores/authStore';
 import type { TraefikInstance } from '../../types';
 
 // Brique 4-bis: the WAF is MANAGED HERE, per domain (Domains tab: on/off, mode, level, exclusions), next to the
 // Dispatcher's WAF container (state, image, events). The domain view only consults and links back here.
-type TabKey = 'config' | 'domains' | 'events';
+type TabKey = 'config' | 'domains' | 'events' | typeof DANGER_TAB;
 const TABS: Array<{ key: TabKey; icon: typeof AdjustmentsHorizontalIcon }> = [
   { key: 'config', icon: AdjustmentsHorizontalIcon },
   { key: 'domains', icon: ShieldExclamationIcon },
@@ -34,7 +38,7 @@ const TABS: Array<{ key: TabKey; icon: typeof AdjustmentsHorizontalIcon }> = [
 
 /**
  * /waf/:instanceId — dedicated WAF page. W2: the page header owns the status
- * badge and the Deploy / Redeploy / Remove actions (one useWafActions), and the
+ * badge and the Deploy / Redeploy actions (one useWafActions) — « Remove the WAF » is its Danger zone tab (lot C) — and the
  * content is tabbed: Configuration (network, backend, engine image), Domains (the
  * per-domain WAF, edited here), Events. Tab panels stay mounted
  * (hidden) so unsaved edits survive a tab switch; leaving the page with unsaved
@@ -58,7 +62,8 @@ export default function WafDetail() {
     enabled: !!instanceId,
   });
   const statusQuery = useWafStatus(instanceId ?? '', !!instance?.wafEnabled);
-  const { deploy, redeploy, routingError } = useWafActions(instanceId ?? '');
+  const { deploy, redeploy, remove, removal, routingError } = useWafActions(instanceId ?? '');
+  const isAdmin = useAuthStore((s) => s.isAdmin());
   // Lot D: an inactive WAF keeps its tabs — it opens on Domains, where a domain's WAF is turned on
   const activeTab: TabKey = chosenTab ?? (instance && !instance.wafEnabled ? 'domains' : 'config');
 
@@ -78,6 +83,17 @@ export default function WafDetail() {
 
   const isWafDeployed = !!instance.wafContainerName;
   const eligible = instance.role === 'DISPATCHER' && !!instance.parentId; // same guard as the server (setDomainWaf)
+  // WAF lot C — the page's one destructive action, admin only (the server's guard): every domain off, container removed
+  const hasWaf = instance.wafEnabled || isWafDeployed;
+  const handleRemove = async () => {
+    if (!(await confirm({
+      title: t('waf:remove.confirmTitle', { name: instance.name }),
+      message: deletionMessage({ intro: t('waf:remove.confirmIntro', { name: instance.name }), notes: [t('waf:remove.noteDomains'), t('waf:remove.noteContainer'), t('waf:remove.noteMaster')], footer: t('waf:remove.confirmFooter') }),
+      confirmLabel: t('waf:remove.action'),
+      variant: 'danger',
+    }))) return;
+    remove.mutate();
+  };
 
   return (
     <DetailLayout
@@ -97,14 +113,21 @@ export default function WafDetail() {
           {t('waf:detail.openInstance')} <ArrowTopRightOnSquareIcon className="h-3 w-3" />
         </button>
       </>}
-      // Lot D: only the deployment actions depend on the state (the « Remove » button is gone: always refused while a domain has its WAF on)
+      // Lot D: only the deployment actions depend on the state (removing the WAF lives in the Danger zone tab, lot C)
       actions={instance.wafEnabled && (
         <WafActionButtons isWafDeployed={isWafDeployed} runtimeStatus={statusQuery.data?.status} deploy={deploy} redeploy={redeploy} />
       )}
-      belowHeader={routingError && (
-        <div className="mb-6">
-          <WafRoutingErrorBanner message={routingError} onRetry={() => redeploy.mutate()} retryPending={redeploy.isPending} />
-        </div>
+      belowHeader={(routingError || removal) && (<>
+        {removal && <WafRemovalNotice removal={removal} />}
+        {routingError && (
+          <div className="mb-6">
+            <WafRoutingErrorBanner message={routingError} onRetry={() => redeploy.mutate()} retryPending={redeploy.isPending} />
+          </div>
+        )}
+      </>)}
+      dangerZone={isAdmin && (
+        <DangerZone heading={t('waf:remove.heading')} description={hasWaf ? t('waf:remove.description') : t('waf:remove.nothing')}
+          action={{ label: t('waf:remove.action'), onClick: handleRemove, disabled: !hasWaf, pending: remove.isPending, pendingLabel: t('waf:remove.pending') }} />
       )}
       tabs={{
         items: TABS.map(({ key, icon }) => ({ key, icon, label: t(`waf:detail.tabs.${key}`) })),

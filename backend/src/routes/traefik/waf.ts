@@ -6,6 +6,8 @@ import wafService from '../../services/wafService.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
 import { observableInstance, operableInstance } from '../../middleware/scopeGuards.js';
 import { wafImageTarget } from '../../services/waf/wafImage.js';
+import { removeDispatcherWaf } from '../../services/waf/wafRemove.js';
+import { adminOnly } from '../../middleware/adminOnly.js';
 
 const router = Router();
 
@@ -98,6 +100,23 @@ router.post('/instances/:id/waf/undeploy', operableInstance, requirePermission('
   } catch (error) {
     console.error('Error undeploying WAF:', error);
     res.status(500).json({ error: (error as Error).message || 'Failed to undeploy WAF' });
+  }
+});
+
+// WAF lot C — remove the WAF from a Dispatcher: every domain's WAF off, then the reconcile removes the container (the
+// Master routed direct first). Admin only (it lifts the protection of every domain at once), in the account's scope.
+router.post('/instances/:id/waf/remove', operableInstance, requirePermission('traefik:write'), adminOnly('remove a Dispatcher\'s WAF'), async (req, res) => {
+  try {
+    const r = await removeDispatcherWaf(req.params.id);
+    if (!r.ok) return res.status(r.status).json(r.body);
+    await logAudit({ action: AuditAction.DELETE, category: AuditCategory.TRAEFIK, resourceType: 'WAF', resourceId: req.params.id, message: `WAF removed — turned off on ${r.domains.length ? r.domains.join(', ') : 'no domain'} (${r.reconcile.action})`, userId: req.session?.user?.id });
+    const body = { domains: r.domains, reconcile: r.reconcile, master: r.master };
+    // The domains stay off; a removal that did not complete (Master routing not applied → the container is kept) is said, retryable.
+    if (r.reconcile.error) return res.status(502).json({ ...body, error: r.reconcile.error, code: 'WAF_NOT_REMOVED' });
+    res.json({ ok: true, ...body });
+  } catch (error) {
+    console.error('[WAF] Error removing WAF:', error);
+    res.status(500).json({ error: (error as Error).message || 'Failed to remove the WAF' });
   }
 });
 
