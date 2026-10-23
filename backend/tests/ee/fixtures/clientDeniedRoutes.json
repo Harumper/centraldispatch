@@ -219,7 +219,6 @@
     "POST /api/traefik/instances/:id/update",
     "POST /api/traefik/instances/:id/waf/deploy",
     "POST /api/traefik/instances/:id/waf/redeploy",
-    "POST /api/traefik/instances/:id/waf/undeploy",
     "POST /api/traefik/instances/:id/waf/remove",
     "POST /api/traefik/instances/:id/waf/suspend",
     "POST /api/traefik/instances/:id/waf/resume",

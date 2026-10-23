@@ -18,8 +18,8 @@ interface WafActionButtonsProps {
  * the caller, which also renders the routing-error banner.
  */
 /**
- * Lot D: no « Remove » any more — the API refuses it while a domain has its WAF on (409 WAF_DOMAINS_ON), and the
- * container already goes with its last WAF domain; a clean suspend / remove is its own lot.
+ * No « Remove » here: removing the WAF is the WAF page's Danger zone (lot C, POST /waf/remove — every domain off, the
+ * reconcile removes the container); suspending it is its header action (lot A). The old /waf/undeploy route is gone.
  */
 export default function WafActionButtons({ isWafDeployed, runtimeStatus, deploy, redeploy }: WafActionButtonsProps) {
   const { t } = useTranslation(['containers', 'waf']);

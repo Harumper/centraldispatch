@@ -77,33 +77,6 @@ router.post('/instances/:id/waf/deploy', operableInstance, requirePermission('tr
   }
 });
 
-// Undeploy WAF container
-router.post('/instances/:id/waf/undeploy', operableInstance, requirePermission('traefik:write'), async (req, res) => {
-  try {
-    const { id } = req.params;
-    // Brique 4: the container follows its domains — removing it while domains still want it would leave them unfiltered.
-    const wanting = await prisma.domain.findMany({ where: { traefikId: id, wafEnabled: true }, select: { name: true }, orderBy: { name: 'asc' } });
-    if (wanting.length) return res.status(409).json({ error: `These domains have their WAF on: ${wanting.map((d) => d.name).join(', ')} — turn it off on them (the container goes with the last one)`, code: 'WAF_DOMAINS_ON', domains: wanting.map((d) => d.name) });
-    // undeploy() flips the Master back to direct routing BEFORE removing the
-    // container (throws and leaves the WAF in place if the flip fails).
-    const result = await wafService.undeploy(id);
-
-    await logAudit({
-      action: AuditAction.DELETE,
-      category: AuditCategory.TRAEFIK,
-      resourceType: 'WAF',
-      resourceId: id,
-      message: 'WAF container undeployed',
-      userId: req.session?.user?.id
-    });
-
-    res.json(result);
-  } catch (error) {
-    console.error('Error undeploying WAF:', error);
-    res.status(500).json({ error: (error as Error).message || 'Failed to undeploy WAF' });
-  }
-});
-
 // WAF lot C — remove the WAF from a Dispatcher: every domain's WAF off, then the reconcile removes the container (the
 // Master routed direct first). Admin only (it lifts the protection of every domain at once), in the account's scope.
 router.post('/instances/:id/waf/remove', operableInstance, requirePermission('traefik:write'), adminOnly('remove a Dispatcher\'s WAF'), async (req, res) => {
