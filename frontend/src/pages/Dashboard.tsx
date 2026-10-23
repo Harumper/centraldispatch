@@ -177,9 +177,9 @@ export default function Dashboard() {
                         <span
                           className={`w-2 h-2 rounded-full mr-2 ${
                             instance.status === 'RUNNING'
-                              ? 'bg-green-400'
+                              ? 'bg-success'
                               : instance.status === 'STOPPED'
-                              ? 'bg-red-400'
+                              ? 'bg-danger'
                               : 'bg-content-secondary'
                           }`}
                         />
