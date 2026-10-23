@@ -54,7 +54,7 @@ export default function WafImageCard({ image, isWafDeployed, update }: WafImageC
           <p className="text-sm text-warning">{t('image.updateText', { running: image.running ?? t('image.unknownImage') })}</p>
           {update && (
             <button type="button" onClick={() => update.mutate()} disabled={update.isPending}
-              className="flex items-center gap-2 px-3 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white text-sm font-medium disabled:opacity-50">
+              className="flex items-center gap-2 px-3 py-2 btn-warning rounded-lg transition-colors text-sm font-medium disabled:opacity-50">
               <ArrowPathIcon className={`h-4 w-4 ${update.isPending ? 'animate-spin' : ''}`} />
               {update.isPending ? t('image.updating') : t('image.update')}
             </button>

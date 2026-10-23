@@ -39,7 +39,7 @@ export default function UpdateProgressBody({ alreadyUpToDate, connectionLost, fi
               <p className="text-content-primary font-medium">{t(finalCheck === 'running' ? 'containers:updateProgress.verifiedRunning' : finalCheck === 'not-running' ? 'containers:updateProgress.verifiedNotRunning' : 'containers:updateProgress.connectionLost')}</p>
               <p className="text-sm text-content-secondary text-center">{t(finalCheck ? 'containers:updateProgress.finalCheckDetail' : 'containers:updateProgress.connectionLostDetail')}</p>
               <button onClick={onRetryConnection}
-                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-content-primary rounded-lg text-sm transition-colors">
+                className="px-4 py-2 btn-warning rounded-lg text-sm transition-colors">
                 {t('containers:updateProgress.retryConnection')}
               </button>
             </div>

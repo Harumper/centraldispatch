@@ -85,7 +85,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
     if (!instance.wafEnabled || !statusQuery || statusQuery.isLoading) return null;
     if (status === 'NOT_DEPLOYED') {
       return (
-        <button onClick={() => deploy.mutate()} disabled={anyPending} className={`${BTN_CLS} bg-amber-600 hover:bg-amber-700 text-white`}>
+        <button onClick={() => deploy.mutate()} disabled={anyPending} className={`${BTN_CLS} btn-warning`}>
           <ShieldCheckIcon className={`h-3.5 w-3.5 ${deploy.isPending ? 'animate-pulse' : ''}`} />
           {deploy.isPending ? t('waf:overview.actionDeploying') : t('waf:overview.actionDeploy')}
         </button>
@@ -93,7 +93,7 @@ export default function WafDispatcherRow({ instance, statusQuery, onDirtyChange 
     }
     if (status === 'STOPPED' || status === 'NOT_FOUND') {
       return (
-        <button onClick={() => redeploy.mutate()} disabled={anyPending} className={`${BTN_CLS} bg-amber-600 hover:bg-amber-700 text-white`}>
+        <button onClick={() => redeploy.mutate()} disabled={anyPending} className={`${BTN_CLS} btn-warning`}>
           <ArrowPathIcon className={`h-3.5 w-3.5 ${redeploy.isPending ? 'animate-spin' : ''}`} />
           {t('containers:redeploy')}
         </button>

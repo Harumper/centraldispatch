@@ -51,11 +51,17 @@
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
 
-  /* Solid danger fill (destructive confirm buttons): the same in every theme — white on red-600 is 4.83:1, on the
-     red-700 hover 6.47:1, readable on dark, dim and light grounds alike. Dark is unchanged (it was bg-red-600). */
+  /* Solid danger fill (destructive confirm buttons): the same in every theme — white on red-600 is 4.76:1, on the
+     red-700 hover 6.42:1 (WCAG AA), readable on dark, dim and light grounds alike. Dark is unchanged (it was bg-red-600). */
   --color-danger-solid: var(--color-red-600);
   --color-danger-solid-hover: var(--color-red-700);
   --color-on-danger-solid: #ffffff;
+
+  /* Solid warning fill (deploy / recreate / emergency buttons): white on the old amber-600 was 3.19:1 (below AA) —
+     amber-700 gives 5.05:1, its amber-800 hover 7.13:1. The same in every theme. */
+  --color-warning-solid: var(--color-amber-700);
+  --color-warning-solid-hover: var(--color-amber-800);
+  --color-on-warning-solid: #ffffff;
 }
 
 /* Status + link values for the two DARK themes: EXACTLY today's look — the classes they replace
@@ -95,6 +101,13 @@
   background-color: var(--color-danger-solid);
   color: var(--color-on-danger-solid);
   &:hover:not(:disabled) { background-color: var(--color-danger-solid-hover); }
+}
+
+/* THE solid warning button fill (deploy, recreate, emergency sign-in, ConfirmModal's warning): `btn-warning`. */
+@utility btn-warning {
+  background-color: var(--color-warning-solid);
+  color: var(--color-on-warning-solid);
+  &:hover:not(:disabled) { background-color: var(--color-warning-solid-hover); }
 }
 
 /* ============================

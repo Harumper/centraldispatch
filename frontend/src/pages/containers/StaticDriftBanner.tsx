@@ -29,7 +29,7 @@ export default function StaticDriftBanner({ drift, onRecreate, disabled }: Props
         </p>
       </div>
       <button type="button" onClick={onRecreate} disabled={disabled}
-        className="flex items-center gap-2 px-3 py-1.5 text-sm bg-amber-600 hover:bg-amber-700 text-white rounded-lg disabled:opacity-50 flex-shrink-0">
+        className="flex items-center gap-2 px-3 py-1.5 text-sm btn-warning rounded-lg disabled:opacity-50 flex-shrink-0">
         <ArrowUpCircleIcon className="h-4 w-4" /> {t('containers:staticDrift.action')}
       </button>
     </div>

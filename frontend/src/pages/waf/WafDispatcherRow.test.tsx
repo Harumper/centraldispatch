@@ -122,7 +122,7 @@ describe('WafDispatcherRow (U1)', () => {
     expect(input).toHaveClass('sr-only', 'peer');
     expect(input).toHaveAttribute('role', 'switch');
     expect(input).toHaveAccessibleName('waf:domains.toggle');
-    expect(blog.getByTestId('waf-domain-switch').className).toBe("w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600");
+    expect(blog.getByTestId('waf-domain-switch').className).toBe("w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-warning-solid");
     expect(screen.getByText('blog.example.test').parentElement).toHaveClass('pl-6', 'text-sm', 'text-cyan-400', 'font-mono');
     // Domains' card language (lib/cardHealth): the lateral stripe from the real state — running and blocking → green
     expect(screen.getByTestId('waf-row-i1')).toHaveClass('bg-surface-secondary', 'rounded-xl', 'border', 'hover:border-border-secondary', 'transition-colors', 'cursor-pointer', 'border-l-4', '!border-l-green-500');

@@ -28,14 +28,14 @@ export default function WafActionButtons({ isWafDeployed, runtimeStatus, deploy,
     <div className="flex items-center gap-2">
       {isWafDeployed && needsRedeploy && (
         <button onClick={() => redeploy.mutate()} disabled={redeploy.isPending}
-          className="flex items-center gap-2 px-3 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white disabled:opacity-50">
+          className="flex items-center gap-2 px-3 py-2 btn-warning rounded-lg transition-colors disabled:opacity-50">
           <ArrowPathIcon className={`h-4 w-4 ${redeploy.isPending ? 'animate-spin' : ''}`} />
           <span className="text-sm font-medium">{t('containers:redeploy')}</span>
         </button>
       )}
       {!isWafDeployed && (
         <button onClick={() => deploy.mutate()} disabled={deploy.isPending}
-          className="flex items-center gap-2 px-3 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white disabled:opacity-50">
+          className="flex items-center gap-2 px-3 py-2 btn-warning rounded-lg transition-colors disabled:opacity-50">
           <ShieldCheckIcon className="h-4 w-4" />
           <span className="text-sm font-medium">{deploy.isPending ? t('waf:overview.actionDeploying') : t('containers:waf.deployWaf')}</span>
         </button>

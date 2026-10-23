@@ -23,7 +23,7 @@ export default function WafSummaryTab({ instance }: WafSummaryTabProps) {
   const statusQuery = useWafStatus(instance.id, instance.wafEnabled);
   const manageLink = (
     <Link to={`/waf/${instance.id}`}
-      className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition-colors text-sm font-medium whitespace-nowrap">
+      className="inline-flex items-center gap-2 px-4 py-2 btn-warning rounded-lg transition-colors text-sm font-medium whitespace-nowrap">
       {t('containers:waf.manageOnPage')} <ArrowTopRightOnSquareIcon className="h-4 w-4" />
     </Link>
   );

@@ -210,7 +210,7 @@ export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, 
       <div className="flex justify-end pt-2">
         <button onClick={() => updateExclusionsMutation.mutate(exclusions)}
           disabled={updateExclusionsMutation.isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 text-white disabled:opacity-50 transition-colors">
+          className="flex items-center gap-2 px-4 py-2 btn-warning rounded-lg disabled:opacity-50 transition-colors">
           {updateExclusionsMutation.isPending ? (
             <><ArrowPathIcon className="h-4 w-4 animate-spin" />{t('common:saving')}</>
           ) : (

@@ -14,8 +14,8 @@ import type { Domain, WafLevel, WafMode } from '../../types';
 
 /** The pre-brique-4 overview dropdown (5335116^ WafDispatcherRow SELECT_CLS), verbatim. */
 const SELECT_CLS = 'w-full px-2 py-1 bg-surface-tertiary border border-border-secondary rounded text-xs text-content-primary disabled:opacity-50';
-/** The pre-brique-4 overview switch track (5335116^ WafDispatcherRow), the 2 px knob offsets as 0.125rem. */
-const SWITCH_CLS = "w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-600";
+/** The pre-brique-4 overview switch track (5335116^ WafDispatcherRow), the 2 px knob offsets as 0.125rem; checked = the solid warning token. */
+const SWITCH_CLS = "w-11 h-6 bg-surface-tertiary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[0.125rem] after:left-[0.125rem] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-warning-solid";
 const OFF = <span className="text-xs text-content-muted">—</span>;
 
 interface Props {

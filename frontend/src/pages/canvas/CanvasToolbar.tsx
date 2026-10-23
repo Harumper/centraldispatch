@@ -97,7 +97,7 @@ export default function CanvasToolbar({
           <button
             onClick={() => applyAllChanges.mutate()}
             disabled={applyAllChanges.isPending}
-            className="flex items-center gap-2 px-4 py-2 bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors text-white disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 btn-warning rounded-lg transition-colors disabled:opacity-50"
             title={`${pendingChanges.count} instance(s) with pending changes`}
           >
             <ExclamationTriangleIcon className="h-5 w-5" />

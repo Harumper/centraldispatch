@@ -6,9 +6,11 @@ import { useFocusTrap } from '../hooks/useFocusTrap';
 import { ConfirmContext, type ConfirmOptions } from '../hooks/useConfirm';
 
 const variantStyles = {
-  danger: { bg: 'bg-danger-bg', text: 'text-red-400', btn: 'bg-red-600 hover:bg-red-700' },
-  warning: { bg: 'bg-warning-bg', text: 'text-amber-400', btn: 'bg-amber-600 hover:bg-amber-700' },
-  info: { bg: 'bg-primary-500/20', text: 'text-link', btn: 'bg-primary-600 hover:bg-primary-700' },
+// Each confirm button is a solid fill with ITS light text (WCAG AA in every theme): the danger / warning tokens, and for info
+// primary-700 (white 5.9:1 — primary-600 is 4.1:1). The text colour is part of the variant, never text-content-primary.
+  danger: { bg: 'bg-danger-bg', text: 'text-red-400', btn: 'btn-danger' },
+  warning: { bg: 'bg-warning-bg', text: 'text-amber-400', btn: 'btn-warning' },
+  info: { bg: 'bg-primary-500/20', text: 'text-link', btn: 'bg-primary-700 hover:bg-primary-800 text-white' },
 };
 
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
@@ -102,7 +104,7 @@ function ConfirmDialog({ options, variant, onConfirm, onCancel }: ConfirmDialogP
           </button>
           <button
             onClick={onConfirm}
-            className={`px-4 py-2 text-content-primary rounded-lg transition-colors ${variant.btn}`}
+            className={`px-4 py-2 rounded-lg transition-colors ${variant.btn}`}
           >
             {options.confirmLabel || t('confirm')}
           </button>

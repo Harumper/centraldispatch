@@ -110,7 +110,7 @@ describe('WAF page — per-domain editing', () => {
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     const shop = within(await row('shop'));
     expect(shop.getByTestId('waf-domain-toggle')).toHaveAttribute('role', 'switch');
-    expect(shop.getByTestId('waf-domain-switch').className).toContain('peer-checked:bg-amber-600');
+    expect(shop.getByTestId('waf-domain-switch').className).toContain('peer-checked:bg-warning-solid');
     expect((shop.getByTestId('waf-domain-mode') as HTMLElement).tagName).toBe('SELECT');
     expect((shop.getByTestId('waf-domain-level') as HTMLElement).tagName).toBe('SELECT');
     expect(within(await row('blog')).queryByText('waf:domains.off')).toBeNull();

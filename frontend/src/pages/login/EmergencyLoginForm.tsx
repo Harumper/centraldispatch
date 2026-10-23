@@ -42,7 +42,7 @@ export default function EmergencyLoginForm({ onSuccess, onBack }: Props) {
           <input id="emergency-password" type="password" value={password} onChange={e => setPassword(e.target.value)} required className={inputClass} />
         </div>
         <button type="submit" disabled={login.isPending}
-          className="w-full px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50">
+          className="w-full px-4 py-2.5 btn-warning font-medium rounded-lg transition-colors disabled:opacity-50">
           {login.isPending ? t('auth:signingIn') : t('auth:emergency.submit')}
         </button>
       </form>
