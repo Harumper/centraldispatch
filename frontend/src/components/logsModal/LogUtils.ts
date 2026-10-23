@@ -74,7 +74,7 @@ export function getLevelStyles(level: LogLevel, type: string): LogLevelStyles {
     return { bg: 'bg-warning-bg', border: 'border-l-warning', text: 'text-warning' };
   }
   if (level === 'debug') {
-    return { bg: '', border: 'border-l-gray-600', text: 'text-gray-500' };
+    return { bg: '', border: 'border-l-border-secondary', text: 'text-content-muted' };
   }
   return { bg: '', border: 'border-l-transparent', text: 'text-neutral' };
 }

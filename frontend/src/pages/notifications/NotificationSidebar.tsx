@@ -44,7 +44,7 @@ export default function NotificationSidebar({
         </div>
 
         {logs.length > 0 ? (
-          <div className="divide-y divide-gray-700">
+          <div className="divide-y divide-border">
             {(expandedLogs ? logs : logs.slice(0, 5)).map((log) => (
               <div
                 key={log.id}

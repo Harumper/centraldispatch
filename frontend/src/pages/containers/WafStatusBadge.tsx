@@ -21,7 +21,7 @@ export default function WafStatusBadge({ isLoading, isError, status }: WafStatus
   if (isLoading) {
     return (
       <span className={`${CHIP} bg-neutral-bg text-content-secondary`}>
-        <span className="w-1.5 h-1.5 rounded-full bg-gray-400 animate-pulse" />
+        <span className="w-1.5 h-1.5 rounded-full bg-content-secondary animate-pulse" />
         {t('waf.statusChecking')}
       </span>
     );

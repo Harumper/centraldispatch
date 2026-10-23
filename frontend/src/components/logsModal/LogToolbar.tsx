@@ -92,7 +92,7 @@ export default function LogToolbar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t('containers:logs.searchShortcut')}
-            className="pl-9 pr-3 py-1.5 w-48 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-content-primary placeholder-gray-500 focus:outline-none focus:border-primary-500 focus:w-64 transition-all"
+            className="pl-9 pr-3 py-1.5 w-48 bg-surface-secondary border border-border-secondary rounded-lg text-sm text-content-primary placeholder-content-muted focus:outline-none focus:border-primary-500 focus:w-64 transition-all"
           />
           {searchQuery && (
             <button

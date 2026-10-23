@@ -133,7 +133,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
         </div>
 
         {updateLogs?.logs && updateLogs.logs.length > 0 ? (
-          <div className="divide-y divide-gray-700">
+          <div className="divide-y divide-border">
             {updateLogs.logs.map((log) => (
               <div key={log.id} className="p-4 hover:bg-surface-tertiary/30 transition-colors">
                 <div className="flex items-start justify-between">
@@ -186,7 +186,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
           </div>
         ) : (
           <div className="p-8 text-center">
-            <DocumentTextIcon className="h-12 w-12 text-gray-600 mx-auto mb-3" />
+            <DocumentTextIcon className="h-12 w-12 text-content-muted mx-auto mb-3" />
             <p className="text-content-secondary">{t('containers:updates.noLogs')}</p>
             <p className="text-sm text-content-muted mt-1">{t('containers:updates.noLogsHint')}</p>
           </div>

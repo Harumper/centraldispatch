@@ -71,7 +71,7 @@ export default function LogsSectionToolbar({ tailLines, setTailLines, filter, se
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder={t('common:search')}
-              className="pl-8 pr-7 py-1 w-40 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary placeholder-gray-500 focus:outline-none focus:border-primary-500 focus:w-56 transition-all"
+              className="pl-8 pr-7 py-1 w-40 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary placeholder-content-muted focus:outline-none focus:border-primary-500 focus:w-56 transition-all"
             />
             {searchQuery && (
               <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-content-muted hover:text-content-primary">

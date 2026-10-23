@@ -67,8 +67,8 @@ describe('domain cards (grid + list)', () => {
     expect(yellow.getAttribute('title')).toBe('DynHost update failed');
 
     const gray = card(make(domain({ _count: { routes: 0, records: 0 } })));
-    expect(gray.className).toContain('!border-l-gray-500/60');
-    expect(dot(gray)).toContain('bg-gray-400');
+    expect(gray.className).toContain('!border-l-border-secondary');
+    expect(dot(gray)).toContain('bg-content-secondary');
 
     const green = card(make(domain()));
     expect(green.className).toContain('!border-l-success');
@@ -101,9 +101,9 @@ describe('instance cards (grid + list)', () => {
   it.each(views)('%s: PENDING and STOPPED → gray, never red', (_view, make) => {
     for (const status of ['PENDING', 'STOPPED'] as const) {
       const root = card(make(instance({ status })));
-      expect(root.className).toContain('!border-l-gray-500/60');
+      expect(root.className).toContain('!border-l-border-secondary');
       expect(root.className).not.toContain('red');
-      expect(dot(root)).toContain('bg-gray-400');
+      expect(dot(root)).toContain('bg-content-secondary');
       expect(badge(root, status)).toContain('badge-neutral');
       expect(badge(root, status)).not.toContain('red');
     }

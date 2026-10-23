@@ -30,7 +30,7 @@ import type { AxiosError, AxiosResponse } from 'axios';
 const statusColors: Record<ServiceStatus, string> = {
   ONLINE: 'badge-success border-success-border',
   OFFLINE: 'badge-danger border-danger-border',
-  UNKNOWN: 'badge-neutral border-gray-500/50',
+  UNKNOWN: 'badge-neutral border-neutral-border',
   MAINTENANCE: 'bg-warning-bg text-warning border-warning-border',
 };
 

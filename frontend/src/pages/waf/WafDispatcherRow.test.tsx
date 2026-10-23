@@ -237,6 +237,6 @@ describe('WafDispatcherRow (U1)', () => {
     expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-danger');
     c.unmount();
     renderRow({ ...base, wafEnabled: false, domains: [{ ...base.domains![0], wafEnabled: false }] } as unknown as TraefikInstance);
-    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-gray-500/60');
+    expect(screen.getByTestId('waf-row-i1')).toHaveClass('!border-l-border-secondary');
   });
 });

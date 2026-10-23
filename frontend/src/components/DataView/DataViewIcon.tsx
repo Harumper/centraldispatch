@@ -17,7 +17,7 @@ const dotColors: Record<StatusDotColor, string> = {
   green: 'bg-success',
   red: 'bg-danger',
   yellow: 'bg-warning',
-  gray: 'bg-gray-400',
+  gray: 'bg-content-secondary',
 };
 
 export default function DataViewIcon({ icon: Icon, color = 'text-content-secondary', bg = 'bg-surface-tertiary', statusDot }: DataViewIconProps) {

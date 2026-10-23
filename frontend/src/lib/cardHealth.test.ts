@@ -68,7 +68,7 @@ describe('instanceCardHealth', () => {
 
 describe('rendering helpers', () => {
   it('every level yields a left stripe and a matching dot', () => {
-    const STRIPE = { red: '!border-l-danger', yellow: '!border-l-warning', green: '!border-l-success', gray: '!border-l-gray-500' } as const; // status tokens (gray: neutral, its own batch)
+    const STRIPE = { red: '!border-l-danger', yellow: '!border-l-warning', green: '!border-l-success', gray: '!border-l-border-secondary' } as const; // status tokens; gray = the neutral surface line
     for (const level of ['red', 'yellow', 'green', 'gray'] as const) {
       const c = healthClasses(level);
       expect(c.borderColor).toContain('border-l-4');

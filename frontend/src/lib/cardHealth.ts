@@ -94,7 +94,7 @@ const STRIPE: Record<HealthLevel, string> = {
   red: 'border-l-4 !border-l-danger border-border',
   yellow: 'border-l-4 !border-l-warning border-border',
   green: 'border-l-4 !border-l-success border-border',
-  gray: 'border-l-4 !border-l-gray-500/60 border-border',
+  gray: 'border-l-4 !border-l-border-secondary border-border',
 };
 
 export function healthClasses(level: HealthLevel): HealthClasses {
