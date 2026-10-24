@@ -397,14 +397,14 @@
     "CENTRAL": "Centralized (issued by CentralDispatch)",
     "ISOLATEDDesc": "The Dispatcher obtains its own certificate: DNS-01 through the CentralDispatch broker when available (Pro), otherwise HTTP-01 on port 80. The private key never leaves the Dispatcher.",
     "CENTRALDesc": "CentralDispatch issues and renews the certificate and places it, with its key, in the Dispatcher's own certificate folder (its domains only). Needs the certificate socle.",
-    "recreateHint": "Recreate the Dispatcher {{name}} after saving so it opens its port 443 (and its ACME client).",
     "wafBlocked": "This Dispatcher is behind a WAF: a TLS passthrough would bypass it, so the Master keeps terminating TLS.",
     "save": "Save termination",
     "saved": "TLS termination saved",
     "saveFailed": "Could not save the TLS termination",
     "adminOnly": "Administrators only: CENTRAL custody takes a key out of CentralDispatch and the termination changes the trust topology.",
     "adminLocked": "Administrators only — you see this setting but cannot change it.",
-    "openDispatcher": "Open the Dispatcher {{name}}"
+    "handoverToDispatcher": "After saving, the switch is automatic: the Dispatcher {{name}} gets its own certificate (« handover pending »), then the TLS moves to it (« active »). The Master keeps serving meanwhile.",
+    "handoverToMaster": "After saving, the switch is automatic: the Master takes the TLS back as soon as its certificate is ready; the Dispatcher {{name}} serves until then."
   },
   "transit": {
     "title": "TLS transit",

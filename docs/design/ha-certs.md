@@ -197,9 +197,10 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
     mode fichiers.
   - **Pièges** : HTTP-01 au Dispatcher impossible tant que le Master a son propre résolveur HTTP-01
     (son routeur ACME interne répond en premier) — la validation l'annonce ; utiliser le brokeur, le
-    centralisé ou un Master en mode fichiers. Passer un domaine en `DISPATCHER` exige de **recréer le
-    Dispatcher** (`:443` et résolveurs = config statique). Rotation d'une identité Dispatcher :
-    effective à sa recréation.
+    centralisé ou un Master en mode fichiers. Passer un domaine en `DISPATCHER` ouvre le `:443` et
+    les résolveurs du Dispatcher (config statique) : depuis le lot C2, la **bascule** (`handover.ts`) le
+    recrée elle-même si sa config statique a dérivé, attend son certificat, puis bascule — plus aucune
+    recréation à la main. Rotation d'une identité Dispatcher : effective à sa recréation.
   - Banc (dev, Pebble) : brokeur DNS-01 (wildcard émis sur le Dispatcher, clé absente de la base,
     des journaux et des fichiers de CD, contrôle = 1), HTTP-01 (Master en mode fichiers), centralisé
     (certificat servi = fichier matérialisé, rien côté Master) ; renouvellements sur expiration

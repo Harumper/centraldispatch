@@ -52,13 +52,13 @@ describe('axis A in the TLS home', () => {
     expect(body).toMatchObject({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST', acmeCredentialId: null });
   });
 
-  it('where TLS ends: TerminationSection CONTROLLED (no own button), the « recreate » warning kept; Master → Dispatcher through the ONE save; a server refusal is said as is', async () => {
+  it('where TLS ends: TerminationSection CONTROLLED (no own button), the automatic handover said (no « recreate » by hand); Master → Dispatcher through the ONE save; a server refusal is said as is', async () => {
     api.updateDomain.mockRejectedValueOnce({ response: { data: { error: 'A WAF sits on this Dispatcher: its domains end their TLS on the Master' } } });
     renderIt();
     const select = await screen.findByLabelText('domains:termination.label') as HTMLSelectElement;
     expect(screen.queryByRole('button', { name: 'domains:termination.save' })).toBeNull();
     fireEvent.change(select, { target: { value: 'DISPATCHER' } });
-    expect(screen.getByTestId('termination-recreate')).toBeInTheDocument();
+    expect(screen.getByTestId('termination-handover-hint')).toHaveTextContent('domains:termination.handoverToDispatcher');
     fireEvent.click(screen.getByTestId('tls-axis-save'));
     await waitFor(() => expect(api.updateDomain).toHaveBeenCalledWith('d1', { tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED' }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('A WAF sits on this Dispatcher: its domains end their TLS on the Master'));
@@ -113,11 +113,15 @@ describe('axis A in the TLS home', () => {
     expect(select.nextElementSibling).toBe(screen.getByTestId('termination-admin-locked')); // right after the control
   });
 
-  it('lot C — « recreate the Dispatcher » links to it; the immediate actions are said apart from the save; « up to date » translated; ✕ named', async () => {
+  it('terminology lot — the section frames axis A only: axis B (backends / transit) reached from the guide, the VPN said out of the choice, the Dispatcher as the exception; the immediate actions are said apart from the save; « up to date » translated; ✕ named', async () => {
     api.analyzeWildcards.mockResolvedValueOnce({ data: { routesAnalyzed: 3, missingWildcards: [] } });
     renderIt(domain({ wildcardSans: ['*.api.shop.example.net'] }));
     fireEvent.change(await screen.findByLabelText('domains:termination.label'), { target: { value: 'DISPATCHER' } });
-    expect(screen.getByTestId('termination-recreate-link')).toHaveAttribute('href', '/containers/disp');
+    const guide = screen.getByTestId('termination-guide');
+    expect(guide).toHaveTextContent('house.axisA.guide.vpn');
+    expect(screen.getByTestId('termination-guide-dispatcher')).toHaveTextContent('house.axisA.guide.dispatcher');
+    expect(screen.getByTestId('termination-guide-backends')).toHaveAttribute('href', '/certificates/domain/d1?tab=backends'); // no tab switch given: a link
+    expect(screen.queryByTestId('termination-recreate-link')).toBeNull(); // the stale « recreate the Dispatcher » is gone
     expect(await screen.findByTestId('wildcards-immediate')).toHaveTextContent('house.axisA.immediate');
     expect(screen.getByTestId('wildcards-detection')).toHaveTextContent('domains:wildcards.upToDate');
     expect(screen.getByTestId('wildcards-detection')).not.toHaveTextContent(/\bOK\b/);

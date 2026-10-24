@@ -123,6 +123,10 @@ describe('TLS / SSL — level 2 (a domain, tabbed)', () => {
     open('termination');
     expect(within(screen.getByTestId('tls-block-termination')).getByTestId('tls-axis-a')).toBeInTheDocument(); // axis A editable (C1)
     expect(screen.getByTestId('tls-block-cert')).not.toBeVisible(); // one panel at a time — lot C: the others hidden, never unmounted
+    // terminology lot — the Termination guide's « Backends tab » (axis B) switches the tab in place (a button, not a link)
+    fireEvent.click(within(screen.getByTestId('tls-block-termination')).getByTestId('termination-guide-backends'));
+    expect(screen.getByRole('tab', { name: /house.tab.backends/ })).toHaveAttribute('aria-selected', 'true');
+    open('termination');
     open('waf');
     expect(await within(screen.getByTestId('tls-block-waf')).findByTestId('domain-waf-manage')).toHaveAttribute('href', '/waf/disp?tab=domains&domain=d1'); // DomainWafTab, reused
     for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-waf')).queryAllByRole(role)).toHaveLength(0);

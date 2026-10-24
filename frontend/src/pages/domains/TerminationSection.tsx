@@ -3,12 +3,12 @@
  * Lot 5 — where the domain's public TLS ends: on the Master (default) or on its Dispatcher (the
  * Master then passes the TLS stream through by SNI and holds no key for it). Offered only for a
  * domain served by a Dispatcher behind a Master, without WAF. Saved on its own (update-only fields:
- * never part of the create payload). The Dispatcher must be recreated to open its :443.
+ * never part of the create payload). The switch is AUTOMATIC (the handover: the Dispatcher is recreated if needed and
+ * gets its certificate, then the TLS moves; the Master keeps serving meanwhile) — said, no « recreate » to do by hand.
  */
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { domainApi, traefikApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
@@ -45,9 +45,8 @@ export default function TerminationSection({ domain, embedded = false, value, on
   const save = useMutation({
     // Track 1 lot 2: the custody only goes with a Dispatcher termination (the server stores none on the Master).
     mutationFn: () => domainApi.updateDomain(domain.id, termination === 'DISPATCHER' ? { tlsTermination: termination, dispatcherCustody: custody } : { tlsTermination: termination }),
-    onSuccess: (res: { data: { terminationWarning?: string } }) => {
+    onSuccess: () => {
       toast.success(t('domains:termination.saved'));
-      if (res.data.terminationWarning) toast(res.data.terminationWarning, { icon: '⚠️', duration: 10_000 });
       queryClient.invalidateQueries({ queryKey: ['domain', domain.id] });
       queryClient.invalidateQueries({ queryKey: ['domains'] }); // the TLS home and the lists read the list
     },
@@ -83,8 +82,7 @@ export default function TerminationSection({ domain, embedded = false, value, on
               <p className={`text-xs text-content-muted mt-1 ${controlled ? 'sm:col-start-2 sm:-mt-2' : ''}`}>{t(`domains:termination.${custody}Desc`)}</p>
             </div>
           )}
-          {dirty && <p className={`text-xs text-warning ${controlled ? 'sm:col-span-2' : ''}`} data-testid="termination-recreate">{t('domains:termination.recreateHint', { name: instance.name })}{' '}
-            <Link to={`/containers/${instance.id}`} className="text-link hover:text-link-hover underline" data-testid="termination-recreate-link">{t('domains:termination.openDispatcher', { name: instance.name })}</Link></p>}
+          {dirty && <p className={`text-xs text-content-secondary ${controlled ? 'sm:col-span-2' : ''}`} data-testid="termination-handover-hint">{t(termination === 'DISPATCHER' ? 'domains:termination.handoverToDispatcher' : 'domains:termination.handoverToMaster', { name: instance.name })}</p>}
           {!isAdmin && <p className={`text-xs text-content-secondary ${controlled ? 'sm:col-span-2' : ''}`} data-testid="termination-admin-only">{t('domains:termination.adminOnly')}</p>}
           {isAdmin && !controlled && <div className="flex justify-end">
             <button type="button" onClick={() => save.mutate()} disabled={!dirty || save.isPending}

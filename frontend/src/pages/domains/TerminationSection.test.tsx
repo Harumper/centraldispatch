@@ -40,7 +40,7 @@ describe('TerminationSection', () => {
     renderIt();
     await userEvent.selectOptions(await screen.findByLabelText('domains:termination.label'), 'DISPATCHER');
     await userEvent.selectOptions(screen.getByLabelText('domains:termination.custody'), 'CENTRAL');
-    expect(screen.getByText('domains:termination.recreateHint')).toBeInTheDocument();
+    expect(screen.getByTestId('termination-handover-hint')).toHaveTextContent('domains:termination.handoverToDispatcher'); // automatic now: no « recreate » by hand
     await userEvent.click(screen.getByRole('button', { name: 'domains:termination.save' }));
     await waitFor(() => expect(api.update).toHaveBeenCalledWith('d1', { tlsTermination: 'DISPATCHER', dispatcherCustody: 'CENTRAL' }));
   });

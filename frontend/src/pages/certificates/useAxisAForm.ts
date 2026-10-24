@@ -63,9 +63,8 @@ export function useAxisAForm(domain: Domain) {
       if (sendsTermination) Object.assign(body, term.termination === 'DISPATCHER' ? { tlsTermination: term.termination, dispatcherCustody: term.custody } : { tlsTermination: term.termination });
       return domainApi.updateDomain(domain.id, body);
     },
-    onSuccess: (res: { data?: { terminationWarning?: string } }) => {
+    onSuccess: () => {
       toast.success(t('domains:detail.updated'));
-      if (res?.data?.terminationWarning) toast(res.data.terminationWarning, { icon: '⚠️', duration: 10_000 });
       refresh();
     },
     onError: (e: unknown) => toast.error(getApiErrorMessage(e, t('domains:detail.updateFailed'))),

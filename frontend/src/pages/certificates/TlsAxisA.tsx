@@ -2,7 +2,7 @@
 /**
  * Maison TLS — the Termination tab of a domain: ONE form in three sections — Emission (type, ACME mode, hub / direct
  * issuance, as compact cards), Wildcards (DNS-01 only; « Synchronise » stays immediate), Termination (where TLS ends +
- * custody on a label / control grid, admin-only, refused under a WAF, the « recreate » warning kept) — and a sticky
+ * custody on a label / control grid, admin-only, refused under a WAF, framed as axis A only with its guide) — and a sticky
  * action bar: ONE save, ONE PUT /domains/:id (useAxisAForm). The same selectors as before, in their compact variant.
  */
 import { useEffect, type FormEvent, type ReactNode } from 'react';
@@ -18,6 +18,7 @@ import CertModeSelector from '../domains/CertModeSelector';
 import IssuanceModeSelector from '../domains/IssuanceModeSelector';
 import WildcardSansSection from '../domains/WildcardSansSection';
 import TerminationSection from '../domains/TerminationSection';
+import TerminationGuide from './TerminationGuide';
 import { useAxisAForm } from './useAxisAForm';
 import { TerminationPill } from './tlsLook';
 import type { DomainTls } from '../../lib/tlsHouse';
@@ -38,7 +39,8 @@ function Section({ id, title, help, extra, children }: { id: string; title: stri
 }
 
 /** `onDirtyChange`: the page's « unsaved changes » guard (TlsDomainDetail) — the draft outlives a tab switch, not a leave. */
-export default function TlsAxisA({ v, onDirtyChange }: { v: DomainTls; onDirtyChange?: (dirty: boolean) => void }) {
+/** `onOpenTab`: the page's tab switch (TlsDomainDetail) — the guide's links to the Backends / Transit tabs (axis B). */
+export default function TlsAxisA({ v, onDirtyChange, onOpenTab }: { v: DomainTls; onDirtyChange?: (dirty: boolean) => void; onOpenTab?: (tab: 'backends' | 'transit') => void }) {
   const { t } = useTranslation(['certificates', 'domains', 'common']);
   const d = v.domain;
   const f = useAxisAForm(d);
@@ -78,6 +80,7 @@ export default function TlsAxisA({ v, onDirtyChange }: { v: DomainTls; onDirtyCh
       )}
 
       <Section id="termination" title={t('certificates:house.axisA.where')} help={t('certificates:house.axisA.terminationHelp')} extra={<TerminationPill v={v} />}>
+        <TerminationGuide domainId={d.id} canMove={f.canMove} onOpenTab={onOpenTab} />
         {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
         {f.canMove
           ? <TerminationSection domain={d} embedded value={f.term} onChange={f.setTerm} />

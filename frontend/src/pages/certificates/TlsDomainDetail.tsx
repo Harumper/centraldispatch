@@ -61,7 +61,7 @@ export default function TlsDomainDetail() {
       actions={<Link to={`/domains/${v.domain.id}`} onClick={guard(`/domains/${v.domain.id}`)} data-testid="tls-open-domain" className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">{t('house.openDomain')} <ArrowTopRightOnSquareIcon className="h-4 w-4" /></Link>}
       tabs={{ items: TABS.map(({ key, icon }) => ({ key, icon, label: t(`house.tab.${key}`) })), active: tab, onChange: (k) => open(k as TabKey) }}>
       <Panel k="certificates" tab={tab} visited={visited} testId="tls-block-cert"><TlsCertBlock v={v} /></Panel>
-      <Panel k="termination" tab={tab} visited={visited} testId="tls-block-termination"><TlsAxisA v={v} onDirtyChange={setDirty} /></Panel>
+      <Panel k="termination" tab={tab} visited={visited} testId="tls-block-termination"><TlsAxisA v={v} onDirtyChange={setDirty} onOpenTab={open} /></Panel>
       <Panel k="transit" tab={tab} visited={visited}><TransitTlsSection domain={v.domain} /></Panel>
       <Panel k="waf" tab={tab} visited={visited} testId="tls-block-waf"><DomainWafTab domain={v.domain} /></Panel>
       <Panel k="backends" tab={tab} visited={visited}><TlsBackendsPanel v={v} /></Panel>

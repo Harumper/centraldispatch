@@ -255,10 +255,19 @@
       "emissionHelp": "The certificate this domain serves and how it is issued.",
       "wildcards": "Wildcards",
       "wildcardsHelp": "The wildcard names added to the DNS-01 certificate, saved with the rest of the form.",
-      "terminationHelp": "Where the public TLS ends for this domain.",
+      "terminationHelp": "Where the public TLS is decrypted for this domain — the Master or its Dispatcher. Only that: it does not decide how the back leg is secured.",
       "unsaved": "Unsaved changes",
       "immediate": "Immediate action: applies right away, without waiting for « Save ».",
-      "globalEmission": "Global issuance policy"
+      "globalEmission": "Global issuance policy",
+      "guide": {
+        "axisB": "The back leg (VPN, re-encryption to the backend) is set per backend / junction, not here:",
+        "vpn": "A backend reached through the VPN is already encrypted by the tunnel, whatever the termination: keeping the Master is right.",
+        "dispatcher": "Choose the Dispatcher only when the private key must not exist on the Master (a delegated client owning its key, compliance) — through the broker (Pro) or CENTRAL custody, without WAF. Otherwise: the Master.",
+        "open": {
+          "backends": "Backends tab",
+          "transit": "Transit tab"
+        }
+      }
     },
     "cert": {
       "none": "No TLS for this domain (certificate type « none ») — change it in axis A.",

@@ -397,14 +397,14 @@
     "CENTRAL": "Centralisé (émis par CentralDispatch)",
     "ISOLATEDDesc": "Le Dispatcher obtient lui-même son certificat : DNS-01 via le brokeur CentralDispatch quand il est disponible (Pro), sinon HTTP-01 sur le port 80. La clé privée ne quitte jamais le Dispatcher.",
     "CENTRALDesc": "CentralDispatch émet et renouvelle le certificat et le dépose, avec sa clé, dans le dossier de certificats propre au Dispatcher (ses domaines uniquement). Nécessite le socle de certificats.",
-    "recreateHint": "Recréez le Dispatcher {{name}} après l'enregistrement pour qu'il ouvre son port 443 (et son client ACME).",
     "wafBlocked": "Ce Dispatcher est derrière un WAF : un passthrough TLS le contournerait, le Master garde donc la terminaison TLS.",
     "save": "Enregistrer la terminaison",
     "saved": "Terminaison TLS enregistrée",
     "saveFailed": "Impossible d'enregistrer la terminaison TLS",
     "adminOnly": "Réservé à un administrateur : la garde centrale fait sortir une clé de CentralDispatch et la terminaison change la topologie de confiance.",
     "adminLocked": "Réservé à un administrateur — vous voyez ce réglage sans pouvoir le changer.",
-    "openDispatcher": "Ouvrir le Dispatcher {{name}}"
+    "handoverToDispatcher": "Après l'enregistrement, la bascule est automatique : le Dispatcher {{name}} obtient lui-même son certificat (« bascule en attente »), puis le TLS passe chez lui (« active »). Le Master continue de servir en attendant.",
+    "handoverToMaster": "Après l'enregistrement, la bascule est automatique : le Master reprend le TLS dès que son certificat est prêt ; le Dispatcher {{name}} sert jusque-là."
   },
   "transit": {
     "title": "Transit TLS",

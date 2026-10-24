@@ -255,10 +255,19 @@
       "emissionHelp": "Le certificat que sert ce domaine et la façon dont il est émis.",
       "wildcards": "Wildcards",
       "wildcardsHelp": "Les noms wildcard ajoutés au certificat DNS-01, enregistrés avec le reste du formulaire.",
-      "terminationHelp": "Où le TLS public se termine pour ce domaine.",
+      "terminationHelp": "Où le TLS public est déchiffré pour ce domaine — le Master ou son Dispatcher. Seulement cela : ce choix ne décide pas de la sécurité de la patte arrière.",
       "unsaved": "Modifications non enregistrées",
       "immediate": "Action immédiate : s'applique tout de suite, sans attendre « Enregistrer ».",
-      "globalEmission": "Politique d'émission globale"
+      "globalEmission": "Politique d'émission globale",
+      "guide": {
+        "axisB": "La patte arrière (VPN, re-chiffrement vers le backend) se règle par backend / jonction, pas ici :",
+        "vpn": "Un backend joint par le VPN est déjà chiffré par le tunnel, quel que soit le point de terminaison : garder le Master reste correct.",
+        "dispatcher": "Ne choisir le Dispatcher que si la clé privée ne doit pas exister sur le Master (client délégué propriétaire de sa clé, conformité) — via le brokeur (Pro) ou la garde CENTRAL, sans WAF. Sinon : le Master.",
+        "open": {
+          "backends": "onglet Backends",
+          "transit": "onglet Transit"
+        }
+      }
     },
     "cert": {
       "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'axe A.",
