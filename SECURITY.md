@@ -150,11 +150,23 @@ object outside its perimeter is a **critical** vulnerability — report it as de
 
 ### Docker Socket
 
-CentralDispatch requires access to the Docker socket (`/var/run/docker.sock`) to manage Traefik containers. This grants significant privileges. In production:
+CentralDispatch manages Traefik containers through Docker, which grants significant privileges. The API never holds the
+socket; in the shipped compose files its Docker calls go through two layers:
 
-- Run the API container as a non-root user where possible
-- Consider using a Docker socket proxy (e.g., Tecnativa/docker-socket-proxy) to limit API access
-- Only expose the management UI on trusted networks
+- **API → Docker guard → socket proxy → socket.** The API runs as uid 2000 (never root) and reaches only the **Docker
+  guard** (`dockerguard`, the API's image, non-root, no capability, no socket). The guard alone reaches the
+  Tecnativa socket proxy, on a network no other container shares; the proxy alone holds the socket.
+- **What the guard accepts** is derived from what CentralDispatch really does: the Docker endpoints it calls (no
+  archive, update, commit, attach, build, volumes…); created containers that are non-root, without device, host
+  namespace, `container:` sharing, weakened security profile or capability beyond `NET_BIND_SERVICE`, mounting only
+  under the instances volume / certificates directory (each path component checked for symlinks); exec only into
+  Traefik instances, as non-root, with CentralDispatch's own commands; app-owned networks only; never a container on
+  the guard's private networks, never the socket proxy connected elsewhere.
+- **Mode.** `DOCKER_GUARD_MODE=audit` (default) journals what it would refuse (`docker logs traefik-manager-docker-guard`)
+  without blocking; `enforce` refuses it (403). Switch to `enforce` after reading the audit journal of your deployment.
+- The VPN containers (host network, `NET_ADMIN`) are declared in the compose file (profile `vpn`), never created by the
+  API — see [docs/vpn.md](docs/vpn.md).
+- Only expose the management UI on trusted networks.
 
 ### Dependencies
 

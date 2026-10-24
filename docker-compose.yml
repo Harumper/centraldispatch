@@ -222,23 +222,31 @@ services:
 
   # ===========================================
   # Docker guard (containment lot E2) — the API's ONLY way to Docker: API → guard → socket proxy → socket. The guard
-  # holds no socket and no capability; it journals every call, and judges it against what CentralDispatch really does
-  # (endpoint allowlist). DOCKER_GUARD_MODE: audit (default — journals `would-deny`, never blocks) | enforce (403).
+  # holds no socket and no capability; it journals every call, and judges it against what CentralDispatch really does:
+  # the endpoints (lot E2), then the content (lot E3) — created containers (non-root, no device / host namespace / extra
+  # capability, mounts under the bind roots without any symlink, checked with lstat in its read-only view of them), exec
+  # (Traefik instances, CentralDispatch's commands), networks. DOCKER_GUARD_MODE: audit (default — journals `would-deny`,
+  # never blocks) | enforce (403).
   # ===========================================
   dockerguard:
     image: traefik_manager-backend # the dev API's image (built by the backend service)
     container_name: traefik-manager-docker-guard
     restart: unless-stopped
-    user: "65534:65534"
+    user: "2000:2000" # reads the API's directories (lstat of bind sources), read-only
     entrypoint: ["npx", "tsx", "src/dockerGuard/main.ts"]
     working_dir: /app
     environment:
       GUARD_UPSTREAM: tcp://dockerproxy:2375
       GUARD_MODE: ${DOCKER_GUARD_MODE:-audit}
-      NODE_ENV: production
+      # dev: the dev cert-manager runs as root on the source bind mount (+ an anonymous node_modules volume)
+      GUARD_PROFILE: dev
+      GUARD_BIND_ROOTS: /var/lib/docker/volumes/traefik_manager_instances/_data=/guard/instances;${PWD}/certs=/guard/certs;${HOST_CERTS_PATH:-/srv/centraldispatch/certs}=/guard/certs;${PWD}/backend=/app
+      NODE_ENV: development
     volumes:
       - ./backend:/app:ro # live source, like the backend
       - /app/node_modules
+      - traefik_instances:/guard/instances:ro
+      - ./certs:/guard/certs:ro
     networks:
       - traefik_manager_net_docker # the API
       - traefik_manager_net_dockerproxy # the socket proxy — no one else

@@ -235,20 +235,28 @@ services:
 
   # ===========================================
   # Docker guard (containment lot E2) — the API's ONLY way to Docker: API → guard → socket proxy → socket. The guard
-  # holds no socket and no capability; it journals every call, and judges it against what CentralDispatch really does
-  # (endpoint allowlist). DOCKER_GUARD_MODE: audit (default — journals `would-deny`, never blocks) | enforce (403).
+  # holds no socket and no capability; it journals every call, and judges it against what CentralDispatch really does:
+  # the endpoints (lot E2), then the content (lot E3) — created containers (non-root, no device / host namespace / extra
+  # capability, mounts under the bind roots without any symlink, checked with lstat in its read-only view of them), exec
+  # (Traefik instances, CentralDispatch's commands), networks. DOCKER_GUARD_MODE: audit (default — journals `would-deny`,
+  # never blocks) | enforce (403).
   # ===========================================
   dockerguard:
     image: ${CI_REGISTRY_IMAGE:-ghcr.io/harumper/centraldispatch}/api:${IMAGE_TAG:-latest} # the API's image, its own entrypoint
     container_name: traefik-manager-docker-guard
     restart: unless-stopped
-    user: "65534:65534"
+    user: "2000:2000" # reads the API's directories (lstat of bind sources), read-only
     entrypoint: ["node", "dist/dockerGuard/main.js"]
     working_dir: /app
     environment:
       GUARD_UPSTREAM: tcp://dockerproxy:2375
       GUARD_MODE: ${DOCKER_GUARD_MODE:-audit}
+      # the API's HOST_CONFIG_PATH / HOST_CERTS_PATH, each seen read-only by the guard
+      GUARD_BIND_ROOTS: ${HOST_CONFIG_PATH:-/var/lib/docker/volumes/traefik_manager_instances/_data}=/guard/instances;${HOST_CERTS_PATH:-${PWD}/certs}=/guard/certs
       NODE_ENV: production
+    volumes:
+      - traefik_instances:/guard/instances:ro
+      - ${HOST_CERTS_PATH:-./certs}:/guard/certs:ro
     networks:
       - traefik_manager_net_docker # the API
       - traefik_manager_net_dockerproxy # the socket proxy — no one else
