@@ -151,4 +151,13 @@ describe('VpnSettingsSection', () => {
     expect(await screen.findByRole('button', { name: 'Start the VPN service' })).toBeInTheDocument();
     expect(screen.queryByTestId('vpn-stack-error')).toBeNull();
   });
+
+  it('containment E1: the stack is declared once with compose (the exact command shown); a stack created by an older version is flagged', async () => {
+    const on = { ...base, initialized: true, nodeAddress: '10.88.0.1/16', serviceEnabled: true, container: 'running' as const, relay: 'running' as const };
+    api.get.mockResolvedValue({ ...on, stackLegacy: true });
+    renderIt();
+    expect(await screen.findByTestId('vpn-service')).toHaveTextContent('docker compose --profile vpn create vpn vpn-enroll');
+    expect(screen.getByTestId('vpn-stack-legacy')).toHaveTextContent('created by a previous version');
+  });
 });
+

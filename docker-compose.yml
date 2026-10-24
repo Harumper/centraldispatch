@@ -220,6 +220,63 @@ services:
       retries: 3
       start_period: 30s
 
+  # ===========================================
+  # VPN (opt-in Pro module) — containment lot E1: DECLARED here, never created by the API (which can then be refused any
+  # host-network / NET_ADMIN / device container by the Docker guard). Created WITHOUT being started, once, on the host:
+  #   docker compose --profile vpn create vpn vpn-enroll
+  # The API writes the node files, then starts / stops / reloads (SIGHUP) both from Settings → VPN. Never `--profile vpn up`:
+  # it would start the node before its files exist (crash loop).
+  # ===========================================
+  vpn:
+    profiles: ["vpn"]
+    image: nebulaoss/nebula:1.11.2@sha256:355354d65739b74d4e4949e46c67aefb87a5de05593efdd5441782d5a0a18e9f
+    container_name: traefik-manager-vpn
+    restart: unless-stopped
+    network_mode: host
+    # Blast radius: NET_ADMIN (tun + routes) and DAC_READ_SEARCH (read-only: node.key is 0600 of the API's uid) only
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, DAC_READ_SEARCH]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    volumes:
+      - vpn_config:/config:ro
+    labels:
+      centraldispatch.vpn: node
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  vpn-enroll:
+    profiles: ["vpn"]
+    image: traefik_manager-backend # the dev API's image (built by the backend service)
+    container_name: traefik-manager-vpn-enroll
+    restart: unless-stopped
+    network_mode: host # it binds the CD node's VPN address only (4243 phase 2, 4244 cert broker), never 0.0.0.0
+    # no user: the dev API runs as root, so do its phase-2 / broker sockets
+    entrypoint: ["npx", "tsx", "src/ee/vpn/enrollRelay.ts"]
+    working_dir: /app
+    environment:
+      ENROLL_RELAY_CONFIG: /config/enroll-relay.json
+      ENROLL_RELAY_SOCKET: /sock/phase2.sock
+      ENROLL_RELAY_BROKER_SOCKET: /sock/broker.sock
+    healthcheck:
+      disable: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    volumes:
+      - vpn_config:/config:ro
+      - vpn_enroll:/sock
+    labels:
+      centraldispatch.vpn: relay
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
 # ===========================================
 # Networks
 # ===========================================

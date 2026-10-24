@@ -45,6 +45,8 @@ export interface VpnView {
   relay: ContainerState;
   /** Why the last attempt to bring the stack up failed (null = none). */
   stackError: string | null;
+  /** Lot E1: a container still created by an older version — working; replaced by the compose one at the next deployment. */
+  stackLegacy: boolean;
   /** The host routing table shows nebula1 carrying the range (null = table not mounted). */
   interfaceUp: boolean | null;
   /** Remote backends (their machine's cert carries an address of the range). */
@@ -109,14 +111,14 @@ class VpnService {
   async getView(hostHint?: string | null): Promise<VpnView> {
     const r = await row();
     const [stack, up, suggested, remoteCount] = await Promise.all([
-      stackState().catch(() => ({ node: 'absent' as const, relay: 'absent' as const })), interfaceUp(r.cidr), suggestPublicHost(hostHint), remoteBackendCount(),
+      stackState().catch(() => ({ node: 'absent' as const, relay: 'absent' as const, legacy: false })), interfaceUp(r.cidr), suggestPublicHost(hostHint), remoteBackendCount(),
     ]);
     return {
       cidr: r.cidr, publicHost: r.publicHost, suggestedHost: suggested?.host ?? null, suggestionSource: suggested?.source ?? null,
       hostAlternatives: suggested?.alternatives.filter((a) => a !== suggested.host) ?? [], initialized: !!(r.caCert && r.nodeCert),
       caExpiresAt: r.caExpiresAt, nodeAddress: r.nodeAddress, nodeExpiresAt: r.nodeExpiresAt,
       listenPort: listenPort(), publicPort: publicPort(),
-      serviceEnabled: r.serviceEnabled, container: stack.node, relay: stack.relay, stackError, interfaceUp: up, remoteBackendCount: remoteCount, rangeLocked: remoteCount > 0,
+      serviceEnabled: r.serviceEnabled, container: stack.node, relay: stack.relay, stackError, stackLegacy: stack.legacy, interfaceUp: up, remoteBackendCount: remoteCount, rangeLocked: remoteCount > 0,
     };
   }
 
@@ -177,7 +179,7 @@ class VpnService {
     } catch (e) {
       stackError = (e as Error).message;
       console.error('[VPN] Could not start the VPN stack:', stackError);
-      if (!(e instanceof StackError && e.code === 'NO_SELF')) await stackDown().catch(() => undefined);
+      if (!(e instanceof StackError && e.code === 'NOT_DECLARED')) await stackDown().catch(() => undefined);
       throw e;
     }
   }
@@ -193,7 +195,7 @@ class VpnService {
     return this.getView();
   }
 
-  /** « Stop the VPN service »: both containers stopped and removed; the setting remembers it. */
+  /** « Stop the VPN service »: both containers stopped (they stay declared); the setting remembers it. */
   async stop(): Promise<VpnView> {
     await stackDown();
     stackError = null;

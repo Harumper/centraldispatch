@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Settings → VPN: start / stop the VPN service. CentralDispatch creates, starts, stops and removes
- * its two VPN containers itself (vpnStack.ts) — the user never types a docker command. A failure
- * to start is shown as it is (image pull, docker access…), and the server leaves no half stack.
+ * Settings → VPN: start / stop the VPN service. Containment lot E1: the two VPN containers are declared in the compose
+ * file (created once, never started by compose); CentralDispatch starts and stops them (vpnStack.ts). A failure to start
+ * is shown as it is (stack not declared, docker access…), and the server leaves no half stack.
  */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +35,9 @@ export default function VpnServiceControls({ view }: { view: VpnView }) {
         </button>
       )}
       <p className="text-xs text-content-muted">{t('service.hint')}</p>
+      {view.stackLegacy && (
+        <p className="text-xs text-warning" data-testid="vpn-stack-legacy">{t('service.legacy')}</p>
+      )}
       {view.stackError && (
         <p role="alert" className="flex items-start gap-2 text-sm text-danger bg-danger-bg border border-danger-border rounded-lg p-3" data-testid="vpn-stack-error">
           <ExclamationTriangleIcon className="h-5 w-5 shrink-0" /><span>{t('service.failed', { error: view.stackError })}</span>

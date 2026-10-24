@@ -171,9 +171,10 @@
     "stop": "Arrêter le service VPN",
     "starting": "Démarrage…",
     "stopping": "Arrêt…",
-    "hint": "CentralDispatch crée et démarre lui-même ses deux conteneurs VPN (nœud VPN + relais d'enrôlement) — aucune commande docker à taper. L'arrêt les retire ; le choix est conservé aux redémarrages.",
+    "hint": "Les deux conteneurs VPN (nœud VPN + relais d'enrôlement) sont déclarés dans le fichier compose : une seule fois, sur l'hôte, « docker compose --profile vpn create vpn vpn-enroll ». CentralDispatch les démarre et les arrête ensuite lui-même ; le choix est conservé aux redémarrages.",
     "failed": "Le service VPN n'a pas pu démarrer : {{error}}",
-    "title": "Service VPN"
+    "title": "Service VPN",
+    "legacy": "Ces conteneurs VPN ont été créés par une version précédente : ils fonctionnent, mais au prochain déploiement retirez-les (docker rm -f traefik-manager-vpn traefik-manager-vpn-enroll) puis déclarez-les avec « docker compose --profile vpn create vpn vpn-enroll »."
   },
   "unavailable": "Configuration VPN illisible : réservée aux administrateurs, ou module indisponible."
 }

@@ -171,9 +171,10 @@
     "stop": "Stop the VPN service",
     "starting": "Starting…",
     "stopping": "Stopping…",
-    "hint": "CentralDispatch creates and starts its two VPN containers (VPN node + enrollment relay) itself — no docker command to type. Stopping removes them; the choice is kept across restarts.",
+    "hint": "The two VPN containers (VPN node + enrollment relay) are declared in the compose file: once, on the host, \"docker compose --profile vpn create vpn vpn-enroll\". CentralDispatch then starts and stops them itself; the choice is kept across restarts.",
     "failed": "The VPN service could not start: {{error}}",
-    "title": "VPN service"
+    "title": "VPN service",
+    "legacy": "These VPN containers were created by a previous version: they work, but at the next deployment remove them (docker rm -f traefik-manager-vpn traefik-manager-vpn-enroll) then declare them with \"docker compose --profile vpn create vpn vpn-enroll\"."
   },
   "unavailable": "The VPN configuration cannot be read: administrators only, or the module is unavailable."
 }

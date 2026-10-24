@@ -20,13 +20,15 @@ export interface VpnView {
   listenPort: number;
   /** VPN_PUBLIC_PORT (.env, default = listenPort): the port the machines dial. */
   publicPort: number;
-  /** « VPN service » switch: CentralDispatch keeps the node + relay containers up, or removed. */
+  /** « VPN service » switch: CentralDispatch keeps the node + relay containers (declared in the compose file) started, or stopped. */
   serviceEnabled: boolean;
   /** The VPN node container and the enrollment relay container. */
   container: VpnContainerState;
   relay: VpnContainerState;
   /** Why the last attempt to start the service failed (null = none). */
   stackError: string | null;
+  /** A container still created by an older version (replaced by the compose one at the next deployment). */
+  stackLegacy?: boolean;
   interfaceUp: boolean | null;
   remoteBackendCount: number;
   rangeLocked: boolean;

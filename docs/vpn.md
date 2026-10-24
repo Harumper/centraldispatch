@@ -49,22 +49,31 @@ Noise protocol, NAT traversal built in).
 ## Prerequisites
 
 1. **Enable the module** — in `.env`: `VPN_ENABLED=true`, then recreate the API
-   (`docker compose -f docker-compose.prod.yml up -d`). Nothing else to start by hand:
-   **Settings → VPN** runs the VPN service for you (see below).
+   (`docker compose -f docker-compose.prod.yml up -d`) and **declare the VPN service once**:
 
-   The VPN service is two containers that CentralDispatch creates, starts and stops itself,
-   through the Docker access it already has for Traefik instances (no extra permission on the
-   socket proxy):
-   - `traefik-manager-vpn` — the Nebula node (host network, `NET_ADMIN`, `/dev/net/tun`, image
-     pinned by digest);
-   - `traefik-manager-vpn-enroll` — a small relay that listens **only on CentralDispatch's VPN
-     address** (TCP 4243, never on a public interface) for the enrollment of new machines — see
-     [Enrollment](#how-enrollment-works-throwaway-identity).
+   ```bash
+   docker compose -f docker-compose.prod.yml --profile vpn create vpn vpn-enroll
+   ```
 
-   Their definition is fixed in CentralDispatch's code (never derived from anything you type);
-   CentralDispatch never creates any other container this way. An install upgraded from the
-   former `vpn` compose profile keeps working: its existing containers are adopted (replaced in
-   place under the same names, never duplicated).
+   `create` only creates the two containers, it never starts them: **Settings → VPN** writes their
+   files and then starts and stops them for you (see below). Never use `--profile vpn up`: it would
+   start the VPN node before its configuration exists.
+
+   The VPN service is two containers declared in the compose file (profile `vpn`), with a fixed
+   definition — CentralDispatch no longer creates any container with the host network, `NET_ADMIN`
+   or a device itself (containment: its Docker access can then refuse those to everyone):
+   - `traefik-manager-vpn` — the Nebula node (host network, `NET_ADMIN` + `DAC_READ_SEARCH` only,
+     `/dev/net/tun`, read-only, image pinned by digest);
+   - `traefik-manager-vpn-enroll` — a small relay on the API's image, without any capability, that
+     listens **only on CentralDispatch's VPN address** (TCP 4243, never on a public interface) for the
+     enrollment of new machines — see [Enrollment](#how-enrollment-works-throwaway-identity).
+
+   **Upgrading.** The relay runs the API's image: at each deployment, run the `create` line above
+   again (it recreates what changed, stopped), then `docker compose -f docker-compose.prod.yml up -d`
+   — the API starts the VPN service again when it starts. An install whose VPN containers were
+   created by an earlier version keeps working as is (Settings → VPN says so); to switch to the
+   declared ones, once: `docker rm -f traefik-manager-vpn traefik-manager-vpn-enroll`, then the
+   `create` line, then **Settings → VPN → Start** (or restart the API).
 
 2. **A dedicated DNS name for the VPN endpoint** — for example `vpn.example.com`, an
    **A record pointing to your public IP, DNS only**. Do not reuse a name that goes through a
