@@ -14,7 +14,7 @@ import { dependencyConflict } from '../../utils/deletionGuard.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
 import { clientViews } from '../../eeRegistry.js';
 import { scopedBackend } from '../../middleware/scopeGuards.js';
-import { scopedBackendCreate } from '../../middleware/scopeBodyGuards.js';
+import { scopedBackendCreate, scopedBackendUpdate } from '../../middleware/scopeBodyGuards.js';
 
 const router = Router();
 
@@ -139,7 +139,7 @@ router.post('/', requirePermission('backends:write'), validateBody(CreateBackend
 // ===========================================
 // PUT /api/backends/:id
 // ===========================================
-router.put('/:id', scopedBackend, requirePermission('backends:write'), validateBody(UpdateBackendSchema), async (req, res) => {
+router.put('/:id', scopedBackend, requirePermission('backends:write'), validateBody(UpdateBackendSchema), scopedBackendUpdate, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = (req.body as BackendBody) || {};

@@ -7,13 +7,17 @@
  * The side-effecting services (config apply, DNS) are mocked by the caller BEFORE calling this.
  */
 import express from 'express';
+import { jest } from '@jest/globals';
 
-export interface Seed { T: string; id: Record<string, string>; app: express.Express; prisma: typeof import('../../../src/config/database.js').default }
+/** `ip(n)`: an IPv4 of the documentation range (198.51.100.0/24), distinct per run — a delegated account writes IPv4 literals only. */
+export interface Seed { T: string; id: Record<string, string>; app: express.Express; prisma: typeof import('../../../src/config/database.js').default; ip: (n: number) => string }
+const TEST_NET = '198.51.100.';
 
 export async function seedScoped(dbUrl: string, tag: string): Promise<Seed> {
   process.env.DATABASE_URL = dbUrl;
   process.env.DELEGATION_ENABLED = 'true';
   const T = `${tag}${Date.now()}`;
+  const ip = (n: number) => `${TEST_NET}${((Number(T.slice(-3)) + n) % 250) + 1}`;
   const id: Record<string, string> = {};
   const prisma = (await import('../../../src/config/database.js')).default;
   const { clientGate } = await import('../../../src/middleware/clientGate.js');
@@ -40,7 +44,8 @@ export async function seedScoped(dbUrl: string, tag: string): Promise<Seed> {
   await route('rA', 'dA', 'sA'); await route('rB', 'dB', 'sB'); await route('rSA', 'dA', 'sShared'); await route('rSB', 'dB', 'sShared');
   await route('rC', 'dA2', 'sCasc'); await route('rCSA', 'dA2', 'sCascShared'); await route('rCSB', 'dB', 'sCascShared');
   const backend = async (k: string, services: string[]) => {
-    id[k] = (await prisma.backend.create({ data: { name: `${T}-${k}`, host: `${T}-${k.toLowerCase()}.lan` } })).id;
+    // bShared: an IPv4 — a delegated account must be able to name it to be refused BY THE DEDUP (409), not by the IP rule
+    id[k] = (await prisma.backend.create({ data: { name: `${T}-${k}`, host: k === 'bShared' ? ip(1) : `${T}-${k.toLowerCase()}.lan` } })).id;
     for (const s of services) await prisma.serviceBackend.create({ data: { serviceId: id[s], backendId: id[k], port: 80 } });
   };
   await backend('bA', ['sA']); await backend('bShared', ['sA', 'sB']); await backend('bCasc', ['sCasc']); await backend('bCascShared', ['sCasc', 'sB']);
@@ -55,14 +60,17 @@ export async function seedScoped(dbUrl: string, tag: string): Promise<Seed> {
   });
   app.use(clientGate); // the CORE gate: hands CLIENT and scoped sessions to the module's gate
   for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
-  return { T, id, app, prisma };
+  // the delegated host rule reads the Docker networks (the CD host's own addresses): no socket in the CI test job
+  const { docker } = await import('../../../src/services/traefik/dockerClient.js');
+  jest.spyOn(docker, 'listNetworks').mockResolvedValue([] as never);
+  return { T, id, app, prisma, ip };
 }
 
 export async function cleanupScoped({ T, prisma }: Seed): Promise<void> {
   await prisma.route.deleteMany({ where: { name: { startsWith: T } } });
   await prisma.serviceBackend.deleteMany({ where: { service: { name: { startsWith: T } } } });
   await prisma.service.deleteMany({ where: { name: { startsWith: T } } });
-  await prisma.backend.deleteMany({ where: { OR: [{ name: { startsWith: T } }, { host: { startsWith: T } }, { name: { startsWith: `auto-${T}` } }] } });
+  await prisma.backend.deleteMany({ where: { OR: [{ name: { startsWith: T } }, { host: { startsWith: T } }, { name: { startsWith: `auto-${T}` } }, { host: { startsWith: TEST_NET } }] } });
   await prisma.domain.deleteMany({ where: { name: { startsWith: T } } });
   await prisma.user.deleteMany({ where: { email: { startsWith: T } } });
   await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T }, parentId: { not: null } } });

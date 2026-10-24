@@ -88,7 +88,7 @@ describeRealDb('delegation BOLA — scoped staff: reads, writes, creations (real
     const base = { name: `${s.T}-r-new`, serviceUrl: `http://${s.T}-ba.lan:80` };
     expect((await call('opA', 'post', '/api/routes', { ...base, domainId: s.id.dB })).status).toBe(404);
     expect((await call('opA', 'post', '/api/routes', { ...base, domainId: s.id.dA, serviceId: s.id.sB })).status).toBe(404);
-    const taken = await call('opA', 'post', '/api/routes', { ...base, domainId: s.id.dA, subdomain: 'tk', serviceUrl: `http://${s.T}-bshared.lan:80` });
+    const taken = await call('opA', 'post', '/api/routes', { ...base, domainId: s.id.dA, subdomain: 'tk', serviceUrl: `http://${s.ip(1)}:80` });
     expect([taken.status, taken.body.code]).toEqual([409, 'BACKEND_HOST_UNAVAILABLE']);
     const bulk = await call('opA', 'post', '/api/routes/bulk', { domainId: s.id.dA, routes: [{ subdomain: 'bk', serviceId: s.id.sB, serviceUrl: 'http://x:1' }] });
     expect(bulk.status).toBe(404);
@@ -96,14 +96,14 @@ describeRealDb('delegation BOLA — scoped staff: reads, writes, creations (real
   });
 
   it('the two-step wizard: a new service is owned by its scoped creator (only), then its route attaches it', async () => {
-    const created = await call('opA', 'post', '/api/services', { name: `${s.T}-wiz`, backends: [{ host: `${s.T}-wiz.lan`, port: 8080 }] });
+    const created = await call('opA', 'post', '/api/services', { name: `${s.T}-wiz`, backends: [{ host: s.ip(2), port: 8080 }] });
     expect(created.status).toBe(201);
     const sid = created.body.id as string;
     expect((await s.prisma.service.findUnique({ where: { id: sid } }))?.createdById).toBe(s.id.opA);
     expect((await call('opA', 'get', `/api/services/${sid}`)).status).toBe(200);
     expect((await call('opB', 'get', `/api/services/${sid}`)).status).toBe(404); // another scoped operator: invisible
     expect((await call('opB', 'post', '/api/routes', { name: `${s.T}-steal`, domainId: s.id.dB, serviceId: sid, serviceUrl: 'http://x:1' })).status).toBe(404);
-    const r = await call('opA', 'post', '/api/routes', { name: `${s.T}-wiz-r`, domainId: s.id.dA, subdomain: 'wiz', serviceId: sid, serviceUrl: `http://${s.T}-wiz.lan:8080` });
+    const r = await call('opA', 'post', '/api/routes', { name: `${s.T}-wiz-r`, domainId: s.id.dA, subdomain: 'wiz', serviceId: sid, serviceUrl: `http://${s.ip(2)}:8080` });
     expect(r.status).toBe(201);
     expect((await call('opA', 'get', `/api/services/${sid}`)).status).toBe(200); // now in scope through its route
   });
@@ -111,10 +111,14 @@ describeRealDb('delegation BOLA — scoped staff: reads, writes, creations (real
   it('service / backend creation never reaches another perimeter\'s backend (404 by id, 409 by host)', async () => {
     expect((await call('opA', 'post', '/api/services', { name: `${s.T}-x1`, backends: [{ backendId: s.id.bShared, port: 80 }] })).status).toBe(404);
     expect((await call('opA', 'post', `/api/services/${s.id.sA}/backends`, { backendId: s.id.bCascShared, port: 80 })).status).toBe(404);
-    const byHost = await call('opA', 'post', '/api/backends', { name: `${s.T}-dup`, host: `${s.T}-bshared.lan` });
+    const byHost = await call('opA', 'post', '/api/backends', { name: `${s.T}-dup`, host: s.ip(1) });
     expect([byHost.status, byHost.body.code, byHost.body.id]).toEqual([409, 'BACKEND_HOST_UNAVAILABLE', undefined]); // never handed back
-    const own = await call('opA', 'post', '/api/backends', { name: `${s.T}-own`, host: `${s.T}-own.lan` });
+    const own = await call('opA', 'post', '/api/backends', { name: `${s.T}-own`, host: s.ip(3) });
     expect(own.status).toBe(201);
+    // delegation hardening — a name (here one resolving into the VPN overlay) is refused to a delegated account, end to end
+    const name = await call('opA', 'post', '/api/backends', { name: `${s.T}-nip`, host: '10.88.0.5.nip.io' });
+    expect([name.status, name.body.code]).toEqual([400, 'BACKEND_HOST_IP_REQUIRED']);
+    expect((await call('admin', 'post', '/api/backends', { name: `${s.T}-adm`, host: `${s.T}-ADM.lan` })).body.host).toBe(`${s.T}-adm.lan`); // an administrator: names allowed, one spelling
     expect((await call('opA', 'get', `/api/backends/${own.body.id}`)).status).toBe(200);
     expect((await call('opB', 'get', `/api/backends/${own.body.id}`)).status).toBe(404);
   });

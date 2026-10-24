@@ -6,12 +6,15 @@
  * validateBody (the body is the parsed one) and before the handler; no effect for unscoped accounts.
  *  - a reference outside the perimeter answers 404, like a missing id (no oracle);
  *  - attaching by host a backend that already exists outside the perimeter answers 409
- *    BACKEND_HOST_UNAVAILABLE (host is unique: the alternative would be sharing it silently);
+ *    BACKEND_HOST_UNAVAILABLE (host is unique: the alternative would be sharing it silently), compared case-insensitively;
+ *  - every host a delegated account writes (create, attach, service list, route URL, EDIT) is an IPv4 literal checked by
+ *    delegatedHost.ts (no name, no other perimeter's VPN machine, nothing of the CentralDispatch host);
  *  - the shared DNS / ACME credentials of a domain stay the admin's (403).
  */
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import prisma from '../config/database.js';
 import { scopeFor, scopeWhere, withScope, isInScope, type Scope } from '../utils/scope.js';
+import { delegatedHostRefusal } from './delegatedHost.js';
 
 type Body = Record<string, unknown>;
 interface Refusal { status: number; error: string; code?: string }
@@ -45,13 +48,26 @@ async function instanceOk(scope: Scope, id: unknown): Promise<boolean> {
 
 async function hostRefusal(scope: Scope, host: string | null): Promise<Refusal | null> {
   if (!host) return null;
-  const existing = await prisma.backend.findUnique({ where: { host }, select: { id: true } });
+  const unsafe = await delegatedHostRefusal(scope, host);
+  if (unsafe) return unsafe;
+  // case-insensitive: a host differing only by case is the same host (legacy mixed-case rows included)
+  const existing = await prisma.backend.findFirst({ where: { host: { equals: host, mode: 'insensitive' } }, select: { id: true } });
   if (!existing || (await isInScope(scope, 'backend', existing.id))) return null;
   return { status: 409, error: 'This host is already used outside your perimeter', code: 'BACKEND_HOST_UNAVAILABLE' };
 }
 
+/**
+ * The host a route's serviceUrl targets. A TCP / UDP serviceUrl is `host:port` with no scheme (`new URL` alone read it as
+ * a scheme and gave an EMPTY host — the guard then let it through): parsed as `tcp://host:port`. Unreadable → the raw text,
+ * which the delegated check refuses (not an IP) and the case-insensitive lookup never matches.
+ */
 function urlHost(url: unknown): string | null {
-  try { return new URL(String(url)).hostname || null; } catch { return null; }
+  const raw = typeof url === 'string' ? url.trim() : '';
+  if (!raw) return null;
+  try {
+    const host = new URL(raw.includes('://') ? raw : `tcp://${raw}`).hostname.replace(/^\[|\]$/g, '');
+    return host || raw;
+  } catch { return raw; }
 }
 
 /** Backend entries of a service ({ backendId } or { host }). */
@@ -95,7 +111,9 @@ export const scopedRouteCreate: RequestHandler = bodyGuard(async (scope, body) =
 export const scopedRouteUpdate: RequestHandler = bodyGuard(async (scope, body) => {
   if ('domainId' in body && !(await isInScope(scope, 'domain', String(body.domainId)))) return notFound('Domain');
   const serviceId = str(body.serviceId);
-  return serviceId && !(await isInScope(scope, 'service', serviceId)) ? notFound('Service') : null;
+  if (serviceId && !(await isInScope(scope, 'service', serviceId))) return notFound('Service');
+  // a TCP / UDP route (and a service-less HTTP one) targets its serviceUrl DIRECTLY: an edited one obeys the host rules
+  return 'serviceUrl' in body ? hostRefusal(scope, urlHost(body.serviceUrl)) : null;
 });
 
 export const scopedRouteBulk: RequestHandler = bodyGuard(async (scope, body) => {
@@ -113,3 +131,5 @@ export const scopedServiceBackends: RequestHandler = bodyGuard(async (scope, bod
 export const scopedBackendAttach: RequestHandler = bodyGuard(async (scope, body) => backendsRefusal(scope, [body]));
 /** Creating a backend (idempotent on host): never hands back a backend of another perimeter. */
 export const scopedBackendCreate: RequestHandler = bodyGuard(async (scope, body) => hostRefusal(scope, str(body.host)));
+/** Editing an own backend (scopedBackend checked the row): a new host obeys the same rules as a created one. */
+export const scopedBackendUpdate: RequestHandler = bodyGuard(async (scope, body) => ('host' in body ? hostRefusal(scope, str(body.host)) : null));

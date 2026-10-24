@@ -20,7 +20,7 @@ export const Identifier = z.string().min(1).max(120).regex(
 export const Host = z.string().min(1).max(253).regex(
   /^[a-zA-Z0-9]([a-zA-Z0-9\-.:]*[a-zA-Z0-9])?$/,
   'host must be a hostname or IP'
-);
+).transform((h) => h.toLowerCase()); // DNS names are case-insensitive: one spelling compared and stored (no effect on an IP)
 
 /** Fully-qualified domain names. Same regex subset, stricter length cap. */
 export const DomainName = z.string().min(1).max(253).regex(
