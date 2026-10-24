@@ -38,7 +38,6 @@ const LEFT_TO_DECIDE: Record<string, string[]> = {
   '/src/pages/ovhCredentials/OvhCredentialDetail.tsx': ['bg-blue-500/20', 'hover:bg-blue-500/30', 'text-blue-400'],
   '/src/pages/services/GeneralSection.tsx': ['focus:ring-amber-500'],
   '/src/pages/users/UserDetail.tsx': ['bg-green-600', 'hover:bg-green-700'],
-  '/src/pages/users/userBadges.ts': ['bg-blue-600', 'bg-gray-600', 'bg-green-600', 'bg-orange-600', 'bg-purple-600', 'bg-red-600', 'bg-yellow-600'],
   '/src/pages/waf/WafEventsLog.tsx': ['text-green-500/60'],
 };
 

@@ -12,18 +12,20 @@ export interface BadgeConfig {
   icon: ComponentType<{ className?: string }>;
 }
 
+// Tints finishing: SUBTLE badges (soft fill + coloured text, AA in every theme) — a role is a category (cat-*), a status a
+// status token; the label always says it (never the colour alone). Solid fills are for buttons only.
 export const ROLE_BADGES: Record<UserRole, BadgeConfig> = {
-  ADMIN: { label: 'users:badges.admin', color: 'bg-red-600 text-content-primary', icon: KeyIcon },
-  OPERATOR: { label: 'users:badges.operator', color: 'bg-yellow-600 text-content-primary', icon: WrenchScrewdriverIcon },
-  VIEWER: { label: 'users:badges.viewer', color: 'bg-blue-600 text-content-primary', icon: EyeIcon },
+  ADMIN: { label: 'users:badges.admin', color: 'badge-cat-red', icon: KeyIcon },
+  OPERATOR: { label: 'users:badges.operator', color: 'badge-cat-yellow', icon: WrenchScrewdriverIcon },
+  VIEWER: { label: 'users:badges.viewer', color: 'badge-cat-blue', icon: EyeIcon },
   // Delegation: a client confined to its granted containers
-  CLIENT: { label: 'users:badges.client', color: 'bg-purple-600 text-content-primary', icon: BuildingStorefrontIcon },
+  CLIENT: { label: 'users:badges.client', color: 'badge-cat-purple', icon: BuildingStorefrontIcon },
 };
 
 export const STATUS_BADGES: Record<UserStatus, BadgeConfig> = {
-  ACTIVE: { label: 'users:badges.active', color: 'bg-green-600 text-content-primary', icon: CheckCircleIcon },
-  INACTIVE: { label: 'users:badges.inactive', color: 'bg-gray-600 text-content-primary', icon: XCircleIcon },
-  PENDING: { label: 'users:badges.pending', color: 'bg-orange-600 text-content-primary', icon: ClockIcon },
+  ACTIVE: { label: 'users:badges.active', color: 'badge-success', icon: CheckCircleIcon },
+  INACTIVE: { label: 'users:badges.inactive', color: 'badge-neutral', icon: XCircleIcon },
+  PENDING: { label: 'users:badges.pending', color: 'badge-warning', icon: ClockIcon },
 };
 
 /** Locked out by the current login settings. */
