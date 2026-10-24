@@ -17,7 +17,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
 let found: Record<string, unknown> | null = null;
 jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({ docker: {}, findContainerByName: async () => found }));
 const { buildCertManagerSpec, SPEC_LABEL } = await import('../src/services/certManager/certManagerSpec.js');
-const { ensureCertManager, recreateCertManager } = await import('../src/services/certManager/certManagerContainer.js');
+const { ensureCertManager, recreateCertManager, certManagerNetworks } = await import('../src/services/certManager/certManagerContainer.js');
 
 const mounts = [
   { Type: 'volume', Name: 'traefik_manager_instances', Destination: '/app/traefik-instances' },
@@ -50,18 +50,18 @@ describe('lot CM — cd-certs spec (pure)', () => {
   });
 });
 
-function fakeDocker(opts: { imagePresent: boolean }) {
+function fakeDocker(opts: { imagePresent: boolean; networks?: string[] }) {
   const calls: string[] = [];
   const container = (id: string) => ({ id, start: async () => { calls.push(`start:${id}`); }, stop: async () => { calls.push(`stop:${id}`); }, remove: async () => { calls.push(`remove:${id}`); }, rename: async ({ name }: { name: string }) => { calls.push(`rename:${id}->${name}`); } });
   const client = {
     getContainer: (id: string) => (id === os.hostname() // the API inspecting itself
-      ? { inspect: async () => ({ Image: 'sha256:abc', Config: { Image: 'cd/api:1', Env: ['DATABASE_URL=postgresql://x'], User: '' }, Mounts: mounts, NetworkSettings: { Networks: { traefik_manager_net: {} } } }) }
+      ? { inspect: async () => ({ Image: 'sha256:abc', Config: { Image: 'cd/api:1', Env: ['DATABASE_URL=postgresql://x'], User: '' }, Mounts: mounts, NetworkSettings: { Networks: Object.fromEntries((opts.networks ?? ['traefik_manager_net']).map((n) => [n, {}])) } }) }
       : container(id)),
     getImage: () => ({ inspect: async () => { if (!opts.imagePresent) throw new Error('no such image'); return {}; } }),
     pull: (tag: string, cb: (e: null, s: unknown) => void) => { calls.push(`pull:${tag}`); opts.imagePresent = true; cb(null, {}); },
     modem: { followProgress: (_s: unknown, done: (e: null) => void) => done(null) },
-    createContainer: async (spec: { name: string }) => { calls.push(`create:${spec.name}`); return container(spec.name); },
-    getNetwork: () => ({ connect: async () => {} }),
+    createContainer: async (spec: { name: string; HostConfig?: { NetworkMode?: string } }) => { calls.push(`create:${spec.name}@${spec.HostConfig?.NetworkMode}`); return container(spec.name); },
+    getNetwork: (n: string) => ({ connect: async () => { calls.push(`connect:${n}`); } }),
   };
   return { client: client as never, calls };
 }
@@ -72,7 +72,7 @@ describe('lot CM — cd-certs provisioning', () => {
   it('missing image → pulled FIRST, then created and started', async () => {
     const d = fakeDocker({ imagePresent: false });
     expect(await ensureCertManager(d.client)).toEqual({ action: 'created' });
-    expect(d.calls).toEqual(['pull:cd/api:1', 'create:cd-certs', 'start:cd-certs']);
+    expect(d.calls).toEqual(['pull:cd/api:1', 'create:cd-certs@traefik_manager_net', 'start:cd-certs']);
   });
   it('drift → reported (state + log), nothing removed nor recreated', async () => {
     found = { Id: 'old', State: 'running', Labels: { [SPEC_LABEL]: 'stale' } };
@@ -86,7 +86,7 @@ describe('lot CM — cd-certs provisioning', () => {
     found = { Id: 'old', State: 'running', Labels: { [SPEC_LABEL]: 'stale' } };
     const d = fakeDocker({ imagePresent: true });
     await recreateCertManager(d.client);
-    expect(d.calls).toEqual(['create:cd-certs-next', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
+    expect(d.calls).toEqual(['create:cd-certs-next@traefik_manager_net', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
     expect(drift).toEqual([null]);
   });
   // Night lot 4 — the API's image is sha256:abc (fakeDocker); what cd-certs was created with, as `docker ps` lists it
@@ -96,7 +96,7 @@ describe('lot CM — cd-certs provisioning', () => {
     const d = fakeDocker({ imagePresent: true });
     jest.spyOn(console, 'log').mockImplementation(() => {});
     expect(await ensureCertManager(d.client)).toEqual({ action: 'recreated', reason: 'image' });
-    expect(d.calls).toEqual(['create:cd-certs-next', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
+    expect(d.calls).toEqual(['create:cd-certs-next@traefik_manager_net', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
     expect(drift).toEqual([null]);
   });
   it('night lot 4 — same image, same spec → kept: no recreate at every start (idempotent)', async () => {
@@ -124,5 +124,25 @@ describe('lot CM — cd-certs provisioning', () => {
   it('CERT_ENGINE=local (the engine in the API) → never provisioned', async () => {
     process.env.CERT_ENGINE = 'local';
     expect(await ensureCertManager(fakeDocker({ imagePresent: true }).client)).toEqual({ action: 'disabled' });
+  });
+});
+
+describe('containment lot D1 — cd-certs pinned to net-data by name', () => {
+  const ALL = ['traefik_manager_net', 'traefik_manager_net_docker', 'traefik_manager_net_dns', 'traefik_manager_net_front', 'cd-acme-master'];
+  afterEach(() => { delete process.env.CERT_MANAGER_NETWORK; });
+  it('the API on every network → cd-certs on traefik_manager_net ONLY, whatever the order Docker lists them in', () => {
+    expect(certManagerNetworks(ALL)).toEqual(['traefik_manager_net']);
+    expect(certManagerNetworks([...ALL].reverse())).toEqual(['traefik_manager_net']);
+  });
+  it('CERT_MANAGER_NETWORK overrides the name; API not on it → its first compose network alone, never all of them', () => {
+    process.env.CERT_MANAGER_NETWORK = 'traefik_manager_net_dns';
+    expect(certManagerNetworks(ALL)).toEqual(['traefik_manager_net_dns']);
+    process.env.CERT_MANAGER_NETWORK = 'absent_net';
+    expect(certManagerNetworks(['cd-acme-master', 'other_net', 'third_net'])).toEqual(['other_net']);
+  });
+  it('created on net-data with NO other network connected (UI / DNS / Docker-proxy networks stay out)', async () => {
+    const d = fakeDocker({ imagePresent: true, networks: ['traefik_manager_net_front', 'traefik_manager_net_docker', 'traefik_manager_net', 'traefik_manager_net_dns'] });
+    expect(await ensureCertManager(d.client)).toEqual({ action: 'created' });
+    expect(d.calls).toEqual(['create:cd-certs@traefik_manager_net', 'start:cd-certs']);
   });
 });

@@ -33,13 +33,23 @@ export function pureImageDrift(me: SelfContainer, found: { ImageID?: string; Lab
   return buildCertManagerSpec({ ...me, image: found.ImageID }).Labels![SPEC_LABEL] === found.Labels?.[SPEC_LABEL];
 }
 
+/**
+ * Containment lot D1 — cd-certs needs the database and egress only (no one reaches it by name, it never calls Docker):
+ * pinned to net-data by NAME (CERT_MANAGER_NETWORK, default traefik_manager_net), never every network the API joins
+ * (the UI / DNS / Docker-proxy networks). API not on it → its first compose network alone, as before.
+ */
+export function certManagerNetworks(apiNetworks: string[]): string[] {
+  const wanted = process.env.CERT_MANAGER_NETWORK || 'traefik_manager_net';
+  return apiNetworks.includes(wanted) ? [wanted] : composeNetworks(apiNetworks).slice(0, 1);
+}
+
 async function self(client: Docker): Promise<(SelfContainer & { tag: string }) | null> {
   const me = await client.getContainer(os.hostname()).inspect().catch(() => null);
   if (!me) return null; // not in a container it can inspect (tests, bare metal)
   const env = Object.fromEntries((me.Config.Env ?? []).map((e) => [e.slice(0, e.indexOf('=')), e.slice(e.indexOf('=') + 1)]));
   return {
     image: me.Image, tag: me.Config.Image, user: me.Config.User || undefined, env,
-    mounts: me.Mounts as SelfContainer['mounts'], networks: Object.keys(me.NetworkSettings?.Networks ?? {}),
+    mounts: me.Mounts as SelfContainer['mounts'], networks: certManagerNetworks(Object.keys(me.NetworkSettings?.Networks ?? {})),
     hasDist: fs.existsSync('/app/dist/certManager/main.js'),
   };
 }
