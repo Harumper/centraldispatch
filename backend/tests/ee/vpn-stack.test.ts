@@ -112,9 +112,9 @@ const ROOT = process.env.REPO_ROOT ?? new URL('../../../', import.meta.url).path
 const hasCompose = existsSync(`${ROOT}/docker-compose.prod.yml`);
 (hasCompose ? describe : describe.skip)('no new docker permission, a single owner of the VPN containers', () => {
   const compose = () => yaml.load(readFileSync(`${ROOT}/docker-compose.prod.yml`, 'utf8')) as { services: Record<string, { environment?: Record<string, unknown> }> };
-  it('socket-proxy whitelist UNCHANGED (CD already creates containers: CONTAINERS + POST)', () => {
+  it('socket-proxy whitelist: the sections CD calls (CONTAINERS + POST, IMAGES, NETWORKS, EXEC, INFO, PING) — VOLUMES closed (containment lot A: no volume API call)', () => {
     expect(compose().services.dockerproxy.environment).toMatchObject({
-      CONTAINERS: 1, IMAGES: 1, NETWORKS: 1, VOLUMES: 1, EXEC: 1, INFO: 1, PING: 1, POST: 1,
+      CONTAINERS: 1, IMAGES: 1, NETWORKS: 1, VOLUMES: 0, EXEC: 1, INFO: 1, PING: 1, POST: 1,
       BUILD: 0, COMMIT: 0, CONFIGS: 0, PLUGINS: 0, SERVICES: 0, SESSION: 0, SWARM: 0, SYSTEM: 0, TASKS: 0,
     });
   });

@@ -8,7 +8,7 @@
 #   - 23001: Frontend
 #   - 23002: PostgreSQL
 #   - 23053: DNS (TCP/UDP)
-#   - 23080: DNS Admin UI
+#   - 23080: DNS Admin UI (host loopback only — reach it through an SSH tunnel)
 # ===========================================
 
 services:
@@ -50,7 +50,7 @@ services:
       CONTAINERS: 1
       IMAGES: 1
       NETWORKS: 1
-      VOLUMES: 1
+      VOLUMES: 0 # containment lot A: no volume API call is made (mounts are declared at create)
       EXEC: 1
       INFO: 1
       PING: 1
@@ -162,7 +162,9 @@ services:
       # UI's nginx (/api, /metrics, /prometheus-sd), so X-Forwarded-For can't be forged.
       - "127.0.0.1:${API_PORT:-23000}:3000"
     networks:
-      - traefik_manager_net
+      - traefik_manager_net # net-data FIRST (also alphabetically): the database, the Docker proxy, cd-certs
+      - traefik_manager_net_front
+      - traefik_manager_net_dns
     depends_on:
       postgres:
         condition: service_healthy
@@ -186,7 +188,7 @@ services:
     ports:
       - "${FRONTEND_PORT:-23001}:8080" # unprivileged nginx (containment lot C)
     networks:
-      - traefik_manager_net
+      - traefik_manager_net_front # containment lot A: the API only — never the Docker proxy
     depends_on:
       # Healthy, not just started: on a fresh install the first browser hit must not race
       # the API's migrate+boot (the UI served /login before /setup/status could answer).
@@ -219,9 +221,9 @@ services:
     ports:
       - "${DNS_PORT:-23053}:53/udp"
       - "${DNS_PORT:-23053}:53/tcp"
-      - "${DNS_ADMIN_PORT:-23080}:5380/tcp"
+      - "127.0.0.1:${DNS_ADMIN_PORT:-23080}:5380/tcp" # containment lot A: admin UI on the host loopback (SSH tunnel); the API uses dns:5380
     networks:
-      - traefik_manager_net
+      - traefik_manager_net_dns # containment lot A: the API only — never the Docker proxy
     healthcheck:
       # The Technitium image ships no wget/curl — probe the DNS service itself with dig (same as dev).
       test: ["CMD-SHELL", "dig @127.0.0.1 +time=3 +tries=1 . >/dev/null"]
@@ -234,9 +236,18 @@ services:
 # Networks
 # ===========================================
 networks:
+  # net-data: api, postgres, dockerproxy and cd-certs (the cert-manager joins the API's compose networks; Docker lists
+  # them ALPHABETICALLY, so this one must sort first — hence the two below are named with it as their prefix).
   traefik_manager_net:
     driver: bridge
     name: traefik_manager_net
+  # Containment lot A: nginx and Technitium each on their own network with the API — they no longer reach the Docker proxy
+  traefik_manager_net_front:
+    driver: bridge
+    name: traefik_manager_net_front
+  traefik_manager_net_dns:
+    driver: bridge
+    name: traefik_manager_net_dns
 
 # ===========================================
 # Volumes

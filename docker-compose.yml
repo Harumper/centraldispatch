@@ -6,7 +6,7 @@
 #   - 23001: Frontend
 #   - 23002: PostgreSQL
 #   - 23053: DNS (TCP/UDP)
-#   - 23080: DNS Admin UI
+#   - 23080: DNS Admin UI (host loopback only)
 # ===========================================
 
 services:
@@ -36,6 +36,45 @@ services:
   # ===========================================
   # Backend API
   # ===========================================
+  # Containment lot A — the Docker socket behind the same proxy as production (the dev API no longer mounts it)
+  dockerproxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: traefik-manager-docker-proxy
+    restart: unless-stopped
+    environment:
+      # Whitelist — keep in sync with the endpoints dockerode actually calls.
+      CONTAINERS: 1
+      IMAGES: 1
+      NETWORKS: 1
+      VOLUMES: 0 # containment lot A: no volume API call is made (mounts are declared at create)
+      EXEC: 1
+      INFO: 1
+      PING: 1
+      # Explicit deny for destructive/admin routes.
+      POST: 1
+      BUILD: 0
+      COMMIT: 0
+      CONFIGS: 0
+      PLUGINS: 0
+      SERVICES: 0
+      SESSION: 0
+      SWARM: 0
+      SYSTEM: 0
+      TASKS: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - traefik_manager_net
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:2375/_ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   backend:
     build:
       context: ./backend
@@ -48,6 +87,8 @@ services:
       LC_ALL: C.UTF-8
       TERM: xterm-256color
       NODE_ENV: ${NODE_ENV:-development}
+      # Containment lot A: the dev API reaches Docker through the socket proxy, like production (no socket mounted)
+      DOCKER_HOST: tcp://dockerproxy:2375
       DATABASE_URL: postgresql://${POSTGRES_USER:-traefik_manager}:${POSTGRES_PASSWORD:-TrM@n4g3r2024!Secure}@postgres:5432/${POSTGRES_DB:-traefik_manager}
       JWT_SECRET: ${JWT_SECRET:-tr43f1k_m4n4g3r_jwt_s3cr3t_k3y_2024}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-tr43f1k_3ncrypt10n_k3y_32ch4rs}
@@ -101,7 +142,6 @@ services:
       - ./backend:/app
       - /app/node_modules
       - traefik_instances:/app/traefik-instances
-      - /var/run/docker.sock:/var/run/docker.sock
       # Agent module: the signed cd-agent releases served to the agents (kept across recreates)
       - agent_releases:/app/agent-releases
       - ./certs:/app/certs
@@ -111,10 +151,14 @@ services:
     ports:
       - "${API_PORT:-23000}:3000"
     networks:
-      - traefik_manager_net
+      - traefik_manager_net # net-data FIRST (also alphabetically): the database, the Docker proxy, cd-certs
+      - traefik_manager_net_front
+      - traefik_manager_net_dns
     depends_on:
       postgres:
         condition: service_healthy
+      dockerproxy:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
       interval: 30s
@@ -140,7 +184,7 @@ services:
     ports:
       - "${FRONTEND_PORT:-23001}:5173"
     networks:
-      - traefik_manager_net
+      - traefik_manager_net_front # containment lot A: the API only — never the Docker proxy
     depends_on:
       - backend
 
@@ -164,9 +208,9 @@ services:
     ports:
       - "${DNS_PORT:-23053}:53/udp"
       - "${DNS_PORT:-23053}:53/tcp"
-      - "${DNS_ADMIN_PORT:-23080}:5380/tcp"
+      - "127.0.0.1:${DNS_ADMIN_PORT:-23080}:5380/tcp" # containment lot A: admin UI on the host loopback; the API uses dns:5380
     networks:
-      - traefik_manager_net
+      - traefik_manager_net_dns # containment lot A: the API only — never the Docker proxy
     healthcheck:
       # The Technitium image ships no wget/curl — probe the DNS service itself with dig.
       test: ["CMD-SHELL", "dig @127.0.0.1 +time=3 +tries=1 . >/dev/null"]
@@ -179,9 +223,18 @@ services:
 # Networks
 # ===========================================
 networks:
+  # net-data: api, postgres, dockerproxy and cd-certs (the cert-manager joins the API's compose networks; Docker lists
+  # them ALPHABETICALLY, so this one must sort first — hence the two below are named with it as their prefix).
   traefik_manager_net:
     driver: bridge
     name: traefik_manager_net
+  # Containment lot A: nginx and Technitium each on their own network with the API — they no longer reach the Docker proxy
+  traefik_manager_net_front:
+    driver: bridge
+    name: traefik_manager_net_front
+  traefik_manager_net_dns:
+    driver: bridge
+    name: traefik_manager_net_dns
 
 # ===========================================
 # Volumes
