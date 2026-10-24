@@ -38,7 +38,7 @@ export default function DynHostOvhApiCredential({ domain }: { domain: Domain }) 
   const linked = credentials?.find((c) => c.id === domain.dnsCredentialId);
 
   return (
-    <div className={`p-4 rounded-lg border ${domain.dnsCredentialId ? 'bg-green-900/30 border-green-700' : 'bg-yellow-900/30 border-yellow-600'}`}>
+    <div className={`p-4 rounded-lg border ${domain.dnsCredentialId ? 'bg-success-bg border-success-border' : 'bg-warning-bg border-warning-border'}`}>
       <label className="block text-sm text-neutral mb-1" htmlFor="dynhost-ovh-credential">{t('domains:wizard.dynhost.credential')} <span className="text-danger">*</span></label>
       <p className="text-xs text-content-secondary mb-2">
         {t('domains:dynhostCredential.help')}

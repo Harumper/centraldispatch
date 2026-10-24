@@ -153,7 +153,7 @@ export default function UserDetail() {
               </select>
             </div>
             <button onClick={() => approveMutation.mutate(approveRole)} disabled={approveMutation.isPending}
-              className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg disabled:opacity-50 flex items-center gap-2">
+              className="px-4 py-2 btn-success rounded-lg disabled:opacity-50 flex items-center gap-2">
               <CheckCircleIcon className="h-4 w-4" /> {t('users:approve')}
             </button>
             <button onClick={() => rejectMutation.mutate()} disabled={rejectMutation.isPending}

@@ -229,7 +229,7 @@ export default function DynHostTab({ domain, publicIp }: DynHostTabProps) {
           {dynhostConfig && !dynhostConfig.error && (
             <>
               <button type="button" onClick={() => testDynhostMutation.mutate(domain.id)}
-                className="px-4 py-2 bg-cyan-600 rounded-lg hover:bg-cyan-700 transition-colors text-white"
+                className="px-4 py-2 btn-accent rounded-lg transition-colors"
                 disabled={testDynhostMutation.isPending}>
                 {testDynhostMutation.isPending ? t('domains:dynhost.testing') : t('domains:dynhost.testUpdate')}
               </button>

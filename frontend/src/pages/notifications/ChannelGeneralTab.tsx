@@ -93,7 +93,7 @@ export default function ChannelGeneralTab({ channel, onRefresh }: ChannelGeneral
             <div className="flex items-center gap-3 p-4 bg-surface-tertiary rounded-lg">
               <button type="button" onClick={() => setEnabled(!enabled)}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  enabled ? 'bg-green-600' : 'bg-border-secondary'
+                  enabled ? 'bg-success-solid' : 'bg-border-secondary'
                 }`}>
                 <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
                   enabled ? 'translate-x-6' : 'translate-x-1'
