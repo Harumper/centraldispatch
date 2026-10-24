@@ -64,7 +64,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - traefik_manager_net_docker # containment lot D2: the API only — no longer on net-data (postgres, cd-certs)
+      - traefik_manager_net_dockerproxy # containment lot E2: the Docker guard only (D2: no longer on net-data)
     read_only: true
     tmpfs:
       - /run
@@ -88,7 +88,7 @@ services:
       TERM: xterm-256color
       NODE_ENV: ${NODE_ENV:-development}
       # Containment lot A: the dev API reaches Docker through the socket proxy, like production (no socket mounted)
-      DOCKER_HOST: tcp://dockerproxy:2375
+      DOCKER_HOST: tcp://dockerguard:2375 # containment lot E2: through the Docker guard
       DATABASE_URL: postgresql://${POSTGRES_USER:-traefik_manager}:${POSTGRES_PASSWORD:-TrM@n4g3r2024!Secure}@postgres:5432/${POSTGRES_DB:-traefik_manager}
       JWT_SECRET: ${JWT_SECRET:-tr43f1k_m4n4g3r_jwt_s3cr3t_k3y_2024}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-tr43f1k_3ncrypt10n_k3y_32ch4rs}
@@ -158,7 +158,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      dockerproxy:
+      dockerguard:
         condition: service_started
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
@@ -219,6 +219,45 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+
+  # ===========================================
+  # Docker guard (containment lot E2) — the API's ONLY way to Docker: API → guard → socket proxy → socket. The guard
+  # holds no socket and no capability; it journals every call, and judges it against what CentralDispatch really does
+  # (endpoint allowlist). DOCKER_GUARD_MODE: audit (default — journals `would-deny`, never blocks) | enforce (403).
+  # ===========================================
+  dockerguard:
+    image: traefik_manager-backend # the dev API's image (built by the backend service)
+    container_name: traefik-manager-docker-guard
+    restart: unless-stopped
+    user: "65534:65534"
+    entrypoint: ["npx", "tsx", "src/dockerGuard/main.ts"]
+    working_dir: /app
+    environment:
+      GUARD_UPSTREAM: tcp://dockerproxy:2375
+      GUARD_MODE: ${DOCKER_GUARD_MODE:-audit}
+      NODE_ENV: production
+    volumes:
+      - ./backend:/app:ro # live source, like the backend
+      - /app/node_modules
+    networks:
+      - traefik_manager_net_docker # the API
+      - traefik_manager_net_dockerproxy # the socket proxy — no one else
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    depends_on:
+      dockerproxy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:2375/_ping').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
 
   # ===========================================
   # VPN (opt-in Pro module) — containment lot E1: DECLARED here, never created by the API (which can then be refused any
@@ -293,10 +332,14 @@ networks:
   traefik_manager_net_dns:
     driver: bridge
     name: traefik_manager_net_dns
-  # Containment lot D2: the Docker proxy and the API, nothing else
+  # Containment lot D2/E2: the API and the Docker guard, nothing else
   traefik_manager_net_docker:
     driver: bridge
     name: traefik_manager_net_docker
+  # Containment lot E2: the Docker guard and the socket proxy, nothing else
+  traefik_manager_net_dockerproxy:
+    driver: bridge
+    name: traefik_manager_net_dockerproxy
 
 # ===========================================
 # Volumes
