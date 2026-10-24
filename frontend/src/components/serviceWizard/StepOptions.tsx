@@ -178,7 +178,7 @@ export default function StepOptions({ values, setService, setRoute, getPreviewUr
             <>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{t('services:wizardOptions.publicUrl')}:</span>
-                <span className="text-info font-mono text-xs">{getPreviewUrl()}</span>
+                <span className="text-accent font-mono text-xs">{getPreviewUrl()}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-content-secondary">{t('services:routes.tls')}:</span>

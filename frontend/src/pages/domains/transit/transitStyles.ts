@@ -10,7 +10,7 @@ export const STATE_LOOK: Record<SegmentState, { glyph: string; cls: string }> = 
   unverified: { glyph: '🔒⚠', cls: 'bg-warning-bg text-warning border-warning-border' },
   unverifiable: { glyph: '🔒❓', cls: 'bg-cat-orange-badge text-cat-orange border-cat-orange-border' },
   clear: { glyph: '🔓', cls: 'bg-danger-bg text-danger border-danger-border' },
-  passthrough: { glyph: '⇢', cls: 'bg-info-bg text-info border-info-border' },
+  passthrough: { glyph: '⇢', cls: 'bg-accent-bg text-accent border-accent-border' }, // cyan as before: info turned blue, the tunnel's colour
   tunnel: { glyph: '🛡', cls: 'bg-cat-tunnel-badge text-cat-tunnel border-cat-tunnel-line' },
 };
 
@@ -20,7 +20,7 @@ export const STATE_STROKE: Record<SegmentState, { stroke: string; dash?: string 
   unverified: { stroke: 'var(--color-warning)' },
   unverifiable: { stroke: 'var(--color-cat-orange)' },
   clear: { stroke: 'var(--color-danger)', dash: '6 4' },
-  passthrough: { stroke: 'var(--color-info)' },
+  passthrough: { stroke: 'var(--color-accent)' },
   tunnel: { stroke: 'var(--color-cat-tunnel)' },
 };
 
@@ -30,7 +30,7 @@ export const PILL_LOOK: Record<SegmentState, string> = {
   unverified: 'border-warning text-warning',
   unverifiable: 'border-cat-orange text-cat-orange',
   clear: 'border-danger text-danger',
-  passthrough: 'border-info text-info',
+  passthrough: 'border-accent text-accent',
   tunnel: 'border-cat-tunnel-line text-cat-tunnel',
 };
 

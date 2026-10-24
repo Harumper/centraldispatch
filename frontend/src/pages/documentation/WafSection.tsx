@@ -86,7 +86,7 @@ export default function WafSection() {
           </div>
           <div className="bg-surface-secondary rounded-lg p-4 border border-border">
             <div className="flex items-center gap-2 mb-2">
-              <InformationCircleIcon className="h-5 w-5 text-blue-400" />
+              <InformationCircleIcon className="h-5 w-5 text-info" />
               <span className="font-medium text-content-primary">{t('docs:waf.modeDetect')}</span>
             </div>
             <p className="text-sm text-content-secondary">{t('docs:waf.modeDetectDesc')}</p>

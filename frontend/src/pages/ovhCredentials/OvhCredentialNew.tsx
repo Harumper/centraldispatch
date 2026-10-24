@@ -123,8 +123,8 @@ export default function OvhCredentialNew() {
             <p className="text-xs text-warning mt-2 font-medium">{t('ovh:cloudflare.neverGlobalKey')}</p>
           </div>
         ) : (
-          <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 mb-6">
-            <h3 className="text-blue-400 font-medium mb-2">{t('ovh:form.howToTitle')}</h3>
+          <div className="bg-info-bg border border-info-border rounded-xl p-4 mb-6">
+            <h3 className="text-info font-medium mb-2">{t('ovh:form.howToTitle')}</h3>
             <ol className="text-sm text-content-secondary space-y-1 list-decimal list-inside">
               <li>{t('ovh:form.howToStep1')}</li>
               <li>{t('ovh:form.howToStep2')}</li>

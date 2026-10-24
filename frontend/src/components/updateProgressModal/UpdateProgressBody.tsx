@@ -26,8 +26,8 @@ export default function UpdateProgressBody({ alreadyUpToDate, connectionLost, fi
         {/* Content */}
         <div className="p-5 space-y-3">
           {alreadyUpToDate ? (
-            <div className="flex items-center gap-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg">
-              <CheckCircleIcon className="h-8 w-8 text-blue-400 flex-shrink-0" />
+            <div className="flex items-center gap-3 p-4 bg-info-bg border border-info-border rounded-lg">
+              <CheckCircleIcon className="h-8 w-8 text-info flex-shrink-0" />
               <div>
                 <p className="text-content-primary font-medium">{t('containers:updateProgress.noUpdateNeeded')}</p>
                 <p className="text-sm text-content-secondary mt-0.5">{t('containers:updateProgress.latestVersion')}</p>

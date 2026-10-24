@@ -214,7 +214,7 @@ export default function UpdateProgressModal({ instanceId, instanceName, jobId, m
   const getStatusColor = (): string => {
     if (connectionLost && finalCheck === 'running') return 'text-success';
     if (connectionLost || (connection === 'reconnecting' && !finished)) return 'text-warning';
-    if (alreadyUpToDate) return 'text-blue-400';
+    if (alreadyUpToDate) return 'text-info';
     if (hasError) return 'text-danger';
     if (finished) return 'text-success';
     return 'text-content-secondary';

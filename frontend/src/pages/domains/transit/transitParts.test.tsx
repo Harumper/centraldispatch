@@ -42,6 +42,6 @@ describe('transit parts', () => {
     expect(STATE_STROKE.verified.stroke).toBe('var(--color-success)');
     expect(STATE_STROKE.unverified.stroke).toBe('var(--color-warning)');
     expect(STATE_STROKE.clear).toEqual({ stroke: 'var(--color-danger)', dash: '6 4' });
-    expect(STATE_STROKE.passthrough.stroke).toBe('var(--color-info)');
+    expect(STATE_STROKE.passthrough.stroke).toBe('var(--color-accent)'); // cyan as before: info turned blue, the tunnel's colour
   });
 });

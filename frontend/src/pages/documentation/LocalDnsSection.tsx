@@ -20,7 +20,7 @@ export default function LocalDnsSection() {
       <div>
         <h3 className="text-lg font-semibold text-content-primary mb-3">{t('docs:localDns.whyTitle')}</h3>
         <p className="text-content-secondary mb-3">
-          <Trans i18nKey="docs:localDns.whyDesc" components={{ em: <em />, code: <code className="text-info" /> }} />
+          <Trans i18nKey="docs:localDns.whyDesc" components={{ em: <em />, code: <code className="text-accent" /> }} />
         </p>
       </div>
 
@@ -95,7 +95,7 @@ Step 4 — Summary → Create`}
 {`lab 3600 IN TXT "Reserved for local resolution only - see internal Technitium DNS"`}
         </CodeBlock>
         <p className="text-content-secondary">
-          <Trans i18nKey="docs:localDns.step3Verify" components={{ code: <code className="text-info" />, em: <em />, strong: <strong /> }} />
+          <Trans i18nKey="docs:localDns.step3Verify" components={{ code: <code className="text-accent" />, em: <em />, strong: <strong /> }} />
         </p>
 
         <h4 className="text-md font-semibold text-content-primary mt-4 mb-2">{t('docs:localDns.step4Title')}</h4>
@@ -113,7 +113,7 @@ Description : Homelab local DNS`}
 
         <h4 className="text-md font-semibold text-content-primary mt-4 mb-2">{t('docs:localDns.step5Title')}</h4>
         <p className="text-content-secondary mb-2">
-          <Trans i18nKey="docs:localDns.step5Desc" components={{ code: <code className="text-info" /> }} />
+          <Trans i18nKey="docs:localDns.step5Desc" components={{ code: <code className="text-accent" /> }} />
         </p>
         <CodeBlock>
 {`Netbird admin → DNS → Nameservers → Add Group
@@ -166,11 +166,11 @@ curl -vI https://proxmox.lab.example.com 2>&1 | grep -i 'subject\\|issuer'
         <ul className="space-y-2 text-content-secondary text-sm">
           <li>
             <strong className="text-content-primary">{t('docs:localDns.pitfallTargetIpTitle')}</strong>{' '}
-            <Trans i18nKey="docs:localDns.pitfallTargetIpDesc" components={{ em: <em />, code: <code className="text-info" /> }} />
+            <Trans i18nKey="docs:localDns.pitfallTargetIpDesc" components={{ em: <em />, code: <code className="text-accent" /> }} />
           </li>
           <li>
             <strong className="text-content-primary">{t('docs:localDns.pitfallSiblingTitle')}</strong>{' '}
-            <Trans i18nKey="docs:localDns.pitfallSiblingDesc" components={{ code: <code className="text-info" /> }} />
+            <Trans i18nKey="docs:localDns.pitfallSiblingDesc" components={{ code: <code className="text-accent" /> }} />
           </li>
           <li>
             <strong className="text-content-primary">{t('docs:localDns.pitfallDohTitle')}</strong>{' '}
@@ -178,11 +178,11 @@ curl -vI https://proxmox.lab.example.com 2>&1 | grep -i 'subject\\|issuer'
           </li>
           <li>
             <strong className="text-content-primary">{t('docs:localDns.pitfallWildcardDepthTitle')}</strong>{' '}
-            <Trans i18nKey="docs:localDns.pitfallWildcardDepthDesc" components={{ code: <code className="text-info" />, em: <em /> }} />
+            <Trans i18nKey="docs:localDns.pitfallWildcardDepthDesc" components={{ code: <code className="text-accent" />, em: <em /> }} />
           </li>
           <li>
             <strong className="text-content-primary">{t('docs:localDns.pitfallSelfSignedTitle')}</strong>{' '}
-            <Trans i18nKey="docs:localDns.pitfallSelfSignedDesc" components={{ code: <code className="text-info" />, em: <em /> }} />
+            <Trans i18nKey="docs:localDns.pitfallSelfSignedDesc" components={{ code: <code className="text-accent" />, em: <em /> }} />
           </li>
         </ul>
       </div>

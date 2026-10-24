@@ -97,7 +97,7 @@ export default function RoutesTab({ domain, domainRoutes }: RoutesTabProps) {
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm text-info font-mono">{fullDomain}</span>
+                    <span className="text-sm text-accent font-mono">{fullDomain}</span>
                     {route.pathPrefix && <span className="text-xs text-content-muted">{route.pathPrefix}</span>}
                     {route.type !== 'HTTP' && (
                       <span className={`text-xs px-1.5 py-0.5 rounded ${route.type === 'TCP' ? 'badge-info' : 'badge-warning'}`}>

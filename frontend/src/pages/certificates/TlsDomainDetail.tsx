@@ -56,7 +56,7 @@ export default function TlsDomainDetail() {
   if (!v) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
   return (
     <DetailLayout back={back} title={v.domain.name} card={false}
-      icon={<div className="p-3 rounded-xl bg-info-bg"><GlobeAltIcon className="h-7 w-7 text-info" /></div>}
+      icon={<div className="p-3 rounded-xl bg-accent-bg"><GlobeAltIcon className="h-7 w-7 text-accent" /></div>}
       badges={<span className="inline-flex flex-wrap items-center gap-1.5"><CertPill v={v} /><TerminationPill v={v} /><WafPill v={v} /><BackendPill v={v} /></span>}
       actions={<Link to={`/domains/${v.domain.id}`} onClick={guard(`/domains/${v.domain.id}`)} data-testid="tls-open-domain" className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">{t('house.openDomain')} <ArrowTopRightOnSquareIcon className="h-4 w-4" /></Link>}
       tabs={{ items: TABS.map(({ key, icon }) => ({ key, icon, label: t(`house.tab.${key}`) })), active: tab, onChange: (k) => open(k as TabKey) }}>

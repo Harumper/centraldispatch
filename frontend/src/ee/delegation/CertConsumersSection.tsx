@@ -26,7 +26,7 @@ export default function CertConsumersSection() {
   const { data: domains } = useQuery({ queryKey: ['domains', 'names'], queryFn: () => domainApi.getDomains().then((r) => (r.data as Array<{ id: string; name: string }>).map((d) => ({ id: d.id, name: d.name }))), enabled: isAdmin });
   return (
     <section data-testid="cert-consumers">
-      <h2 className="text-lg font-semibold text-content-primary mb-2 flex items-center gap-2"><FingerPrintIcon className="h-5 w-5 text-info" />{t('consumers.title')}</h2>
+      <h2 className="text-lg font-semibold text-content-primary mb-2 flex items-center gap-2"><FingerPrintIcon className="h-5 w-5 text-accent" />{t('consumers.title')}</h2>
       <p className="text-sm text-content-muted mb-4">{t('consumers.help')}</p>
       {!isAdmin && <p className="text-sm text-warning" data-testid="consumers-admin-only">{t('consumers.adminOnly')}</p>}
       {isAdmin && (

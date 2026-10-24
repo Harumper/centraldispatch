@@ -193,7 +193,7 @@ export default function ServiceRoutes({ service, onRefresh }: ServiceRoutesProps
               <div key={route.id} className={`p-4 bg-surface-tertiary rounded-lg flex items-center justify-between ${!route.enabled ? 'opacity-50' : ''}`}>
                 <div>
                   <div className="flex items-center gap-2 mb-1.5">
-                    <GlobeAltIcon className="h-4 w-4 text-info" />
+                    <GlobeAltIcon className="h-4 w-4 text-accent" />
                     <span className="text-base font-mono text-content-primary">{fullDomain}</span>
                     {route.pathPrefix && <span className="text-sm font-mono text-content-muted">{route.pathPrefix}</span>}
                   </div>

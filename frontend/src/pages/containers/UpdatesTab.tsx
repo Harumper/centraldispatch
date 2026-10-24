@@ -59,7 +59,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
         </div>
         <div className="bg-surface-secondary rounded-xl p-4 border border-border">
           <div className="flex items-center gap-2 mb-2">
-            <ClockIcon className="h-5 w-5 text-blue-400" />
+            <ClockIcon className="h-5 w-5 text-info" />
             <span className="text-sm text-content-secondary">{t('containers:updates.schedule')}</span>
           </div>
           <div className="text-lg font-mono text-content-primary">
@@ -145,7 +145,7 @@ export default function UpdatesTab({ updateStatus, updateLogs, onStartUpdate }: 
                     ) : log.updateAvailable ? (
                       <ExclamationTriangleIcon className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
                     ) : (
-                      <InformationCircleIcon className="h-5 w-5 text-blue-400 mt-0.5 flex-shrink-0" />
+                      <InformationCircleIcon className="h-5 w-5 text-info mt-0.5 flex-shrink-0" />
                     )}
                     <div>
                       <div className="flex items-center gap-2">

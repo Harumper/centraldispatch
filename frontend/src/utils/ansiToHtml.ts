@@ -12,7 +12,7 @@ const ANSI_COLOR_MAP: Record<number, string> = {
   36: 'text-cyan-400',   37: 'text-gray-200',
   90: 'text-gray-500',   91: 'text-danger',    92: 'text-success',
   93: 'text-yellow-300', 94: 'text-blue-300',   95: 'text-purple-300',
-  96: 'text-info',   97: 'text-gray-100',
+  96: 'text-accent', // ANSI bright cyan stays cyan (the identity accent; info is blue now)   97: 'text-gray-100',
 };
 
 function parseAnsiCodes(raw: string): string {

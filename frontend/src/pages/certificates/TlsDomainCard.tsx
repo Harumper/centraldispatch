@@ -24,7 +24,7 @@ export default function TlsDomainCard({ v }: { v: DomainTls }) {
   return (
     <div data-testid="tls-domain-row" data-level={level}>
       <DataViewListItem onClick={() => navigate(to)} detailTo={to} title={v.domain.name} titleTo={to}
-        icon={GlobeAltIcon} iconColor={hc.iconColor ?? 'text-info'} iconBg={hc.iconBg ?? 'bg-info-bg'} statusDot={hc.statusDot} borderColor={hc.borderColor}
+        icon={GlobeAltIcon} iconColor={hc.iconColor ?? 'text-accent'} iconBg={hc.iconBg ?? 'bg-accent-bg'} statusDot={hc.statusDot} borderColor={hc.borderColor}
         titleExtra={<span className="inline-flex flex-wrap items-center gap-1.5"><CertPill v={v} /><TerminationPill v={v} /><WafPill v={v} /><BackendPill v={v} /></span>}
         meta={recos > 0 ? [t('house.recos', { count: recos })] : undefined} />
     </div>

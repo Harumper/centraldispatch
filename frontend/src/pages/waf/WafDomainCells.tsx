@@ -35,7 +35,7 @@ export default function WafDomainCells({ domain, instanceId, eligible, grid, onD
   return (
     <li ref={liRef} id={id} className={`${grid} items-start ${className}`} data-testid={testId} data-dirty={d.dirty || undefined} data-focused={focused || undefined}>
       {lead ?? (
-        <span className="flex items-center gap-1.5 min-w-0 pl-6 pt-0.5 text-sm text-info font-mono" data-col="dispatcher">
+        <span className="flex items-center gap-1.5 min-w-0 pl-6 pt-0.5 text-sm text-accent font-mono" data-col="dispatcher">
           <GlobeAltIcon className="h-3.5 w-3.5 flex-shrink-0 text-content-muted" /><span className="truncate">{name ?? domain.name}</span>
         </span>
       )}

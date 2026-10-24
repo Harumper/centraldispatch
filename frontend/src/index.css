@@ -45,6 +45,10 @@
   --color-info: var(--info-fg);
   --color-info-bg: var(--info-bg);
   --color-info-border: var(--info-border);
+  /* tints finishing — IDENTITY accent (domain names, IPs, preview addresses, the domain icon): cyan, distinct from info */
+  --color-accent: var(--accent-fg);
+  --color-accent-bg: var(--accent-bg);
+  --color-accent-border: var(--accent-border);
   --color-neutral: var(--neutral-fg);
   --color-neutral-bg: var(--neutral-bg);
   --color-neutral-border: var(--neutral-border);
@@ -63,6 +67,14 @@
   --color-warning-solid-hover: var(--color-amber-800);
   --color-on-warning-solid: #ffffff;
 
+  /* Solid success / accent fills (approve, DynHost sync): white on green-700 4.94:1 (hover green-800 7.09:1), on cyan-700
+     5.28:1 (hover cyan-800 7.25:1) — the same in every theme, like danger / warning. */
+  --color-success-solid: var(--color-green-700);
+  --color-success-solid-hover: var(--color-green-800);
+  --color-accent-solid: var(--color-cyan-700);
+  --color-accent-solid-hover: var(--color-cyan-800);
+  --color-on-solid: #ffffff;
+
   /* Category tokens NAMED BY CATEGORY (not a status): the VPN tunnel (blue) and the Pro agent (purple) of the TLS transit
      view, on the theme-aware category palette (canvasTheme.css). The tunnel's line is its border at half strength. */
   --color-cat-tunnel: var(--color-cat-blue);
@@ -70,6 +82,11 @@
   --color-cat-tunnel-line: color-mix(in oklab, var(--color-cat-blue-border) 50%, transparent);
   --color-cat-agent: var(--color-cat-purple);
   --color-cat-agent-badge: var(--color-cat-purple-badge);
+  /* category hovers (a tinted badge-button's hover: 500/30 in dark, the 200 tint in light) */
+  --color-cat-blue-hover: var(--cat-blue-hover);
+  --color-cat-purple-hover: var(--cat-purple-hover);
+  --color-cat-tunnel-hover: var(--cat-blue-hover);
+  --color-cat-agent-hover: var(--cat-purple-hover);
 }
 
 /* Status + link values for the two DARK themes: EXACTLY today's look — the classes they replace
@@ -86,9 +103,15 @@
   --danger-fg: var(--color-red-300);
   --danger-bg: color-mix(in oklab, var(--color-red-500) 20%, transparent);
   --danger-border: color-mix(in oklab, var(--color-red-500) 30%, transparent);
-  --info-fg: var(--color-cyan-300);
-  --info-bg: color-mix(in oklab, var(--color-cyan-500) 20%, transparent);
-  --info-border: color-mix(in oklab, var(--color-cyan-500) 30%, transparent);
+  /* tints finishing: info is BLUE (blue-300 on its badge 5.13:1); the cyan is the identity accent (cyan-400, 8.11:1 on gray-800) */
+  --info-fg: var(--color-blue-300);
+  --info-bg: color-mix(in oklab, var(--color-blue-500) 20%, transparent);
+  --info-border: color-mix(in oklab, var(--color-blue-500) 30%, transparent);
+  --accent-fg: var(--color-cyan-400);
+  --accent-bg: color-mix(in oklab, var(--color-cyan-500) 20%, transparent);
+  --accent-border: color-mix(in oklab, var(--color-cyan-500) 30%, transparent);
+  --cat-blue-hover: color-mix(in oklab, var(--color-blue-500) 30%, transparent);
+  --cat-purple-hover: color-mix(in oklab, var(--color-purple-500) 30%, transparent);
   --neutral-fg: var(--color-gray-300);
   --neutral-bg: color-mix(in oklab, var(--color-gray-500) 20%, transparent);
   --neutral-border: color-mix(in oklab, var(--color-gray-500) 30%, transparent);
@@ -116,6 +139,18 @@
   background-color: var(--color-warning-solid);
   color: var(--color-on-warning-solid);
   &:hover:not(:disabled) { background-color: var(--color-warning-solid-hover); }
+}
+
+/* The success / accent solid buttons (approve, DynHost sync): `btn-success` / `btn-accent`. */
+@utility btn-success {
+  background-color: var(--color-success-solid);
+  color: var(--color-on-solid);
+  &:hover:not(:disabled) { background-color: var(--color-success-solid-hover); }
+}
+@utility btn-accent {
+  background-color: var(--color-accent-solid);
+  color: var(--color-on-solid);
+  &:hover:not(:disabled) { background-color: var(--color-accent-solid-hover); }
 }
 
 /* ============================
@@ -169,9 +204,14 @@
   --danger-fg: var(--color-red-800);
   --danger-bg: var(--color-red-100);
   --danger-border: var(--color-red-300);
-  --info-fg: var(--color-cyan-800);
-  --info-bg: var(--color-cyan-100);
-  --info-border: var(--color-cyan-300);
+  --info-fg: var(--color-blue-800); /* 7.25:1 on blue-100 */
+  --info-bg: var(--color-blue-100);
+  --info-border: var(--color-blue-300);
+  --accent-fg: var(--color-cyan-800); /* 7.25:1 on white */
+  --accent-bg: var(--color-cyan-100);
+  --accent-border: var(--color-cyan-300);
+  --cat-blue-hover: var(--color-blue-200);
+  --cat-purple-hover: var(--color-purple-200);
   --neutral-fg: var(--color-slate-700);
   --neutral-bg: var(--color-slate-100);
   --neutral-border: var(--color-slate-300);

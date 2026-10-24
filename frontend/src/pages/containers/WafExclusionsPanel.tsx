@@ -124,8 +124,8 @@ export default function WafExclusionsPanel({ initial, enabled, save, onRefresh, 
         </h4>
       </div>
 
-      <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-3 flex items-start gap-2">
-        <ExclamationTriangleIcon className="h-4 w-4 text-blue-400 flex-shrink-0 mt-0.5" />
+      <div className="bg-info-bg border border-info-border rounded-lg p-3 flex items-start gap-2">
+        <ExclamationTriangleIcon className="h-4 w-4 text-info flex-shrink-0 mt-0.5" />
         <p className="text-xs text-content-secondary">{t('waf:exclusions.intro')}</p>
       </div>
       {presets.length > 0 && (

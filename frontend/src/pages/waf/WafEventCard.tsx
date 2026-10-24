@@ -35,7 +35,7 @@ export default function WafEventCard({ event }: { event: WafEvent }) {
                 {event.timestampIso ? formatDateTime(event.timestampIso) : event.timestamp}
               </span>
             )}
-            {event.clientIp && <span className="text-info font-mono">{event.clientIp}</span>}
+            {event.clientIp && <span className="text-accent font-mono">{event.clientIp}</span>}
             {event.anomalyScore !== undefined && (
               <span className="px-1.5 py-0.5 bg-danger-bg text-danger rounded font-mono">
                 {t('events.score')} {event.anomalyScore}{event.anomalyThreshold !== undefined ? ` ≥ ${event.anomalyThreshold}` : ''}

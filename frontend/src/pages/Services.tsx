@@ -120,8 +120,8 @@ export default function Services() {
     },
     label: (k) => k === '__no_domain__' ? t('services:noDomain', 'No domain') : (domainMap.get(k) ?? k),
     icon: () => ServerIcon,
-    iconColor: (k) => k === '__no_domain__' ? 'text-content-muted' : 'text-info',
-    borderColor: (k) => k === '__no_domain__' ? 'border-border' : 'border-info-border',
+    iconColor: (k) => k === '__no_domain__' ? 'text-content-muted' : 'text-accent',
+    borderColor: (k) => k === '__no_domain__' ? 'border-border' : 'border-accent-border',
     meta: (_k, items) => {
       const online = items.filter((s) => s.status === 'ONLINE').length;
       const total = items.length;

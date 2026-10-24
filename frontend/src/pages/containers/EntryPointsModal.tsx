@@ -152,8 +152,8 @@ export default function EntryPointsModal({ selectedInstance, onClose, inline }: 
         <div className={inline ? '' : 'p-6'}>
           {!showEntryPointForm ? (
             selectedInstance.role === 'DISPATCHER' && selectedInstance.parentId ? (
-              <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-6 text-center">
-                <p className="text-blue-400 mb-2">{t('containers:entryPoints.internalDispatcher')}</p>
+              <div className="bg-info-bg border border-info-border rounded-lg p-6 text-center">
+                <p className="text-info mb-2">{t('containers:entryPoints.internalDispatcher')}</p>
                 <p className="text-content-secondary text-sm">{t('containers:entryPoints.managedByMaster')}</p>
               </div>
             ) : (

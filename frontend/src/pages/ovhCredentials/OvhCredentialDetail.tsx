@@ -191,7 +191,7 @@ function DomainsTab({ domains, navigate }: DomainsTabProps) {
         <button key={d.id} onClick={() => navigate(`/domains/${d.id}`)}
           className="w-full flex items-center justify-between p-4 bg-surface-tertiary rounded-lg hover:bg-surface-tertiary/50 transition-colors text-left">
           <div className="flex items-center gap-3">
-            <GlobeAltIcon className="h-5 w-5 text-info" />
+            <GlobeAltIcon className="h-5 w-5 text-accent" />
             <span className="text-content-primary">{d.name}</span>
           </div>
         </button>
