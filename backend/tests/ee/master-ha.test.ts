@@ -95,6 +95,21 @@ describe('edge container and runtime', () => {
     expect(s.Image).toMatch(/^haproxy:\d+\.\d+\.\d+-alpine$/); // pinned
     expect(s.Labels?.['centraldispatch.edge.spec']).toMatch(/^[0-9a-f]{16}$/);
   });
+  it('lot D3: an API running as 2000 → the edge keeps haproxy\'s uid in the API\'s group (no capability added); root API → as before', () => {
+    const ports = [{ name: 'web', port: 80 }];
+    const uid = jest.spyOn(process, 'getuid').mockReturnValue(2000); const gid = jest.spyOn(process, 'getgid').mockReturnValue(2000);
+    const nonRoot = buildEdgeSpec('traefik-main', ports);
+    uid.mockReturnValue(0); gid.mockReturnValue(0);
+    const root = buildEdgeSpec('traefik-main', ports);
+    uid.mockRestore(); gid.mockRestore();
+    expect([nonRoot.User, nonRoot.HostConfig?.CapAdd]).toEqual(['99:2000', ['NET_BIND_SERVICE']]);
+    expect([root.User, root.HostConfig?.CapAdd]).toEqual([undefined, ['NET_BIND_SERVICE']]);
+    expect(nonRoot.Labels?.['centraldispatch.edge.spec']).not.toBe(root.Labels?.['centraldispatch.edge.spec']); // a drift → explicit edge-recreate
+  });
+  it('lot D3: the admin socket is 0660 (the API\'s group) only when asked — 0600 by default (the standby kit)', () => {
+    expect(buildHaproxyConfig([{ name: 'web', port: 80 }], [], '660')).toContain('stats socket /var/run/haproxy/admin.sock mode 660 level admin');
+    expect(buildHaproxyConfig([{ name: 'web', port: 80 }], [])).toContain('mode 600 level admin');
+  });
   it('show stat → the replicas of the be_* backends (sessions, status)', () => {
     const csv = '# pxname,svname,qcur,qmax,scur,smax,slim,stot,bin,bout,dreq,dresp,ereq,econ,eresp,wretr,wredis,status\nfe_web,FRONTEND,,,1,1,,,,,,,,,,,,OPEN\nbe_web,r1,0,0,2,3,,,,,,,,,,,,UP\nbe_web,r2,0,0,0,1,,,,,,,,,,,,DRAIN\nbe_web,BACKEND,0,0,2,3,,,,,,,,,,,,UP\n';
     expect(parseStat(csv)).toEqual([{ backend: 'be_web', server: 'r1', sessions: 2, status: 'UP' }, { backend: 'be_web', server: 'r2', sessions: 0, status: 'DRAIN' }]);

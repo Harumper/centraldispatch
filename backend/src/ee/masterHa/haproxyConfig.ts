@@ -19,11 +19,12 @@ import type { PublicEntryPoint } from './haTopology.js';
 export const ADMIN_SOCKET_IN_EDGE = '/var/run/haproxy/admin.sock';
 export const HEALTH_PORT = 8080;
 
-export function buildHaproxyConfig(entryPoints: PublicEntryPoint[], replicas: Array<{ server: string; host: string }>): string {
+/** `socketMode` 660 (lot D3): the edge then runs in the API's group, the only one that may drive it. */
+export function buildHaproxyConfig(entryPoints: PublicEntryPoint[], replicas: Array<{ server: string; host: string }>, socketMode: '600' | '660' = '600'): string {
   const lines = [
     'global',
     '  log stdout format raw local0',
-    `  stats socket ${ADMIN_SOCKET_IN_EDGE} mode 600 level admin`,
+    `  stats socket ${ADMIN_SOCKET_IN_EDGE} mode ${socketMode} level admin`,
     '  stats timeout 30s',
     '',
     'resolvers docker',

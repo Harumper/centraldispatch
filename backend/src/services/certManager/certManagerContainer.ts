@@ -21,6 +21,7 @@ import prisma from '../../config/database.js';
 import { docker, findContainerByName } from '../traefik/dockerClient.js';
 import { buildCertManagerSpec, composeNetworks, SPEC_LABEL, type SelfContainer } from './certManagerSpec.js';
 import { CERT_MANAGER_NAME, engineLocal } from './role.js';
+import { processUser } from '../runtimeUser.js';
 
 export type EnsureResult = { action: 'created' | 'started' | 'kept' | 'drift' | 'recreated' | 'skipped' | 'disabled'; reason?: string };
 
@@ -48,7 +49,7 @@ async function self(client: Docker): Promise<(SelfContainer & { tag: string }) |
   if (!me) return null; // not in a container it can inspect (tests, bare metal)
   const env = Object.fromEntries((me.Config.Env ?? []).map((e) => [e.slice(0, e.indexOf('=')), e.slice(e.indexOf('=') + 1)]));
   return {
-    image: me.Image, tag: me.Config.Image, user: me.Config.User || undefined, env,
+    image: me.Image, tag: me.Config.Image, user: me.Config.User || processUser() || undefined, env, // lot D3: the image drops to 2000 in its entrypoint
     mounts: me.Mounts as SelfContainer['mounts'], networks: certManagerNetworks(Object.keys(me.NetworkSettings?.Networks ?? {})),
     hasDist: fs.existsSync('/app/dist/certManager/main.js'),
   };

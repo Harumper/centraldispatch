@@ -146,3 +146,19 @@ describe('containment lot D1 — cd-certs pinned to net-data by name', () => {
     expect(d.calls).toEqual(['create:cd-certs@traefik_manager_net', 'start:cd-certs']);
   });
 });
+
+describe('containment lot D3 — cd-certs inherits the uid the API process runs as', () => {
+  it('Config.User empty (the image drops to 2000 in its entrypoint) → cd-certs created as 2000:2000; root API → no User, as before', async () => {
+    const created: Array<{ User?: string }> = [];
+    const run = async (uid: number) => {
+      const u = jest.spyOn(process, 'getuid').mockReturnValue(uid); const g = jest.spyOn(process, 'getgid').mockReturnValue(uid);
+      const d = fakeDocker({ imagePresent: true });
+      const cc = (d.client as { createContainer: (s: { name: string }) => Promise<unknown> }).createContainer;
+      (d.client as { createContainer: unknown }).createContainer = async (spec: { name: string; User?: string }) => { created.push(spec); return cc(spec); };
+      await ensureCertManager(d.client);
+      u.mockRestore(); g.mockRestore();
+    };
+    await run(2000); await run(0);
+    expect(created.map((s) => s.User)).toEqual(['2000:2000', undefined]);
+  });
+});

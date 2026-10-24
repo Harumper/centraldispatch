@@ -20,6 +20,7 @@ import type Docker from 'dockerode';
 import { docker as defaultClient, findContainerByName } from '../../services/traefik/dockerClient.js';
 import { VPN_CONTAINER, VPN_ENROLL_CONTAINER, NEBULA_IMAGE, VPN_CONFIG_DIR, VPN_ENROLL_SOCKET } from './vpnConstants.js';
 import type { ContainerState } from './vpnContainer.js';
+import { processUser } from '../../services/runtimeUser.js';
 
 export class StackError extends Error {
   constructor(public code: 'NO_SELF' | 'DOCKER', message: string) { super(message); }
@@ -30,7 +31,7 @@ const SPEC_LABEL = 'centraldispatch.vpn.spec';
 const LOGS = { Type: 'json-file', Config: { 'max-size': '10m', 'max-file': '3' } };
 
 /** What the API container provides: its own image (for the relay) and where its VPN volumes come from. */
-export interface SelfInfo { image: string; configMount: string; enrollMount: string; relayEntrypoint: string[] }
+export interface SelfInfo { image: string; configMount: string; enrollMount: string; relayEntrypoint: string[]; user?: string }
 
 /** The two specs — pure, from constants and SelfInfo only. */
 export function buildSpecs(self: SelfInfo): Docker.ContainerCreateOptions[] {
@@ -38,9 +39,10 @@ export function buildSpecs(self: SelfInfo): Docker.ContainerCreateOptions[] {
   const specs: Docker.ContainerCreateOptions[] = [
     {
       name: VPN_CONTAINER, Image: NEBULA_IMAGE, Labels: { [MANAGED_LABEL]: 'node' },
-      // Blast radius (containment lot B): host network kept, but ONLY the capability the tunnel needs — NET_ADMIN (tun + routes);
-      // every default one (NET_RAW: sniffing the host's traffic, …) dropped; no privilege gain; nothing written in its rootfs.
-      HostConfig: { ...common, CapDrop: ['ALL'], CapAdd: ['NET_ADMIN'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true,
+      // Blast radius (containment lot B): host network kept, but ONLY the capabilities the tunnel needs — NET_ADMIN (tun + routes)
+      // and, since lot D3, DAC_READ_SEARCH (read-only: node.key is 0600 of the API's uid 2000, and uid 0 without DAC_OVERRIDE is
+      // just "other"); every default one (NET_RAW: sniffing the host's traffic, …) dropped; no privilege gain; nothing written.
+      HostConfig: { ...common, CapDrop: ['ALL'], CapAdd: ['NET_ADMIN', 'DAC_READ_SEARCH'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true,
         Devices: [{ PathOnHost: '/dev/net/tun', PathInContainer: '/dev/net/tun', CgroupPermissions: 'rwm' }],
         Binds: [`${self.configMount}:/config:ro`] },
     },
@@ -48,8 +50,9 @@ export function buildSpecs(self: SelfInfo): Docker.ContainerCreateOptions[] {
       name: VPN_ENROLL_CONTAINER, Image: self.image, Entrypoint: self.relayEntrypoint, Cmd: [], WorkingDir: '/app',
       Env: ['ENROLL_RELAY_CONFIG=/config/enroll-relay.json', 'ENROLL_RELAY_SOCKET=/sock/phase2.sock', 'ENROLL_RELAY_BROKER_SOCKET=/sock/broker.sock'],
       Healthcheck: { Test: ['NONE'] }, Labels: { [MANAGED_LABEL]: 'relay' },
-      // Containment lot B: NO capability at all (it only listens on 4243 / 4244, above 1024, on the VPN address) — uid 0 KEPT
-      // on purpose: the API's phase-2 socket is 0660 root:root, a non-root relay could no longer reach it (enrollment down).
+      // Containment lot B: NO capability at all (it only listens on 4243 / 4244, above 1024, on the VPN address). Lot D3: the
+      // API's own uid (2000 in the production image) — the owner of the 0660 phase-2 / broker sockets; root API (dev) → uid 0.
+      ...(self.user ? { User: self.user } : {}),
       HostConfig: { ...common, CapDrop: ['ALL'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true, Tmpfs: { '/tmp': 'rw,noexec,nosuid,size=16m' },
         Binds: [`${self.configMount}:/config:ro`, `${self.enrollMount}:/sock`] },
     },
@@ -70,6 +73,7 @@ export async function selfInfo(client: Docker = defaultClient): Promise<SelfInfo
   return {
     image: me.Image, configMount: source(VPN_CONFIG_DIR), enrollMount: source(path.dirname(VPN_ENROLL_SOCKET)),
     relayEntrypoint: dist ? ['node', 'dist/ee/vpn/enrollRelay.js'] : ['npx', 'tsx', 'src/ee/vpn/enrollRelay.ts'],
+    ...(processUser() ? { user: processUser()! } : {}),
   };
 }
 

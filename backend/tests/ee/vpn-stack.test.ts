@@ -35,29 +35,38 @@ beforeEach(() => { containers = []; images = []; calls.length = 0; seq = 0; });
 
 describe('VPN stack specs (code-owned)', () => {
   const [node, relay] = buildSpecs(self);
-  it('the node: pinned image by digest, host network, NET_ADMIN + /dev/net/tun, config volume READ-ONLY, restart unless-stopped, bounded logs', () => {
+  it('the node: pinned image by digest, host network, NET_ADMIN (+ DAC_READ_SEARCH) + /dev/net/tun, config volume READ-ONLY, restart unless-stopped, bounded logs', () => {
     expect(node).toMatchObject({ name: 'traefik-manager-vpn', Image: NEBULA_IMAGE });
     expect(NEBULA_IMAGE).toMatch(/^nebulaoss\/nebula:1\.11\.2@sha256:[0-9a-f]{64}$/);
-    expect(node.HostConfig).toMatchObject({ NetworkMode: 'host', CapAdd: ['NET_ADMIN'], Binds: ['traefik_manager_vpn_config:/config:ro'], RestartPolicy: { Name: 'unless-stopped' } });
+    expect(node.HostConfig).toMatchObject({ NetworkMode: 'host', CapAdd: ['NET_ADMIN', 'DAC_READ_SEARCH'], Binds: ['traefik_manager_vpn_config:/config:ro'], RestartPolicy: { Name: 'unless-stopped' } });
     expect(node.HostConfig!.Devices).toEqual([{ PathOnHost: '/dev/net/tun', PathInContainer: '/dev/net/tun', CgroupPermissions: 'rwm' }]);
     expect(node.HostConfig!.Privileged).toBeUndefined();
-    // containment lot B: host network kept, NET_ADMIN ONLY (every default capability dropped), no privilege gain, read-only rootfs
-    expect(node.HostConfig).toMatchObject({ CapDrop: ['ALL'], CapAdd: ['NET_ADMIN'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true });
+    // containment lot B: host network kept, every default capability dropped, no privilege gain, read-only rootfs; lot D3: + DAC_READ_SEARCH
+    // (read-only — node.key is 0600 of the API's uid 2000), never DAC_OVERRIDE (write) nor NET_RAW (sniffing)
+    expect(node.HostConfig).toMatchObject({ CapDrop: ['ALL'], CapAdd: ['NET_ADMIN', 'DAC_READ_SEARCH'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true });
+    expect(node.HostConfig!.CapAdd).not.toContain('DAC_OVERRIDE');
+    expect(node.HostConfig!.CapAdd).not.toContain('NET_RAW');
   });
   it('the relay: the API\'s own image, fixed entrypoint, host network, NO capability, config read-only + socket volume', () => {
     expect(relay).toMatchObject({ name: 'traefik-manager-vpn-enroll', Image: 'sha256:api-image', Entrypoint: ['node', 'dist/ee/vpn/enrollRelay.js'] });
     expect(relay.HostConfig).toMatchObject({ NetworkMode: 'host', Binds: ['traefik_manager_vpn_config:/config:ro', 'traefik_manager_vpn_enroll:/sock'] });
     expect(relay.HostConfig!.CapAdd).toBeUndefined();
-    // containment lot B: no capability at all, no privilege gain, read-only rootfs (+ /tmp); uid 0 kept (the 0660 root phase-2 socket)
+    // containment lot B: no capability at all, no privilege gain, read-only rootfs (+ /tmp); a root API (dev) → the relay stays uid 0
     expect(relay.HostConfig).toMatchObject({ CapDrop: ['ALL'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true });
     expect(relay.User).toBeUndefined();
   });
+  it('lot D3: an API running as 2000 → the relay runs as 2000 too (owner of the 0660 phase-2 / broker sockets), still no capability', () => {
+    const [, r] = buildSpecs({ ...self, user: '2000:2000' });
+    expect(r.User).toBe('2000:2000');
+    expect(r.HostConfig).toMatchObject({ CapDrop: ['ALL'] });
+    expect(r.HostConfig!.CapAdd).toBeUndefined();
+  });
   it('the ONLY inputs are constants and the API container\'s self-inspection — nothing else can reach a spec', () => {
-    const text = JSON.stringify(buildSpecs(self));
-    const other = JSON.stringify(buildSpecs({ ...self, image: '@@IMG@@', configMount: '@@CFG@@', enrollMount: '@@ENR@@' }));
+    const text = JSON.stringify(buildSpecs({ ...self, user: '2000:2000' }));
+    const other = JSON.stringify(buildSpecs({ ...self, image: '@@IMG@@', configMount: '@@CFG@@', enrollMount: '@@ENR@@', user: '@@USR@@' }));
     // removing the self values leaves the same spec skeleton: no other variable part
     const strip = (t: string, v: string[]) => v.reduce((a, x) => a.split(x).join('§'), t).replace(/"centraldispatch\.vpn\.spec":"[0-9a-f]+"/g, '');
-    expect(strip(text, ['sha256:api-image', 'traefik_manager_vpn_config', 'traefik_manager_vpn_enroll'])).toBe(strip(other, ['@@IMG@@', '@@CFG@@', '@@ENR@@']));
+    expect(strip(text, ['sha256:api-image', 'traefik_manager_vpn_config', 'traefik_manager_vpn_enroll', '2000:2000'])).toBe(strip(other, ['@@IMG@@', '@@CFG@@', '@@ENR@@', '@@USR@@']));
   });
 });
 

@@ -18,10 +18,17 @@ import { docker, findContainerByName, ensureControlNetwork, removeNetworkIfExist
 import { writeIfChanged } from '../../services/traefik/writeIfChanged.js';
 import { edgeName, edgeNetworkName, serverName, type PublicEntryPoint } from './haTopology.js';
 import { buildHaproxyConfig } from './haproxyConfig.js';
+import { processGid } from '../../services/runtimeUser.js';
 
 export const EDGE_IMAGE = 'haproxy:3.0.12-alpine';
 const SPEC_LABEL = 'centraldispatch.edge.spec';
 export const HAPROXY_UID = 99; // the `haproxy` user of the official image
+/**
+ * Lot D3 — a non-root API (2000) can neither chown run/ to haproxy nor open a 0600 haproxy socket: the edge keeps
+ * the haproxy uid but runs with the API's gid as its primary group (no capability added), run/ is the API's own 0770 directory and the
+ * admin socket is 0660 — reachable by the API's group only. Root API (dev) → null: everything as before.
+ */
+const apiGroup = () => processGid();
 
 export const edgeApiDir = (master: string) => path.join(CONFIG_BASE_PATH, edgeName(master));
 export const edgeAdminSocket = (master: string) => path.join(edgeApiDir(master), 'run', 'admin.sock');
@@ -29,8 +36,10 @@ export const edgeAdminSocket = (master: string) => path.join(edgeApiDir(master),
 /** PURE — the container spec. */
 export function buildEdgeSpec(master: string, ports: PublicEntryPoint[], image: string = EDGE_IMAGE): Docker.ContainerCreateOptions {
   const host = path.join(HOST_CONFIG_PATH, edgeName(master));
+  const gid = apiGroup();
   const spec: Docker.ContainerCreateOptions = {
     name: edgeName(master), Image: image, Labels: { 'centraldispatch.edge': master },
+    ...(gid !== null ? { User: `${HAPROXY_UID}:${gid}` } : {}), // lot D3: haproxy's uid, the API's group (its socket's group)
     ExposedPorts: Object.fromEntries(ports.map((p) => [`${p.port}/tcp`, {}])),
     HostConfig: {
       NetworkMode: edgeNetworkName(master),
@@ -57,8 +66,10 @@ export async function ensureEdgeNetwork(master: string, client: Docker = docker)
 export async function writeEdgeConfig(master: string, ports: PublicEntryPoint[], replicas: string[]): Promise<boolean> {
   const dir = edgeApiDir(master);
   await fs.mkdir(path.join(dir, 'run'), { recursive: true });
-  await fs.chown(path.join(dir, 'run'), HAPROXY_UID, HAPROXY_UID).catch(() => {});
-  return writeIfChanged(path.join(dir, 'haproxy.cfg'), buildHaproxyConfig(ports, replicas.map((r) => ({ server: serverName(master, r), host: r }))));
+  const gid = apiGroup();
+  if (gid === null) await fs.chown(path.join(dir, 'run'), HAPROXY_UID, HAPROXY_UID).catch(() => {});
+  else await fs.chmod(path.join(dir, 'run'), 0o770); // created by the API: its own directory, its group (the edge's) may bind
+  return writeIfChanged(path.join(dir, 'haproxy.cfg'), buildHaproxyConfig(ports, replicas.map((r) => ({ server: serverName(master, r), host: r })), gid === null ? '600' : '660'));
 }
 
 /**

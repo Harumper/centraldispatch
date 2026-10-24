@@ -52,11 +52,13 @@ LABEL org.opencontainers.image.title="api" \
 WORKDIR /app
 
 # Install runtime dependencies
-RUN apk add --no-cache openssl curl wget
+RUN apk add --no-cache openssl curl wget su-exec
 
-# Create non-root user
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S nodejs -u 1001
+# Containment lot D3: the API process runs as 2000:2000 — Traefik's uid, so the key files it writes (and cd-certs, which
+# inherits it) are natively readable by the instances. The entrypoint alone starts as root: it hands the volumes over
+# (root-owned files only), then drops to 2000 with su-exec before anything else runs.
+RUN addgroup -g 2000 -S cd && \
+    adduser -S -D -H -u 2000 -G cd cd
 
 # Copy production dependencies
 COPY --from=deps /app/node_modules ./node_modules
@@ -68,13 +70,15 @@ COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 # Copy built JavaScript from TypeScript compilation
 COPY --from=builder /app/dist ./dist
 
-# Copy source code (for .js files not yet migrated + prisma schema)
-COPY --chown=nodejs:nodejs . .
+# Copy source code (prisma schema, assets) — owned by root: the app cannot rewrite its own code
+COPY . .
+# In-image state directories (no volume — unchanged): writable by the app user only
+RUN mkdir -p /app/backups /app/data && chown 2000:2000 /app/backups /app/data
 # License texts at a fixed place (src/ee/LICENSE is also under /app/src when the Pro modules are present).
 RUN mkdir -p /usr/share/licenses/centraldispatch && if [ -f src/ee/LICENSE ]; then cp src/ee/LICENSE /usr/share/licenses/centraldispatch/LICENSE.ee; fi
 
 # Copy entrypoint script
-COPY --chown=nodejs:nodejs docker-entrypoint.sh /usr/local/bin/
+COPY docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # nebula-cert (MIT) for the opt-in VPN module: static binary from the official image,
