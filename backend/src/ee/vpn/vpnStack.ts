@@ -38,14 +38,20 @@ export function buildSpecs(self: SelfInfo): Docker.ContainerCreateOptions[] {
   const specs: Docker.ContainerCreateOptions[] = [
     {
       name: VPN_CONTAINER, Image: NEBULA_IMAGE, Labels: { [MANAGED_LABEL]: 'node' },
-      HostConfig: { ...common, CapAdd: ['NET_ADMIN'], Devices: [{ PathOnHost: '/dev/net/tun', PathInContainer: '/dev/net/tun', CgroupPermissions: 'rwm' }],
+      // Blast radius (containment lot B): host network kept, but ONLY the capability the tunnel needs — NET_ADMIN (tun + routes);
+      // every default one (NET_RAW: sniffing the host's traffic, …) dropped; no privilege gain; nothing written in its rootfs.
+      HostConfig: { ...common, CapDrop: ['ALL'], CapAdd: ['NET_ADMIN'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true,
+        Devices: [{ PathOnHost: '/dev/net/tun', PathInContainer: '/dev/net/tun', CgroupPermissions: 'rwm' }],
         Binds: [`${self.configMount}:/config:ro`] },
     },
     {
       name: VPN_ENROLL_CONTAINER, Image: self.image, Entrypoint: self.relayEntrypoint, Cmd: [], WorkingDir: '/app',
       Env: ['ENROLL_RELAY_CONFIG=/config/enroll-relay.json', 'ENROLL_RELAY_SOCKET=/sock/phase2.sock', 'ENROLL_RELAY_BROKER_SOCKET=/sock/broker.sock'],
       Healthcheck: { Test: ['NONE'] }, Labels: { [MANAGED_LABEL]: 'relay' },
-      HostConfig: { ...common, Binds: [`${self.configMount}:/config:ro`, `${self.enrollMount}:/sock`] },
+      // Containment lot B: NO capability at all (it only listens on 4243 / 4244, above 1024, on the VPN address) — uid 0 KEPT
+      // on purpose: the API's phase-2 socket is 0660 root:root, a non-root relay could no longer reach it (enrollment down).
+      HostConfig: { ...common, CapDrop: ['ALL'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true, Tmpfs: { '/tmp': 'rw,noexec,nosuid,size=16m' },
+        Binds: [`${self.configMount}:/config:ro`, `${self.enrollMount}:/sock`] },
     },
   ];
   return specs.map((s) => ({ ...s, Labels: { ...s.Labels, [SPEC_LABEL]: createHash('sha256').update(JSON.stringify(s)).digest('hex').slice(0, 16) } }));

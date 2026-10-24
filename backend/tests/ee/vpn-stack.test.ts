@@ -41,11 +41,16 @@ describe('VPN stack specs (code-owned)', () => {
     expect(node.HostConfig).toMatchObject({ NetworkMode: 'host', CapAdd: ['NET_ADMIN'], Binds: ['traefik_manager_vpn_config:/config:ro'], RestartPolicy: { Name: 'unless-stopped' } });
     expect(node.HostConfig!.Devices).toEqual([{ PathOnHost: '/dev/net/tun', PathInContainer: '/dev/net/tun', CgroupPermissions: 'rwm' }]);
     expect(node.HostConfig!.Privileged).toBeUndefined();
+    // containment lot B: host network kept, NET_ADMIN ONLY (every default capability dropped), no privilege gain, read-only rootfs
+    expect(node.HostConfig).toMatchObject({ CapDrop: ['ALL'], CapAdd: ['NET_ADMIN'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true });
   });
   it('the relay: the API\'s own image, fixed entrypoint, host network, NO capability, config read-only + socket volume', () => {
     expect(relay).toMatchObject({ name: 'traefik-manager-vpn-enroll', Image: 'sha256:api-image', Entrypoint: ['node', 'dist/ee/vpn/enrollRelay.js'] });
     expect(relay.HostConfig).toMatchObject({ NetworkMode: 'host', Binds: ['traefik_manager_vpn_config:/config:ro', 'traefik_manager_vpn_enroll:/sock'] });
     expect(relay.HostConfig!.CapAdd).toBeUndefined();
+    // containment lot B: no capability at all, no privilege gain, read-only rootfs (+ /tmp); uid 0 kept (the 0660 root phase-2 socket)
+    expect(relay.HostConfig).toMatchObject({ CapDrop: ['ALL'], SecurityOpt: ['no-new-privileges:true'], ReadonlyRootfs: true });
+    expect(relay.User).toBeUndefined();
   });
   it('the ONLY inputs are constants and the API container\'s self-inspection — nothing else can reach a spec', () => {
     const text = JSON.stringify(buildSpecs(self));
