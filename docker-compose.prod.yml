@@ -144,6 +144,8 @@ services:
       # VPN ports (infra): the UDP port the VPN node listens on, and the one machines dial (router remap)
       VPN_LISTEN_PORT: ${VPN_LISTEN_PORT:-4242}
       VPN_PUBLIC_PORT: ${VPN_PUBLIC_PORT:-}
+      # Containment lot C: the Traefik metrics ports bind THIS address only (the metricsScrapeHost IP), default loopback
+      METRICS_BIND_IP: ${METRICS_BIND_IP:-127.0.0.1}
     volumes:
       - traefik_instances:/app/traefik-instances
       - ${HOST_CERTS_PATH:-./certs}:/app/certs
@@ -182,7 +184,7 @@ services:
     container_name: traefik-manager-ui
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-23001}:80"
+      - "${FRONTEND_PORT:-23001}:8080" # unprivileged nginx (containment lot C)
     networks:
       - traefik_manager_net
     depends_on:
@@ -191,7 +193,7 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:80/health"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/health"] # unprivileged nginx listens on 8080
       interval: 30s
       timeout: 10s
       retries: 3

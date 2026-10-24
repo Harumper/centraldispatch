@@ -32,7 +32,11 @@ RUN npm run build
 RUN mkdir -p /licenses && if [ -f src/ee/LICENSE ]; then cp src/ee/LICENSE /licenses/LICENSE.ee; fi
 
 # Stage 2: Production with Nginx
-FROM nginx:alpine AS production
+# Containment lot C: the unprivileged nginx image (uid 101, listens on 8080, pid / cache under /tmp) — no root at run time
+FROM nginxinc/nginx-unprivileged:alpine AS production
+
+# build-time steps need root; the image runs as nginx (101) again below
+USER root
 
 # Install wget for healthcheck
 RUN apk add --no-cache wget
@@ -51,19 +55,15 @@ LABEL org.opencontainers.image.title="ui" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later AND LicenseRef-CentralDispatch-Commercial" \
       org.opencontainers.image.description="CentralDispatch ui: core AGPL-3.0-or-later; Pro modules (ee/) source-available under the CentralDispatch Commercial License — see /usr/share/licenses/centraldispatch"
 
-# Create non-root user (optional, nginx runs as nginx user by default)
-RUN chown -R nginx:nginx /usr/share/nginx/html && \
-    chown -R nginx:nginx /var/cache/nginx && \
-    chown -R nginx:nginx /var/log/nginx && \
-    touch /var/run/nginx.pid && \
-    chown -R nginx:nginx /var/run/nginx.pid
+# Run as the image's unprivileged user (no capability needed: port 8080)
+USER 101
 
 # Expose port
-EXPOSE 80
+EXPOSE 8080
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:80 || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:8080 || exit 1
 
 # Start nginx
 CMD ["nginx", "-g", "daemon off;"]

@@ -79,11 +79,17 @@ describe('(a+4) published ports = ports Traefik listens on', () => {
     const published = ports.portMappings(inst).map((m) => m.containerPort).sort();
     expect(published).toEqual(listenPorts(generateStaticConfig(inst as never, null)));
   });
-  it('dashboard stays loopback-only, metrics and internal dispatchers unchanged', () => {
-    expect(ports.composePorts({ ...base, dashboardPort: 9000, metricsPort: 23101, entryPoints: [] })).toEqual(['80:80', '443:443', '127.0.0.1:9000:8080', '23101:8082']);
+  it('dashboard stays loopback-only; metrics bound to ONE address (containment lot C: loopback by default); internal dispatchers publish only metrics', () => {
+    expect(ports.composePorts({ ...base, dashboardPort: 9000, metricsPort: 23101, entryPoints: [] })).toEqual(['80:80', '443:443', '127.0.0.1:9000:8080', '127.0.0.1:23101:8082']);
     const inner = { ...base, role: 'DISPATCHER', parentId: 'm1', metricsPort: 23102, entryPoints: [] };
-    expect(ports.composePorts(inner)).toEqual(['23102:8082']);
-    expect(ports.dockerPortConfig(inner)).toEqual({ ExposedPorts: { '80/tcp': {}, '8082/tcp': {} }, PortBindings: { '8082/tcp': [{ HostPort: '23102' }] } });
+    expect(ports.composePorts(inner)).toEqual(['127.0.0.1:23102:8082']);
+    expect(ports.dockerPortConfig(inner)).toEqual({ ExposedPorts: { '80/tcp': {}, '8082/tcp': {} }, PortBindings: { '8082/tcp': [{ HostIp: '127.0.0.1', HostPort: '23102' }] } });
+    // METRICS_BIND_IP: the LAN address Prometheus scrapes; anything but an IPv4 falls back to the loopback
+    process.env.METRICS_BIND_IP = '192.168.1.20';
+    expect(ports.composePorts(inner)).toEqual(['192.168.1.20:23102:8082']);
+    process.env.METRICS_BIND_IP = '0.0.0.0:x';
+    expect(ports.composePorts(inner)).toEqual(['127.0.0.1:23102:8082']);
+    delete process.env.METRICS_BIND_IP;
   });
 });
 

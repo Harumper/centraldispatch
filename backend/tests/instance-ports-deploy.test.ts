@@ -57,8 +57,9 @@ const master = (http: number, https: number): Row => ({
   dashboardPort: null, metricsPort: 23100, config: null, domains: [], children: [],
   entryPoints: [{ name: 'web', port: http, transport: 'TCP', routingMode: 'HTTP' }, { name: 'websecure', port: https, transport: 'TCP', routingMode: 'HTTPS', certResolver: 'letsencrypt' }],
 });
-const bindings = (http: number, https: number) => ({
-  [`${http}/tcp`]: [{ HostIp: '', HostPort: String(http) }], [`${https}/tcp`]: [{ HostIp: '', HostPort: String(https) }], '8082/tcp': [{ HostIp: '', HostPort: '23100' }],
+// containment lot C: the metrics port binds ONE address (METRICS_BIND_IP, default the loopback)
+const bindings = (http: number, https: number, metricsIp = '127.0.0.1') => ({
+  [`${http}/tcp`]: [{ HostIp: '', HostPort: String(http) }], [`${https}/tcp`]: [{ HostIp: '', HostPort: String(https) }], '8082/tcp': [{ HostIp: metricsIp, HostPort: '23100' }],
 });
 beforeEach(() => { calls.length = 0; deployError = null; existing = null; });
 
@@ -72,6 +73,11 @@ describe('(e) stale dead container', () => {
     instance = master(8080, 8443); existing = { Id: 'c1', State: 'exited' }; actualBindings = bindings(8080, 8443);
     await deployInstance('m1', async () => {});
     expect(calls).toEqual(['start']);
+  });
+  it('containment lot C — a stopped container whose metrics were bound on every interface is recreated onto one address; a running one is left alone', async () => {
+    instance = master(8080, 8443); existing = { Id: 'c1', State: 'exited' }; actualBindings = bindings(8080, 8443, '');
+    await deployInstance('m1', async () => {});
+    expect(calls).toEqual(['remove', 'create']);
   });
   it('a running container is left alone; no container → created', async () => {
     instance = master(80, 443); existing = { Id: 'c1', State: 'running' }; actualBindings = bindings(1, 2);

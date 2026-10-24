@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import net from 'node:net';
 /**
  * Ports of a Traefik instance: ONE source for what the compose preview shows, what
  * Dockerode binds, and what an existing container is compared against before a deploy.
@@ -32,6 +33,17 @@ export interface DockerPortConfig {
 const DASHBOARD_PORT = 8080; // api.insecure (staticConfigGenerator)
 const METRICS_PORT = 8082; // metrics entry point (staticConfigGenerator)
 
+/**
+ * Containment lot C — the metrics port (unauthenticated /metrics) binds ONE address, never every interface:
+ * METRICS_BIND_IP (an IPv4; the address Prometheus scrapes, i.e. the metricsScrapeHost IP), default the host loopback.
+ */
+export function metricsBindIp(): string {
+  const v = process.env.METRICS_BIND_IP?.trim();
+  if (v && net.isIPv4(v)) return v;
+  if (v) console.warn(`[Ports] METRICS_BIND_IP "${v}" is not an IPv4 — metrics bound to 127.0.0.1`);
+  return '127.0.0.1';
+}
+
 /** Host-published mappings. Internal dispatchers publish only metrics (the Master reaches them over Docker). */
 export function portMappings(i: PortBindingInstance): PortMapping[] {
   const out: PortMapping[] = [];
@@ -45,7 +57,7 @@ export function portMappings(i: PortBindingInstance): PortMapping[] {
     // Dashboard (no auth): host loopback only, reached through an SSH tunnel.
     if (i.dashboardPort) out.push({ hostPort: i.dashboardPort, containerPort: DASHBOARD_PORT, proto: 'tcp', hostIp: '127.0.0.1' });
   }
-  if (i.metricsPort) out.push({ hostPort: i.metricsPort, containerPort: METRICS_PORT, proto: 'tcp' });
+  if (i.metricsPort) out.push({ hostPort: i.metricsPort, containerPort: METRICS_PORT, proto: 'tcp', hostIp: metricsBindIp() });
   return out;
 }
 
