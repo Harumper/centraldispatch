@@ -132,7 +132,7 @@ export default function OvhCredentialDetail() {
       </>}
       actions={
         <button onClick={() => testMutation.mutate()} disabled={testMutation.isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 text-blue-400 rounded-lg hover:bg-blue-500/30 transition-colors disabled:opacity-50">
+          className="flex items-center gap-2 px-4 py-2 bg-cat-blue-badge text-cat-blue-accent rounded-lg hover:bg-cat-blue-hover transition-colors disabled:opacity-50">
           <ArrowPathIcon className={`h-4 w-4 ${testMutation.isPending ? 'animate-spin' : ''}`} />
           {t('ovh:testConnection')}
         </button>

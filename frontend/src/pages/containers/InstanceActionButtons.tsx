@@ -34,7 +34,7 @@ export default function InstanceActionButtons({ instance, running, pending, onSt
           </button>
         ) : null}
         <button onClick={() => onDeploy()} disabled={pending.deploy} title={t('containers:deployHint')}
-          className="flex items-center gap-2 px-4 py-2 bg-purple-500/20 text-purple-400 rounded-lg hover:bg-purple-500/30 disabled:opacity-50 transition-colors">
+          className="flex items-center gap-2 px-4 py-2 bg-cat-purple-badge text-cat-purple-accent rounded-lg hover:bg-cat-purple-hover disabled:opacity-50 transition-colors">
           <CogIcon className={`h-4 w-4 ${pending.deploy ? 'animate-spin' : ''}`} /> {t('containers:deploy')}
         </button>
         <button onClick={onUpdate} disabled={instance.status === 'PENDING'} title={t('containers:updateHint')}

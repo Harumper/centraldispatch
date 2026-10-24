@@ -124,7 +124,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
       >
         {selected ? (
           <span className="flex items-center gap-2 min-w-0">
-            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${selected.reachable ? 'bg-success' : 'bg-red-400'}`} />
+            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${selected.reachable ? 'bg-success' : 'bg-danger'}`} />
             <span className="truncate">{selected.name}</span>
             <span className="text-xs text-content-secondary font-mono truncate">({selected.host})</span>
           </span>
@@ -170,7 +170,7 @@ export default function BackendInput({ value, onChange, disabled }: BackendInput
                 onClick={() => pickManaged(b)}
                 className={`w-full flex items-center gap-3 px-3 py-2 hover:bg-surface-tertiary text-left ${b.id === value.backendId ? 'bg-primary-500/10' : ''}`}
               >
-                <span className={`w-2 h-2 rounded-full flex-shrink-0 ${b.reachable ? 'bg-success' : 'bg-red-400'}`} />
+                <span className={`w-2 h-2 rounded-full flex-shrink-0 ${b.reachable ? 'bg-success' : 'bg-danger'}`} />
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm text-content-primary truncate">{b.name}</span>
                   <span className="block text-xs text-content-secondary font-mono truncate">{b.host}</span>
