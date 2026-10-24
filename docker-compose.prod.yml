@@ -68,7 +68,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - traefik_manager_net
+      - traefik_manager_net_docker # containment lot D2: the API only — no longer on net-data (postgres, cd-certs)
     read_only: true
     tmpfs:
       - /run
@@ -162,7 +162,8 @@ services:
       # UI's nginx (/api, /metrics, /prometheus-sd), so X-Forwarded-For can't be forged.
       - "127.0.0.1:${API_PORT:-23000}:3000"
     networks:
-      - traefik_manager_net # net-data FIRST (also alphabetically): the database, the Docker proxy, cd-certs
+      - traefik_manager_net # net-data FIRST (also alphabetically): the database, cd-certs
+      - traefik_manager_net_docker
       - traefik_manager_net_front
       - traefik_manager_net_dns
     depends_on:
@@ -236,8 +237,8 @@ services:
 # Networks
 # ===========================================
 networks:
-  # net-data: api, postgres, dockerproxy and cd-certs (the cert-manager joins the API's compose networks; Docker lists
-  # them ALPHABETICALLY, so this one must sort first — hence the two below are named with it as their prefix).
+  # net-data: api, postgres and cd-certs (pinned to it by name since lot D1). Docker lists networks ALPHABETICALLY and this
+  # one stays first (the others carry it as their prefix): the cert-manager's fallback when the name is absent.
   traefik_manager_net:
     driver: bridge
     name: traefik_manager_net
@@ -248,6 +249,10 @@ networks:
   traefik_manager_net_dns:
     driver: bridge
     name: traefik_manager_net_dns
+  # Containment lot D2: the Docker proxy and the API, nothing else
+  traefik_manager_net_docker:
+    driver: bridge
+    name: traefik_manager_net_docker
 
 # ===========================================
 # Volumes
