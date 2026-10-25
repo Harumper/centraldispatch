@@ -50,6 +50,8 @@ describeRealDb('P1 v2 — the grants prefill reproduces today\'s visibility exac
     const prefilled: Record<string, string[]> = {};
     const modes = new Set<string>();
     await prisma.$transaction(async (tx) => {
+      // the migration runs on the table it has just created: empty — the seed's own grants are dropped (rolled back below)
+      await tx.$executeRawUnsafe('DELETE FROM "backend_access_grants"');
       await tx.$executeRawUnsafe(prefillSql());
       for (const who of accounts) {
         const rows = await tx.backendAccessGrant.findMany({ where: { userId: id[who], backend: { name: { startsWith: T } } }, select: { mode: true, backend: { select: { name: true } } } });

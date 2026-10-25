@@ -49,7 +49,7 @@ function defaultPortFor(protocol: string): number {
   return 0;
 }
 
-async function upsertBackendByHost(host: string, ephemeral = false): Promise<string> {
+async function upsertBackendByHost(host: string, ephemeral = false, onCreated?: (id: string) => Promise<void>): Promise<string> {
   const existing = await prisma.backend.findUnique({ where: { host } });
   if (existing) return existing.id;
   const created = await prisma.backend.create({
@@ -60,6 +60,7 @@ async function upsertBackendByHost(host: string, ephemeral = false): Promise<str
       tags: ephemeral ? ['auto-created', 'ephemeral'] : ['auto-created'],
     },
   });
+  await onCreated?.(created.id); // P1 v2: a scoped operator gets FULL on the backend its entry just created
   return created.id;
 }
 
@@ -99,7 +100,7 @@ export async function cleanupOrphanEphemeralBackends(): Promise<number> {
   return count;
 }
 
-async function upsertBackendFromUrl(url: string): Promise<{ backendId: string; port: number; protocol: string } | null> {
+async function upsertBackendFromUrl(url: string, onCreated?: (id: string) => Promise<void>): Promise<{ backendId: string; port: number; protocol: string } | null> {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -110,7 +111,7 @@ async function upsertBackendFromUrl(url: string): Promise<{ backendId: string; p
   const host = parsed.hostname;
   const port = parsed.port ? parseInt(parsed.port, 10) : defaultPortFor(protocol);
   if (!host || !port) return null;
-  const backendId = await upsertBackendByHost(host);
+  const backendId = await upsertBackendByHost(host, false, onCreated);
   return { backendId, port, protocol };
 }
 
@@ -118,7 +119,7 @@ async function upsertBackendFromUrl(url: string): Promise<{ backendId: string; p
  * Takes raw `backends` input from a service create/update payload and
  * returns a list of junction rows ready to be inserted.
  */
-export async function normalizeBackends(inputs: unknown): Promise<NormalizedJunction[]> {
+export async function normalizeBackends(inputs: unknown, opts: { onCreated?: (backendId: string) => Promise<void> } = {}): Promise<NormalizedJunction[]> {
   if (!Array.isArray(inputs)) return [];
   const out: NormalizedJunction[] = [];
 
@@ -139,7 +140,7 @@ export async function normalizeBackends(inputs: unknown): Promise<NormalizedJunc
 
     // 2. Quick IP — upsert a Backend tagged auto-created
     if (item.host && typeof item.port === 'number') {
-      const backendId = await upsertBackendByHost(item.host, item.ephemeral === true);
+      const backendId = await upsertBackendByHost(item.host, item.ephemeral === true, opts.onCreated);
       out.push({
         backendId,
         port: item.port,
@@ -151,7 +152,7 @@ export async function normalizeBackends(inputs: unknown): Promise<NormalizedJunc
 
     // 3. Legacy YAML/JSON URL — upsert from full URL
     if (item.url) {
-      const parsed = await upsertBackendFromUrl(item.url);
+      const parsed = await upsertBackendFromUrl(item.url, opts.onCreated);
       if (parsed) {
         out.push({
           backendId: parsed.backendId,

@@ -8,6 +8,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { CreateServiceSchema, UpdateServiceSchema } from '../../schemas/service.js';
 import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelpers.js';
 import { scopeFor } from '../../utils/scope.js';
+import { creatorGrant } from '../../utils/backendGrants.js';
 import { scopedService } from '../../middleware/scopeGuards.js';
 import { scopedServiceBackends } from '../../middleware/scopeBodyGuards.js';
 import { skipVerifyDecision } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
@@ -76,7 +77,7 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
       return res.status(400).json({ error: 'At least one backend is required' });
     }
 
-    const normalizedBackends = await normalizeBackends(backends);
+    const normalizedBackends = await normalizeBackends(backends, { onCreated: creatorGrant(await scopeFor(req)) });
     if (normalizedBackends.length === 0) {
       return res.status(400).json({ error: 'No valid backend provided' });
     }
@@ -154,7 +155,7 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
     });
 
     if (!previous) return res.status(404).json({ error: 'Service not found' });
-    const normalizedBackends = updates.backends !== undefined ? await normalizeBackends(updates.backends) : null;
+    const normalizedBackends = updates.backends !== undefined ? await normalizeBackends(updates.backends, { onCreated: creatorGrant(await scopeFor(req)) }) : null;
     const protocols = (normalizedBackends ?? previous.backends).map((b) => b.protocol);
     const skipVerify = skipVerifyDecision({ requested: updates.insecureSkipVerify, stored: previous.insecureSkipVerify, protocols }); // Track 1 lot 2-bis
     if (!skipVerify.ok) { await cleanupOrphanEphemeralBackends(); return res.status(400).json({ error: skipVerify.error }); }

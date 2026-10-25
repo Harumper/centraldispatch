@@ -13,6 +13,9 @@ import { AttachBackendSchema } from '../../schemas/backend.js';
 import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelpers.js';
 import { scopedService } from '../../middleware/scopeGuards.js';
 import { scopedBackendAttach } from '../../middleware/scopeBodyGuards.js';
+import { scopedJunction } from '../../middleware/backendGrantGuards.js';
+import { scopeFor } from '../../utils/scope.js';
+import { creatorGrant } from '../../utils/backendGrants.js';
 import { normalizeSkipVerify } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 import { probeServiceJunctions, probeServiceInBackground } from '../../services/backendProbe/junctionProbe.js';
 import { serviceStrictVerification } from '../../services/backendProbe/strictVerify.js';
@@ -36,7 +39,7 @@ router.post('/:id/backends', scopedService, requirePermission('services:write'),
       return res.status(400).json({ error: 'Service must have load balancer enabled to add backends' });
     }
 
-    const [normalized] = await normalizeBackends([req.body]);
+    const [normalized] = await normalizeBackends([req.body], { onCreated: creatorGrant(await scopeFor(req)) });
     if (!normalized) return res.status(400).json({ error: 'Invalid backend payload' });
 
     // Brique 3: a new https junction joins the service's strict verification (one transport per service)
@@ -70,7 +73,7 @@ router.post('/:id/backends', scopedService, requirePermission('services:write'),
 });
 
 // Update a junction (port / protocol / weight)
-router.put('/:id/backends/:junctionId', scopedService, requirePermission('services:write'), validateBody(UpdateJunctionSchema), async (req, res) => {
+router.put('/:id/backends/:junctionId', scopedService, requirePermission('services:write'), validateBody(UpdateJunctionSchema), scopedJunction, async (req, res) => {
   try {
     const { id, junctionId } = req.params;
     const { port, protocol, weight } = req.body as {
@@ -104,7 +107,7 @@ router.put('/:id/backends/:junctionId', scopedService, requirePermission('servic
 });
 
 // Detach a backend from a service (min 1 junction must remain)
-router.delete('/:id/backends/:junctionId', scopedService, requirePermission('services:delete'), async (req, res) => {
+router.delete('/:id/backends/:junctionId', scopedService, scopedJunction, requirePermission('services:delete'), async (req, res) => {
   try {
     const { id, junctionId } = req.params;
 

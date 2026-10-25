@@ -66,7 +66,8 @@ router.delete('/:id', scopedRoute, requirePermission('routes:delete'), async (re
     const traefikIdToUpdate = route.domain?.traefikId;
     const orphanServiceId = route.serviceId;
     // Scoped delete: backends exclusive to the service this route may orphan go with it (scopeCascade).
-    const exclusiveBackends = orphanServiceId && (await scopeFor(req)) ? await backendsExclusiveTo([orphanServiceId]) : [];
+    const scope = await scopeFor(req);
+    const exclusiveBackends = orphanServiceId && scope ? await backendsExclusiveTo([orphanServiceId], scope.grantee) : [];
 
     await prisma.route.delete({ where: { id } });
 

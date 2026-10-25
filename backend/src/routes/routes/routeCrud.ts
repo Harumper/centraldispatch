@@ -110,7 +110,8 @@ router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSche
     if (!resolvedServiceId) {
       const routeName = name || `route-${Date.now()}`;
       const { normalizeBackends } = await import('../services/backendHelpers.js');
-      const normalized = await normalizeBackends([{ url: validatedServiceUrl }]);
+      const { creatorGrant } = await import('../../utils/backendGrants.js');
+      const normalized = await normalizeBackends([{ url: validatedServiceUrl }], { onCreated: creatorGrant(await scopeFor(req)) });
       const autoService = await prisma.service.create({
         data: {
           name: serviceName || routeName,

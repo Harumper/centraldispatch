@@ -84,6 +84,18 @@ and the role (which actions) are two independent axes.
 - **Deletes respect exclusivity**: deleting a domain takes its routes and the services and
   backends used only by them; a service or backend shared with anything else is only detached,
   never deleted. Archiving a service still keeps it restorable.
+- **Backends: by grant (operators).** A scoped operator's backends are the ones **granted** to it,
+  each with a **mode** — its target perimeter, nothing else of your network:
+  - **full**: it edits the backend (its host stays an IPv4 address of no other perimeter, never
+    one of the CentralDispatch host's) and attaches it; ports within a range if you set one;
+  - **port-scoped**: a backend shared with others — it attaches it only on the ports of its range,
+    never edits nor deletes it;
+  - **locked**: a backend on one of its services, read-only — no attach, no junction change, no
+    detach; it can still switch its routes on and off.
+  A backend not granted is invisible (as if missing). **Creating a new backend host** is off by
+  default (admin-only); turned on for an operator, the hosts it creates are granted **full** to
+  it. Upgrading keeps every access: each backend an operator saw before is granted **full**.
+  A viewer and a client keep the rule above (backends used only in their perimeter).
 - A scoped account stays an **operator at most**, whatever Keycloak says (an IdP admin role
   never lifts a perimeter). Promoting it to admin drops its perimeter; any perimeter change
   signs it out. Its navigation shows its content pages only (containers, domains, WAF,

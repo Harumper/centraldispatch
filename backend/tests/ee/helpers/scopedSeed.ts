@@ -4,9 +4,11 @@
  * under a Master; opA / vwA / clA scoped to iA, opB to iB, opG an unscoped operator, admin.
  * Exclusive vs shared resources:  sA (dA only), sB (dB only), sShared (dA + dB), sCasc (dA2 only),
  * sCascShared (dA2 + dB); backends bA (sA), bShared (sA + sB), bCasc (sCasc), bCascShared (sCasc + sB).
+ * P1 v2: backend grants as the migration prefills them (FULL on today's exclusive ones), opA may create backend hosts.
  * The side-effecting services (config apply, DNS) are mocked by the caller BEFORE calling this.
  */
 import express from 'express';
+import { readFileSync } from 'node:fs';
 import { jest } from '@jest/globals';
 
 /** `ip(n)`: an IPv4 of the documentation range (198.51.100.0/24), distinct per run — a delegated account writes IPv4 literals only. */
@@ -49,6 +51,11 @@ export async function seedScoped(dbUrl: string, tag: string): Promise<Seed> {
     for (const s of services) await prisma.serviceBackend.create({ data: { serviceId: id[s], backendId: id[k], port: 80 } });
   };
   await backend('bA', ['sA']); await backend('bShared', ['sA', 'sB']); await backend('bCasc', ['sCasc']); await backend('bCascShared', ['sCasc', 'sB']);
+  // P1 v2: the database an upgraded install has — the migration's own prefill (FULL on what each scoped account saw), and
+  // opA allowed to create backend hosts (the creation paths below); opB keeps the default (admin-only creation)
+  const migration = readFileSync(new URL('../../../src/prisma/migrations/20261110000000_backend_access_grants/migration.sql', import.meta.url), 'utf8');
+  await prisma.$executeRawUnsafe(`${migration.slice(migration.indexOf('WITH scopable')).replace(/;\s*$/, '')} ON CONFLICT DO NOTHING`);
+  await prisma.user.update({ where: { id: id.opA }, data: { canCreateBackends: true } });
 
   const app = express();
   app.use(express.json());

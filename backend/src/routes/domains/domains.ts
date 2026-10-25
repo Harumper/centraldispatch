@@ -232,7 +232,8 @@ router.delete('/:id', scopedDomain, requirePermission('domains:delete'), async (
     const traefikIdToUpdate = domain.traefikId;
     // Scoped delete: the services (and their backends) exclusive to this domain go too; shared ones
     // only lose their route on it (utils/scopeCascade.ts). Unscoped: historical cascade, unchanged.
-    const cascade = (await scopeFor(req)) ? await domainCascade(id) : null;
+    const scope = await scopeFor(req);
+    const cascade = scope ? await domainCascade(id, scope.grantee) : null;
 
     // Delete related records, routes, and domain atomically
     await prisma.$transaction([

@@ -18,11 +18,18 @@ export async function servicesExclusiveToDomain(domainId: string): Promise<strin
   return rows.map((r) => r.id);
 }
 
-/** Local backends whose services are ALL in `serviceIds` (and that have at least one). */
-export async function backendsExclusiveTo(serviceIds: string[]): Promise<string[]> {
+/**
+ * Local backends whose services are ALL in `serviceIds` (and that have at least one). P1 v2 — for a scoped operator
+ * (`grantee`), only the ones granted to it FULL: a PORT_SCOPED / LOCKED backend is never deleted by it, even when its
+ * services happen to be the only users left.
+ */
+export async function backendsExclusiveTo(serviceIds: string[], grantee?: string): Promise<string[]> {
   if (serviceIds.length === 0) return [];
   const rows = await prisma.backend.findMany({
-    where: { meshNodeId: null, services: { some: { serviceId: { in: serviceIds } }, every: { serviceId: { in: serviceIds } } } },
+    where: {
+      meshNodeId: null, services: { some: { serviceId: { in: serviceIds } }, every: { serviceId: { in: serviceIds } } },
+      ...(grantee ? { accessGrants: { some: { userId: grantee, mode: 'FULL' } } } : {}),
+    },
     select: { id: true },
   });
   return rows.map((r) => r.id);
@@ -40,7 +47,7 @@ export async function purgeDetachedBackends(backendIds: string[]): Promise<numbe
 }
 
 /** What a scoped domain delete takes with it, computed BEFORE the delete. */
-export async function domainCascade(domainId: string): Promise<{ serviceIds: string[]; backendIds: string[] }> {
+export async function domainCascade(domainId: string, grantee?: string): Promise<{ serviceIds: string[]; backendIds: string[] }> {
   const serviceIds = await servicesExclusiveToDomain(domainId);
-  return { serviceIds, backendIds: await backendsExclusiveTo(serviceIds) };
+  return { serviceIds, backendIds: await backendsExclusiveTo(serviceIds, grantee) };
 }

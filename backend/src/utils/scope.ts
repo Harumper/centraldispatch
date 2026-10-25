@@ -18,8 +18,10 @@ import { delegationHooks } from '../eeRegistry.js';
 /**
  * `ownerId` (scoped staff only): a service without routes / a backend without services is in the
  * perimeter of the account that created it (createdById) — so a two-step creation can attach it.
+ * `grantee` (P1 v2, a scoped OPERATOR only): its backends are the ones GRANTED to it (utils/backendGrants.ts), not
+ * the ones derived by exclusivity — services, routes and domains still derive from its granted instances.
  */
-export interface Scope { instanceIds: string[]; ownerId?: string }
+export interface Scope { instanceIds: string[]; ownerId?: string; grantee?: string }
 export type ScopeType = 'instance' | 'domain' | 'route' | 'service' | 'backend';
 
 /**
@@ -32,7 +34,8 @@ export async function resolveScope(req: object, user: SessionUser): Promise<Scop
   const hooks = delegationHooks();
   if (!user?.dbUserId || !hooks) return { instanceIds: [] };
   const instanceIds = await hooks.grantedInstances(user);
-  return role === 'CLIENT' ? { instanceIds } : { instanceIds, ownerId: user.dbUserId };
+  if (role === 'CLIENT') return { instanceIds };
+  return role === 'OPERATOR' ? { instanceIds, ownerId: user.dbUserId, grantee: user.dbUserId } : { instanceIds, ownerId: user.dbUserId };
 }
 
 interface ScopedReq { session?: { user?: SessionUser }; scope?: Promise<Scope | null>; scopeVisible?: Partial<Record<'service' | 'backend', Promise<Set<string>>>> }
@@ -51,6 +54,7 @@ const serviceIn = (s: Scope): Prisma.ServiceWhereInput => (s.ownerId
   ? { OR: [exclusiveService(s), { routes: { none: {} }, createdById: s.ownerId }] }
   : exclusiveService(s));
 const backendIn = (s: Scope): Prisma.BackendWhereInput => {
+  if (s.grantee) return { accessGrants: { some: { userId: s.grantee } } }; // P1 v2: a scoped operator's backends = its grants
   const exclusive: Prisma.BackendWhereInput = { services: { some: { service: serviceIn(s) }, every: { service: serviceIn(s) } } };
   return s.ownerId ? { OR: [exclusive, { services: { none: {} }, createdById: s.ownerId }] } : exclusive;
 };

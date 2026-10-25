@@ -141,7 +141,8 @@ router.delete('/:id', scopedService, requirePermission('services:delete'), async
       // Hard-delete: the FK cascades routes and backend junctions (Route.serviceId
       // ON DELETE CASCADE) — no ghost route can survive its service. Scoped: the backends
       // exclusive to it go too, shared ones are only detached (utils/scopeCascade.ts).
-      const exclusiveBackends = (await scopeFor(req)) ? await backendsExclusiveTo([id]) : [];
+      const scope = await scopeFor(req);
+      const exclusiveBackends = scope ? await backendsExclusiveTo([id], scope.grantee) : [];
       await prisma.service.delete({ where: { id } });
       await cleanupOrphanEphemeralBackends();
       await purgeDetachedBackends(exclusiveBackends);

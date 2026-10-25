@@ -9,12 +9,16 @@
  *    BACKEND_HOST_UNAVAILABLE (host is unique: the alternative would be sharing it silently), compared case-insensitively;
  *  - every host a delegated account writes (create, attach, service list, route URL, EDIT) is an IPv4 literal checked by
  *    delegatedHost.ts (no name, no other perimeter's VPN machine, nothing of the CentralDispatch host);
- *  - the shared DNS / ACME credentials of a domain stay the admin's (403).
+ *  - the shared DNS / ACME credentials of a domain stay the admin's (403);
+ *  - P1 v2, a scoped OPERATOR: a backend it uses must be GRANTED to it, in a mode that allows it (utils/backendGrants.ts —
+ *    LOCKED: never attached / never a route URL / its junctions kept as they are; ports within the range), and a NEW host
+ *    needs its canCreateBackends flag (403 BACKEND_CREATE_FORBIDDEN) — on top of the host floor above, which is unchanged.
  */
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import prisma from '../config/database.js';
 import { scopeFor, scopeWhere, withScope, isInScope, type Scope } from '../utils/scope.js';
 import { delegatedHostRefusal } from './delegatedHost.js';
+import { grantOf, useRefusal, mayCreateBackends, BACKEND_LOCKED, BACKEND_CREATE_FORBIDDEN } from '../utils/backendGrants.js';
 
 type Body = Record<string, unknown>;
 interface Refusal { status: number; error: string; code?: string }
@@ -46,14 +50,28 @@ async function instanceOk(scope: Scope, id: unknown): Promise<boolean> {
   return !!traefikId && (await prisma.traefikInstance.count({ where: withScope({ id: traefikId }, scopeWhere.observableInstance(scope)) })) > 0;
 }
 
-async function hostRefusal(scope: Scope, host: string | null): Promise<Refusal | null> {
+/** P1 v2 — a scoped operator USING a granted backend on `port` (404 when not granted: no oracle). */
+async function grantedUse(grantee: string, backendId: string, port: number | null): Promise<Refusal | null> {
+  const g = await grantOf(grantee, backendId);
+  return g ? useRefusal(g, port) : notFound('Backend');
+}
+
+/**
+ * A host a delegated account writes. `use`: a junction / route URL on `port` (a granted backend's mode applies);
+ * `create`: a host unknown so far becomes a backend / a target (a scoped operator needs its canCreateBackends flag).
+ */
+async function hostRefusal(scope: Scope, host: string | null, opts: { use?: boolean; port?: number | null; create?: boolean } = {}): Promise<Refusal | null> {
   if (!host) return null;
   const unsafe = await delegatedHostRefusal(scope, host);
   if (unsafe) return unsafe;
   // case-insensitive: a host differing only by case is the same host (legacy mixed-case rows included)
   const existing = await prisma.backend.findFirst({ where: { host: { equals: host, mode: 'insensitive' } }, select: { id: true } });
-  if (!existing || (await isInScope(scope, 'backend', existing.id))) return null;
-  return { status: 409, error: 'This host is already used outside your perimeter', code: 'BACKEND_HOST_UNAVAILABLE' };
+  if (existing && !(await isInScope(scope, 'backend', existing.id))) {
+    return { status: 409, error: 'This host is already used outside your perimeter', code: 'BACKEND_HOST_UNAVAILABLE' };
+  }
+  if (!scope.grantee) return null;
+  if (existing) return opts.use ? grantedUse(scope.grantee, existing.id, opts.port ?? null) : null;
+  return opts.create && !(await mayCreateBackends(scope.grantee)) ? BACKEND_CREATE_FORBIDDEN : null;
 }
 
 /**
@@ -70,13 +88,47 @@ function urlHost(url: unknown): string | null {
   } catch { return raw; }
 }
 
-/** Backend entries of a service ({ backendId } or { host }). */
-async function backendsRefusal(scope: Scope, entries: unknown): Promise<Refusal | null> {
-  for (const entry of Array.isArray(entries) ? (entries as Body[]) : []) {
-    const backendId = str(entry.backendId);
-    if (backendId && !(await isInScope(scope, 'backend', backendId))) return notFound('Backend');
-    const refusal = await hostRefusal(scope, str(entry.host));
+/** The port a route URL targets (explicit, else the scheme's default), null when unreadable. */
+function urlPort(url: unknown): number | null {
+  const raw = typeof url === 'string' ? url.trim() : '';
+  try {
+    const u = new URL(raw.includes('://') ? raw : `tcp://${raw}`);
+    return u.port ? Number(u.port) : ({ 'http:': 80, 'https:': 443 } as Record<string, number>)[u.protocol] ?? null;
+  } catch { return null; }
+}
+
+interface Junction { backendId: string; port: number; protocol: string; weight: number }
+const sameJunction = (j: Junction, backendId: string, e: Body) =>
+  j.backendId === backendId && j.port === e.port && j.protocol === (str(e.protocol) ?? 'http') && j.weight === (typeof e.weight === 'number' ? e.weight : 1);
+
+/**
+ * Backend entries of a service ({ backendId } or { host }). `current`: the service's junctions (an edit) — for a scoped
+ * operator an entry identical to an existing junction is left alone, and every junction of a LOCKED backend must stay.
+ */
+async function backendsRefusal(scope: Scope, entries: unknown, current: Junction[] = []): Promise<Refusal | null> {
+  const list = Array.isArray(entries) ? (entries as Body[]) : [];
+  const resolved: Array<{ entry: Body; backendId: string | null }> = [];
+  for (const entry of list) {
+    const byId = str(entry.backendId);
+    if (byId && !(await isInScope(scope, 'backend', byId))) return notFound('Backend');
+    const host = str(entry.host);
+    const backendId = byId ?? (scope.grantee && host
+      ? (await prisma.backend.findFirst({ where: { host: { equals: host, mode: 'insensitive' } }, select: { id: true } }))?.id ?? null
+      : null);
+    resolved.push({ entry, backendId });
+  }
+  for (const { entry, backendId } of resolved) {
+    if (scope.grantee && backendId && current.some((j) => sameJunction(j, backendId, entry))) continue; // unchanged
+    const port = typeof entry.port === 'number' ? entry.port : null;
+    const refusal = str(entry.backendId)
+      ? (scope.grantee ? await grantedUse(scope.grantee, backendId!, port) : null)
+      : await hostRefusal(scope, str(entry.host), { use: true, port, create: true });
     if (refusal) return refusal;
+  }
+  if (!scope.grantee) return null;
+  for (const j of current) { // a LOCKED backend's junction is never removed nor changed by the operator
+    if ((await grantOf(scope.grantee, j.backendId))?.mode !== 'LOCKED') continue;
+    if (!resolved.some(({ entry, backendId }) => backendId === j.backendId && sameJunction(j, backendId, entry))) return BACKEND_LOCKED;
   }
   return null;
 }
@@ -85,7 +137,7 @@ async function backendsRefusal(scope: Scope, entries: unknown): Promise<Refusal 
 async function routeTargetRefusal(scope: Scope, entry: Body): Promise<Refusal | null> {
   const serviceId = str(entry.serviceId);
   if (serviceId) return (await isInScope(scope, 'service', serviceId)) ? null : notFound('Service');
-  return hostRefusal(scope, urlHost(entry.serviceUrl));
+  return hostRefusal(scope, urlHost(entry.serviceUrl), { use: true, port: urlPort(entry.serviceUrl), create: true });
 }
 
 export const scopedDomainCreate: RequestHandler = bodyGuard(async (scope, body) => {
@@ -113,7 +165,7 @@ export const scopedRouteUpdate: RequestHandler = bodyGuard(async (scope, body) =
   const serviceId = str(body.serviceId);
   if (serviceId && !(await isInScope(scope, 'service', serviceId))) return notFound('Service');
   // a TCP / UDP route (and a service-less HTTP one) targets its serviceUrl DIRECTLY: an edited one obeys the host rules
-  return 'serviceUrl' in body ? hostRefusal(scope, urlHost(body.serviceUrl)) : null;
+  return 'serviceUrl' in body ? hostRefusal(scope, urlHost(body.serviceUrl), { use: true, port: urlPort(body.serviceUrl), create: true }) : null;
 });
 
 export const scopedRouteBulk: RequestHandler = bodyGuard(async (scope, body) => {
@@ -126,10 +178,16 @@ export const scopedRouteBulk: RequestHandler = bodyGuard(async (scope, body) => 
 });
 
 /** Service create / update: its `backends` list. */
-export const scopedServiceBackends: RequestHandler = bodyGuard(async (scope, body) => backendsRefusal(scope, body.backends));
+export const scopedServiceBackends: RequestHandler = bodyGuard(async (scope, body, req) => {
+  if (body.backends === undefined) return null;
+  const current = scope.grantee && req.params.id
+    ? await prisma.serviceBackend.findMany({ where: { serviceId: String(req.params.id) }, select: { backendId: true, port: true, protocol: true, weight: true } })
+    : [];
+  return backendsRefusal(scope, body.backends, current);
+});
 /** Attaching ONE backend to a service. */
 export const scopedBackendAttach: RequestHandler = bodyGuard(async (scope, body) => backendsRefusal(scope, [body]));
 /** Creating a backend (idempotent on host): never hands back a backend of another perimeter. */
-export const scopedBackendCreate: RequestHandler = bodyGuard(async (scope, body) => hostRefusal(scope, str(body.host)));
+export const scopedBackendCreate: RequestHandler = bodyGuard(async (scope, body) => hostRefusal(scope, str(body.host), { create: true }));
 /** Editing an own backend (scopedBackend checked the row): a new host obeys the same rules as a created one. */
 export const scopedBackendUpdate: RequestHandler = bodyGuard(async (scope, body) => ('host' in body ? hostRefusal(scope, str(body.host)) : null));

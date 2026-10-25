@@ -15,6 +15,8 @@ import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
 import { clientViews } from '../../eeRegistry.js';
 import { scopedBackend } from '../../middleware/scopeGuards.js';
 import { scopedBackendCreate, scopedBackendUpdate } from '../../middleware/scopeBodyGuards.js';
+import { scopedBackendFull } from '../../middleware/backendGrantGuards.js';
+import { creatorGrant } from '../../utils/backendGrants.js';
 
 const router = Router();
 
@@ -115,6 +117,7 @@ router.post('/', requirePermission('backends:write'), validateBody(CreateBackend
         createdById: (await scopeFor(req))?.ownerId ?? null // scoped creator: owns it until a service uses it
       }
     });
+    await creatorGrant(await scopeFor(req))?.(backend.id); // P1 v2: a scoped operator gets FULL on what it created
 
     await logAudit({
       action: AuditAction.CREATE,
@@ -139,7 +142,7 @@ router.post('/', requirePermission('backends:write'), validateBody(CreateBackend
 // ===========================================
 // PUT /api/backends/:id
 // ===========================================
-router.put('/:id', scopedBackend, requirePermission('backends:write'), validateBody(UpdateBackendSchema), scopedBackendUpdate, async (req, res) => {
+router.put('/:id', scopedBackend, scopedBackendFull, requirePermission('backends:write'), validateBody(UpdateBackendSchema), scopedBackendUpdate, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = (req.body as BackendBody) || {};
@@ -210,7 +213,7 @@ router.put('/:id', scopedBackend, requirePermission('backends:write'), validateB
 // ===========================================
 // DELETE /api/backends/:id
 // ===========================================
-router.delete('/:id', scopedBackend, requirePermission('backends:delete'), async (req, res) => {
+router.delete('/:id', scopedBackend, scopedBackendFull, requirePermission('backends:delete'), async (req, res) => {
   try {
     const { id } = req.params;
     const backend = await prisma.backend.findUnique({
