@@ -32,6 +32,8 @@ describeRealDb('P1 v2 — backend grants: modes, ports, creation (real database)
     await prisma.route.create({ data: { name: `${T}-rBx`, domainId: id.dB, serviceId: id.sBx, serviceUrl: 'http://x:1', subdomain: 'rbx' } });
     j.lock = (await prisma.serviceBackend.create({ data: { serviceId: id.sBx, backendId: id.bLock, port: 80 } })).id;
     j.port = (await prisma.serviceBackend.create({ data: { serviceId: id.sBx, backendId: id.bPort, port: 9000 } })).id;
+    // an admin attached a backend NOT granted to opB on its service: invisible to it, never detached by it
+    j.other = (await prisma.serviceBackend.create({ data: { serviceId: id.sBx, backendId: id.bOther, port: 7777 } })).id;
   }, 30_000);
   afterAll(async () => { if (s) await (await import('./helpers/scopedSeed.js')).cleanupScoped(s); });
 
@@ -84,15 +86,23 @@ describeRealDb('P1 v2 — backend grants: modes, ports, creation (real database)
     await expectCode(call('opB', 'delete', `/api/services/${s.id.sBx}/backends/${j.port}`), 200); // PORT_SCOPED: detach allowed
   });
 
-  it('a service\'s backend list: the LOCKED junction must stay as it is; additions obey the modes', async () => {
-    const lockEntry = { backendId: s.id.bLock, port: 80, protocol: 'http', weight: 1 };
+  it('a service\'s backend list: the junctions it cannot detach (LOCKED, not granted) are kept when omitted — silently; its own ones follow the list', async () => {
+    const label: Record<string, string> = { [s.id.bLock]: 'bLock', [s.id.bOther]: 'bOther', [s.id.bPort]: 'bPort', [s.id.bFullR]: 'bFullR' };
+    const now = async () => (await junctions()).map((x) => [label[x.backendId], x.port]).sort();
     const put = (backends: object[]) => call('opB', 'put', `/api/services/${s.id.sBx}`, { backends });
-    await expectCode(put([{ backendId: s.id.bPort, port: 9001 }]), 403, 'BACKEND_LOCKED'); // drops it
-    await expectCode(put([{ ...lockEntry, port: 83 }, { backendId: s.id.bPort, port: 9001 }]), 403, 'BACKEND_LOCKED'); // changes it
-    await expectCode(put([lockEntry, { backendId: s.id.bPort, port: 9999 }]), 403, 'BACKEND_PORT_OUT_OF_RANGE');
-    await expectCode(put([lockEntry, { backendId: s.id.bOther, port: 80 }]), 404);
-    await expectCode(put([lockEntry, { backendId: s.id.bPort, port: 9001 }]), 200);
-    expect((await junctions()).map((x) => [x.backendId === s.id.bLock ? 'bLock' : 'bPort', x.port])).toEqual([['bLock', 80], ['bPort', 9001]]);
+    await expectCode(put([{ backendId: s.id.bLock, port: 83 }]), 403, 'BACKEND_LOCKED'); // a NEW junction on a locked backend
+    await expectCode(put([{ backendId: s.id.bPort, port: 9999 }]), 403, 'BACKEND_PORT_OUT_OF_RANGE');
+    await expectCode(put([{ backendId: s.id.bOther, port: 80 }]), 404);
+    const r = await put([{ backendId: s.id.bPort, port: 9001 }]); // omits bLock, bOther, bFullR and its other bPort ports
+    expect(r.status).toBe(200);
+    expect(await now()).toEqual([['bLock', 80], ['bOther', 7777], ['bPort', 9001]]); // FULL / PORT_SCOPED ones: detached by omission
+    // no oracle: the response shows the service as GET does — nothing of the backend it cannot see
+    const body = JSON.stringify(r.body);
+    expect([body.includes(s.id.bOther), body.includes(host.bOther), body.includes(`${s.T}-bOther`)]).toEqual([false, false, false]);
+    expect((r.body.backends as Array<{ backendId: string }>).map((b) => label[b.backendId]).sort()).toEqual(['bLock', 'bPort']);
+    // the locked junction sent unchanged: kept as it is (never duplicated nor recreated)
+    await expectCode(put([{ backendId: s.id.bLock, port: 80, protocol: 'http', weight: 1 }, { backendId: s.id.bPort, port: 9002 }]), 200);
+    expect(await now()).toEqual([['bLock', 80], ['bOther', 7777], ['bPort', 9002]]);
     await expectCode(call('opB', 'post', '/api/services', { name: `${s.T}-sNewL`, backends: [{ backendId: s.id.bLock, port: 80 }] }), 403, 'BACKEND_LOCKED');
     await expectCode(call('opB', 'post', '/api/services', { name: `${s.T}-sNewP`, backends: [{ backendId: s.id.bPort, port: 9002 }] }), 201);
   });

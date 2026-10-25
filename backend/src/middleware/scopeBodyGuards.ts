@@ -18,7 +18,7 @@ import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import prisma from '../config/database.js';
 import { scopeFor, scopeWhere, withScope, isInScope, type Scope } from '../utils/scope.js';
 import { delegatedHostRefusal } from './delegatedHost.js';
-import { grantOf, useRefusal, mayCreateBackends, BACKEND_LOCKED, BACKEND_CREATE_FORBIDDEN } from '../utils/backendGrants.js';
+import { grantOf, useRefusal, mayCreateBackends, BACKEND_CREATE_FORBIDDEN } from '../utils/backendGrants.js';
 
 type Body = Record<string, unknown>;
 interface Refusal { status: number; error: string; code?: string }
@@ -97,13 +97,15 @@ function urlPort(url: unknown): number | null {
   } catch { return null; }
 }
 
-interface Junction { backendId: string; port: number; protocol: string; weight: number }
+interface Junction { id?: string; backendId: string; port: number; protocol: string; weight: number }
 const sameJunction = (j: Junction, backendId: string, e: Body) =>
   j.backendId === backendId && j.port === e.port && j.protocol === (str(e.protocol) ?? 'http') && j.weight === (typeof e.weight === 'number' ? e.weight : 1);
 
 /**
  * Backend entries of a service ({ backendId } or { host }). `current`: the service's junctions (an edit) — for a scoped
- * operator an entry identical to an existing junction is left alone, and every junction of a LOCKED backend must stay.
+ * operator an entry identical to an existing junction is left alone. The junctions it cannot detach (a LOCKED backend's,
+ * a backend not granted to it) are PRESERVED by the handler whatever the list says (preservedJunctionIds) — silently:
+ * an omission is no change, and the response never shows a backend it cannot see.
  */
 async function backendsRefusal(scope: Scope, entries: unknown, current: Junction[] = []): Promise<Refusal | null> {
   const list = Array.isArray(entries) ? (entries as Body[]) : [];
@@ -125,13 +127,21 @@ async function backendsRefusal(scope: Scope, entries: unknown, current: Junction
       : await hostRefusal(scope, str(entry.host), { use: true, port, create: true });
     if (refusal) return refusal;
   }
-  if (!scope.grantee) return null;
-  for (const j of current) { // a LOCKED backend's junction is never removed nor changed by the operator
-    if ((await grantOf(scope.grantee, j.backendId))?.mode !== 'LOCKED') continue;
-    if (!resolved.some(({ entry, backendId }) => backendId === j.backendId && sameJunction(j, backendId, entry))) return BACKEND_LOCKED;
-  }
   return null;
 }
+
+/** P1 v2 — the junctions a scoped operator cannot detach: a LOCKED backend's, or a backend not granted to it. */
+async function protectedJunctionIds(grantee: string, current: Junction[]): Promise<string[]> {
+  const ids: string[] = [];
+  for (const j of current) {
+    const g = await grantOf(grantee, j.backendId);
+    if (j.id && (!g || g.mode === 'LOCKED')) ids.push(j.id);
+  }
+  return ids;
+}
+
+/** What scopedServiceBackends found protected on this request (none for anyone but a scoped operator). */
+export const preservedJunctionIds = (req: Request): string[] => (req as Request & { preservedJunctions?: string[] }).preservedJunctions ?? [];
 
 /** The service a route links: an existing one in the perimeter, or the one its URL will create. */
 async function routeTargetRefusal(scope: Scope, entry: Body): Promise<Refusal | null> {
@@ -181,9 +191,11 @@ export const scopedRouteBulk: RequestHandler = bodyGuard(async (scope, body) => 
 export const scopedServiceBackends: RequestHandler = bodyGuard(async (scope, body, req) => {
   if (body.backends === undefined) return null;
   const current = scope.grantee && req.params.id
-    ? await prisma.serviceBackend.findMany({ where: { serviceId: String(req.params.id) }, select: { backendId: true, port: true, protocol: true, weight: true } })
+    ? await prisma.serviceBackend.findMany({ where: { serviceId: String(req.params.id) }, select: { id: true, backendId: true, port: true, protocol: true, weight: true } })
     : [];
-  return backendsRefusal(scope, body.backends, current);
+  const refusal = await backendsRefusal(scope, body.backends, current);
+  if (!refusal && scope.grantee) (req as Request & { preservedJunctions?: string[] }).preservedJunctions = await protectedJunctionIds(scope.grantee, current);
+  return refusal;
 });
 /** Attaching ONE backend to a service. */
 export const scopedBackendAttach: RequestHandler = bodyGuard(async (scope, body) => backendsRefusal(scope, [body]));

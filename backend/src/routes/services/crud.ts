@@ -10,7 +10,8 @@ import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelp
 import { scopeFor } from '../../utils/scope.js';
 import { creatorGrant } from '../../utils/backendGrants.js';
 import { scopedService } from '../../middleware/scopeGuards.js';
-import { scopedServiceBackends } from '../../middleware/scopeBodyGuards.js';
+import { scopedServiceBackends, preservedJunctionIds } from '../../middleware/scopeBodyGuards.js';
+import { clientViews } from '../../eeRegistry.js';
 import { skipVerifyDecision } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 import { probeServiceInBackground } from '../../services/backendProbe/junctionProbe.js';
 
@@ -133,7 +134,8 @@ router.post('/', requirePermission('services:write'), validateBody(CreateService
     });
 
     probeServiceInBackground(service.id); // Track 2 brique 2: measure what the backends present (async)
-    res.status(201).json(service);
+    const viewer = await scopeFor(req);
+    res.status(201).json(viewer ? (await clientViews().clientServices(req, viewer, [service]))[0] : service); // as GET shows it
   } catch (error) {
     if ((error as { code?: string }).code === 'P2002') {
       return res.status(400).json({ error: 'Service with this host:port already exists' });
@@ -155,8 +157,13 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
     });
 
     if (!previous) return res.status(404).json({ error: 'Service not found' });
-    const normalizedBackends = updates.backends !== undefined ? await normalizeBackends(updates.backends, { onCreated: creatorGrant(await scopeFor(req)) }) : null;
-    const protocols = (normalizedBackends ?? previous.backends).map((b) => b.protocol);
+    const scope = await scopeFor(req);
+    // P1 v2: a scoped operator's list never touches the junctions it cannot detach (LOCKED / not granted): kept as they are
+    const preserved = previous.backends.filter((j) => preservedJunctionIds(req).includes(j.id));
+    const normalizedBackends = updates.backends !== undefined
+      ? (await normalizeBackends(updates.backends, { onCreated: creatorGrant(scope) })).filter((b) => !preserved.some((p) => p.backendId === b.backendId && p.port === b.port))
+      : null;
+    const protocols = (normalizedBackends ? [...normalizedBackends, ...preserved] : previous.backends).map((b) => b.protocol);
     const skipVerify = skipVerifyDecision({ requested: updates.insecureSkipVerify, stored: previous.insecureSkipVerify, protocols }); // Track 1 lot 2-bis
     if (!skipVerify.ok) { await cleanupOrphanEphemeralBackends(); return res.status(400).json({ error: skipVerify.error }); }
 
@@ -166,7 +173,7 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
     // Handle backends update if provided — atomic delete + create
     if (normalizedBackends) {
       await prisma.$transaction(async (tx) => {
-        await tx.serviceBackend.deleteMany({ where: { serviceId: id } });
+        await tx.serviceBackend.deleteMany({ where: { serviceId: id, id: { notIn: preserved.map((p) => p.id) } } });
         if (normalizedBackends.length > 0) {
           await tx.serviceBackend.createMany({
             data: normalizedBackends.map((b) => ({
@@ -232,7 +239,8 @@ router.put('/:id', scopedService, requirePermission('services:write'), validateB
     });
 
     probeServiceInBackground(id); // Track 2 brique 2: re-measure after a save (async, debounced)
-    res.json(service);
+    // a scoped account sees the service as GET shows it: never a backend outside its perimeter (no oracle)
+    res.json(scope ? (await clientViews().clientServices(req, scope, [service]))[0] : service);
   } catch (error) {
     console.error('Error updating service:', error);
     res.status(500).json({ error: 'Failed to update service' });
