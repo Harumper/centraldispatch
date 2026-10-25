@@ -62,6 +62,10 @@ describeRealDb('P1 v2-c — admin API of backend grants (real database)', dbUrl,
     expect([r.status, r.body.granted]).toEqual([200, 2]); // opA and kcA (OPERATOR, granted iA)
     const holders = (await s.prisma.backendAccessGrant.findMany({ where: { backendId: s.id.bG2 }, select: { userId: true } })).map((g) => g.userId).sort();
     expect(holders).toEqual([s.id.opA, s.id.kcA].sort());
+    // v2-d, an aid: opB's view counts the OTHER holders of each backend (a shared host suggests a port range)
+    const view = (await call('admin', 'get', url('opB'))).body as { holders: Record<string, number> };
+    expect(view.holders[s.id.bG2]).toBe(2);
+    expect((await call('admin', 'get', url('opA'))).body.holders[s.id.bG2]).toBe(1); // kcA only, never itself
   });
 
   it('an operator\'s backend list carries its access; an admin\'s carries none', async () => {

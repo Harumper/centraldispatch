@@ -144,6 +144,8 @@
       "submit": "Accorder à ses opérateurs",
       "done_one": "Accordé à {{count}} opérateur",
       "done_other": "Accordé à {{count}} opérateurs"
-    }
+    },
+    "sharedHint_one": "Cet hôte est déjà accordé à {{count}} autre compte : pensez plutôt à une plage de ports.",
+    "sharedHint_other": "Cet hôte est déjà accordé à {{count}} autres comptes : pensez plutôt à une plage de ports."
   }
 }

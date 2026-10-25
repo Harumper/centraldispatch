@@ -32,8 +32,11 @@ class BackendGrantService {
       where: { userId }, orderBy: { createdAt: 'asc' },
       select: { backendId: true, mode: true, portStart: true, portEnd: true, backend: { select: { name: true, host: true } } },
     });
+    // v2-d (an aid, not a rule): how many OTHER accounts hold each backend — a shared host is a hint for a port range
+    const others = await prisma.backendAccessGrant.groupBy({ by: ['backendId'], where: { userId: { not: userId } }, _count: { _all: true } });
     return {
       canCreateBackends: user.canCreateBackends,
+      holders: Object.fromEntries(others.map((o) => [o.backendId, o._count._all])) as Record<string, number>,
       // hostIsName: a name, not an IPv4 — prefilled from before the delegated host floor; its next host edit must be an address
       grants: rows.map((r) => ({ backendId: r.backendId, name: r.backend.name, host: r.backend.host, mode: r.mode, portStart: r.portStart, portEnd: r.portEnd, hostIsName: !net.isIPv4(r.backend.host) })),
     };

@@ -55,7 +55,7 @@ export default function BackendGrantsSection({ userId }: { userId: string }) {
       {rows.length === 0 ? <p className="text-sm text-content-muted">{t('backendGrants.empty')}</p> : (
         <ul className="space-y-2">
           {rows.map((r, i) => (
-            <BackendGrantRow key={r.backendId} row={r}
+            <BackendGrantRow key={r.backendId} row={r} sharedWith={data?.holders?.[r.backendId] ?? 0}
               onChange={(patch) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, ...patch } : x)))}
               onRemove={() => setRows((rs) => rs.filter((_, j) => j !== i))} />
           ))}

@@ -144,6 +144,8 @@
       "submit": "Grant to its operators",
       "done_one": "Granted to {{count}} operator",
       "done_other": "Granted to {{count}} operators"
-    }
+    },
+    "sharedHint_one": "This host is already granted to {{count}} other account: consider a port range instead.",
+    "sharedHint_other": "This host is already granted to {{count}} other accounts: consider a port range instead."
   }
 }

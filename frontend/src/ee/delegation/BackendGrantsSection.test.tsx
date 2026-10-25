@@ -28,7 +28,7 @@ const renderIt = async () => {
 beforeEach(async () => {
   vi.clearAllMocks(); await i18n.changeLanguage('en');
   api.list.mockResolvedValue({ data: BACKENDS }); api.getInstances.mockResolvedValue({ data: [{ id: 'd1', name: 'disp-a', role: 'DISPATCHER' }] });
-  api.get.mockResolvedValue({ canCreateBackends: false, grants: [
+  api.get.mockResolvedValue({ canCreateBackends: false, holders: { b1: 1, b2: 2 }, grants: [
     { backendId: 'b1', name: 'nas', host: '10.0.0.5', mode: 'PORT_SCOPED', portStart: 9000, portEnd: 9009, hostIsName: false },
     { backendId: 'b2', name: 'legacy', host: 'old.lan', mode: 'FULL', portStart: null, portEnd: null, hostIsName: true },
   ] });
@@ -59,6 +59,13 @@ describe('BackendGrantsSection', () => {
     await waitFor(() => expect(api.set).toHaveBeenCalledWith('op1', { canCreateBackends: true, grants: [
       { backendId: 'b1', mode: 'PORT_SCOPED', portStart: 9000, portEnd: 9009 }, { backendId: 'b2', mode: 'FULL' }, { backendId: 'b3', mode: 'LOCKED' },
     ] }));
+  });
+
+  it('v2-d: a FULL grant of a host other accounts hold gets the « consider a port range » aid; a port-scoped one does not', async () => {
+    await renderIt();
+    const [scoped, full] = screen.getAllByTestId('backend-grant-row');
+    expect(within(full).getByTestId('grant-shared-hint')).toHaveTextContent('already granted to 2 other accounts');
+    expect(within(scoped).queryByTestId('grant-shared-hint')).toBeNull();
   });
 
   it('a port-scoped row without its range blocks the save, with the reason', async () => {

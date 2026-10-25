@@ -6,7 +6,7 @@ import { MODES, rowError, type GrantRow } from './backendGrantModel';
 
 const input = 'px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
-export default function BackendGrantRow({ row, onChange, onRemove }: { row: GrantRow; onChange: (patch: Partial<GrantRow>) => void; onRemove: () => void }) {
+export default function BackendGrantRow({ row, onChange, onRemove, sharedWith = 0 }: { row: GrantRow; onChange: (patch: Partial<GrantRow>) => void; onRemove: () => void; sharedWith?: number }) {
   const { t } = useTranslation('delegation');
   const error = rowError(row);
   return (
@@ -28,6 +28,9 @@ export default function BackendGrantRow({ row, onChange, onRemove }: { row: Gran
         </>)}
       </div>
       <p className="text-xs text-content-muted">{t(`backendGrants.modeHint.${row.mode}`)}</p>
+      {sharedWith > 0 && row.mode === 'FULL' && (
+        <p className="text-xs text-warning" data-testid="grant-shared-hint">{t('backendGrants.sharedHint', { count: sharedWith })}</p>
+      )}
       {error && <p className="text-xs text-danger" role="alert">{t(`backendGrants.${error}`)}</p>}
     </li>
   );

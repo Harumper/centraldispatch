@@ -15,7 +15,8 @@ export const delegationApi = {
 export type BackendAccessMode = 'FULL' | 'PORT_SCOPED' | 'LOCKED';
 export interface BackendGrant { backendId: string; name: string; host: string; mode: BackendAccessMode; portStart: number | null; portEnd: number | null; hostIsName: boolean }
 export interface BackendGrantInput { backendId: string; mode: BackendAccessMode; portStart?: number | null; portEnd?: number | null }
-export interface BackendGrants { canCreateBackends: boolean; grants: BackendGrant[] }
+/** `holders`: per backend, how many OTHER accounts hold it (v2-d — an aid: a shared host suggests a port range). */
+export interface BackendGrants { canCreateBackends: boolean; grants: BackendGrant[]; holders?: Record<string, number> }
 
 export const backendGrantsApi = {
   get: (userId: string): Promise<BackendGrants> => api.get(`/delegation/users/${userId}/backend-grants`).then((r) => r.data),
