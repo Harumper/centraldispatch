@@ -14,7 +14,8 @@ import { normalizeBackends, cleanupOrphanEphemeralBackends } from './backendHelp
 import { scopedService } from '../../middleware/scopeGuards.js';
 import { scopedBackendAttach } from '../../middleware/scopeBodyGuards.js';
 import { scopedJunction } from '../../middleware/backendGrantGuards.js';
-import { scopeFor } from '../../utils/scope.js';
+import { scopeFor, visibleIds } from '../../utils/scope.js';
+import { clientViews } from '../../eeRegistry.js';
 import { creatorGrant } from '../../utils/backendGrants.js';
 import { normalizeSkipVerify } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 import { probeServiceJunctions, probeServiceInBackground } from '../../services/backendProbe/junctionProbe.js';
@@ -149,9 +150,16 @@ router.post('/:id/tls-probe', scopedService, requirePermission('services:write')
   try {
     const { id } = req.params;
     if (!(await prisma.service.findUnique({ where: { id }, select: { id: true } }))) return res.status(404).json({ error: 'Service not found' });
+    const startedAt = new Date();
     const probed = await probeServiceJunctions(id, { force: true });
     const junctions = await prisma.serviceBackend.findMany({ where: { serviceId: id }, include: { backend: true } });
-    res.json({ probed, junctions });
+    const scope = await scopeFor(req);
+    if (!scope) return res.json({ probed, junctions });
+    // a scoped account gets only the junctions of the backends it sees (as GET shows the service) — the count too: the
+    // probe itself is unchanged, its result is read back (attempted now = probed now), never another perimeter's backend
+    const visible = await visibleIds(req, scope, 'backend');
+    const shown = junctions.filter((j) => visible.has(j.backendId));
+    res.json({ probed: shown.filter((j) => j.tlsProbeAttemptAt && j.tlsProbeAttemptAt >= startedAt).length, junctions: clientViews().redactDeep(shown) });
   } catch (error) {
     console.error('Error probing backend TLS:', error);
     res.status(500).json({ error: 'Failed to probe backend TLS' });
@@ -220,7 +228,11 @@ router.post('/:id/backends/health', scopedService, requirePermission('services:w
       })
     );
 
-    res.json({ backends: results });
+    // a scoped account is told about the backends it sees only (the check itself ran on every junction, unchanged)
+    const scope = await scopeFor(req);
+    const visible = scope ? await visibleIds(req, scope, 'backend') : null;
+    const byJunction = new Map(service.backends.map((j) => [j.id, j.backendId]));
+    res.json({ backends: visible ? results.filter((r) => visible.has(byJunction.get(r.id) ?? '')) : results });
   } catch (error) {
     console.error('Error checking backends health:', error);
     res.status(500).json({ error: 'Failed to check backends health' });
