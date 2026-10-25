@@ -54,6 +54,7 @@
     "GET /api/delegation/cert-consumers/refusals",
     "GET /api/delegation/users/:userId/backend-grants",
     "GET /api/delegation/users/:userId/grants",
+    "GET /api/delegation/users/:userId/suggested-backend-grants",
     "GET /api/dns/local/check/:domain",
     "GET /api/dns/settings",
     "GET /api/dns/status",

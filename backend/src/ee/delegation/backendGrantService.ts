@@ -8,6 +8,7 @@
 import net from 'node:net';
 import prisma from '../../config/database.js';
 import type { BackendAccessMode } from '@prisma/client';
+import { suggestedGrants } from './backendGrantSuggest.js';
 
 export type BackendGrantErrorCode = 'USER_NOT_FOUND' | 'NOT_SCOPABLE' | 'BACKEND_NOT_FOUND' | 'INSTANCE_NOT_FOUND';
 export class BackendGrantError extends Error {
@@ -59,6 +60,12 @@ class BackendGrantService {
       })),
     ]);
     return this.list(userId);
+  }
+
+  /** v2-c finishing: what its perimeter uses but it is not granted — proposed only, nothing written (backendGrantSuggest.ts). */
+  async suggestions(userId: string) {
+    await grantee(userId);
+    return suggestedGrants(userId);
   }
 
   /** The shortcut: one backend granted to every OPERATOR granted this container (existing grants of it updated). */

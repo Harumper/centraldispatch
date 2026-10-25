@@ -2,7 +2,8 @@
 /**
  * P1 v2-c — /api/delegation/…/backend-grants, admin only (users:*): a CLIENT or a scoped account never reaches it (gate).
  *  - GET / PUT /users/:userId/backend-grants — an operator's granted backends (mode, port range) and its creation flag;
- *  - POST /instances/:traefikId/backend-grants — one backend granted to every operator of that container.
+ *  - POST /instances/:traefikId/backend-grants — one backend granted to every operator of that container;
+ *  - GET /users/:userId/suggested-backend-grants — what its perimeter uses but is not granted: PROPOSED, never written.
  */
 import { Router, type Response } from 'express';
 import { z } from 'zod';
@@ -36,6 +37,10 @@ function fail(res: Response, error: unknown, what: string) {
 
 router.get('/users/:userId/backend-grants', requirePermission('users:read'), async (req, res) => {
   try { res.json(await service.list(req.params.userId)); } catch (e) { fail(res, e, 'Reading the backend grants'); }
+});
+
+router.get('/users/:userId/suggested-backend-grants', requirePermission('users:read'), async (req, res) => {
+  try { res.json(await service.suggestions(req.params.userId)); } catch (e) { fail(res, e, 'Computing the suggested backend grants'); }
 });
 
 router.put('/users/:userId/backend-grants', requirePermission('users:write'), validateBody(SetSchema), async (req, res) => {

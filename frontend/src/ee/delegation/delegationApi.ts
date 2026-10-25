@@ -18,8 +18,12 @@ export interface BackendGrantInput { backendId: string; mode: BackendAccessMode;
 /** `holders`: per backend, how many OTHER accounts hold it (v2-d — an aid: a shared host suggests a port range). */
 export interface BackendGrants { canCreateBackends: boolean; grants: BackendGrant[]; holders?: Record<string, number> }
 
+/** v2-c finishing: what an operator's perimeter uses but it is not granted — PROPOSED (never written by this call). */
+export interface SuggestedGrant { backendId: string; name: string; host: string; exclusive: boolean; hostIsName: boolean; suggestedMode: 'FULL' | 'LOCKED'; via: Array<'junction' | 'routeUrl'> }
+
 export const backendGrantsApi = {
   get: (userId: string): Promise<BackendGrants> => api.get(`/delegation/users/${userId}/backend-grants`).then((r) => r.data),
+  suggestions: (userId: string): Promise<SuggestedGrant[]> => api.get(`/delegation/users/${userId}/suggested-backend-grants`).then((r) => r.data),
   set: (userId: string, body: { canCreateBackends: boolean; grants: BackendGrantInput[] }): Promise<BackendGrants> =>
     api.put(`/delegation/users/${userId}/backend-grants`, body).then((r) => r.data),
   /** The shortcut: one backend granted to every operator of a container. */

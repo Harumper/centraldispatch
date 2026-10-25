@@ -16,6 +16,7 @@ import { backendGrantsApi } from './delegationApi';
 import { rowError, toInput, toRow, type GrantRow } from './backendGrantModel';
 import BackendGrantRow from './BackendGrantRow';
 import BackendGrantShortcut from './BackendGrantShortcut';
+import BackendGrantSuggestions from './BackendGrantSuggestions';
 
 const select = 'px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-primary-500/50';
 
@@ -69,6 +70,7 @@ export default function BackendGrantsSection({ userId }: { userId: string }) {
         <button type="button" onClick={add} disabled={!adding} className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover disabled:opacity-50"><PlusIcon className="h-4 w-4" />{t('backendGrants.add')}</button>
       </div>
       <button type="button" className={BTN_PRIMARY} disabled={!dirty || invalid || save.isPending} onClick={() => save.mutate()}>{t('backendGrants.save')}</button>
+      <BackendGrantSuggestions userId={userId} current={data} disabled={dirty} />
       <BackendGrantShortcut backends={backends} />
     </div>
   );

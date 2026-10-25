@@ -146,6 +146,20 @@
       "done_other": "Granted to {{count}} operators"
     },
     "sharedHint_one": "This host is already granted to {{count}} other account: consider a port range instead.",
-    "sharedHint_other": "This host is already granted to {{count}} other accounts: consider a port range instead."
+    "sharedHint_other": "This host is already granted to {{count}} other accounts: consider a port range instead.",
+    "suggest": {
+      "title": "Backends used by this perimeter, not granted",
+      "intro": "The services of its perimeter use these backends, but nothing is granted to it on them: it does not see them. The proposed mode follows their use — change it before granting. Nothing is granted without your confirmation.",
+      "empty": "Every backend used by this perimeter is granted.",
+      "exclusive": "Exclusive",
+      "shared": "Shared",
+      "exclusiveHint": "Used by this perimeter only: full access is proposed.",
+      "sharedHint": "Also used outside this perimeter (or reached by a route URL only): locked access is proposed.",
+      "grant": "Grant",
+      "grantAll": "Grant all (with these modes)",
+      "saveFirst": "Save the changes of the list above first.",
+      "granted_one": "{{count}} backend granted",
+      "granted_other": "{{count}} backends granted"
+    }
   }
 }
