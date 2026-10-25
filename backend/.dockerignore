@@ -8,3 +8,12 @@ coverage
 backups
 .env
 .env.*
+# Runtime directories populated on a local working copy (never needed by the build): copied into the image, Docker's
+# copy-up would lay them (root-owned) over an empty volume at its first mount and the API (uid 2000) could no longer
+# write there. The image creates the mount points it owns itself (Dockerfile.prod).
+traefik-instances
+certs
+vpn
+agent-releases
+# data/canvas-state.json is a stale local canvas state: absent, the API starts from its default state
+data
