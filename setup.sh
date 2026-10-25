@@ -323,7 +323,26 @@ fi  # SKIP_ENV
 
 # Create necessary directories
 echo -e "${BLUE}[*] Creating directories...${NC}"
-mkdir -p "$SCRIPT_DIR/certs" "$SCRIPT_DIR/backups" # backups: a host directory, copied off the machine as is
+mkdir -p "$SCRIPT_DIR/certs"
+
+# Backups (F3): sensitive, so never readable by the host's other users — group cd-backups, directory 2750 owned by the
+# API's uid (2000) with setgid (every archive inherits the group), archives 0640. The user running this script joins
+# the group: rsync / scp them off the machine without root. Idempotent (also fixes a directory created before).
+BACKUPS_DIR=$(sed -n 's/^HOST_BACKUPS_PATH=//p' "$ENV_FILE" 2>/dev/null | tail -1); BACKUPS_DIR=${BACKUPS_DIR:-$SCRIPT_DIR/backups}
+AS_ROOT=""; [ "$(id -u)" -ne 0 ] && AS_ROOT="sudo"
+BACKUPS_ADMIN=${SUDO_USER:-$(id -un)}
+protect_backups() { # every step chained: the first failure (sudo refused, no groupadd…) returns, never aborts the install
+    $AS_ROOT groupadd -f cd-backups \
+      && { [ "$BACKUPS_ADMIN" = root ] || $AS_ROOT usermod -aG cd-backups "$BACKUPS_ADMIN"; } \
+      && $AS_ROOT mkdir -p "$BACKUPS_DIR" && $AS_ROOT chown 2000:cd-backups "$BACKUPS_DIR" && $AS_ROOT chmod 2750 "$BACKUPS_DIR" \
+      && $AS_ROOT find "$BACKUPS_DIR" -maxdepth 1 -type f -name '*.tar.gz' -exec chgrp cd-backups {} + -exec chmod 0640 {} +
+}
+if { [ -z "$AS_ROOT" ] || sudo -n true 2>/dev/null || [ -t 0 ]; } && protect_backups; then
+    echo -e "${GREEN}[✓] Backups in $BACKUPS_DIR — group cd-backups ($BACKUPS_ADMIN is a member; log in again to use it)${NC}"
+else
+    mkdir -p "$BACKUPS_DIR" 2>/dev/null || true
+    echo -e "${YELLOW}[!] Backups not protected yet (root needed) — run: sudo groupadd -f cd-backups; sudo usermod -aG cd-backups $BACKUPS_ADMIN; sudo chown 2000:cd-backups $BACKUPS_DIR; sudo chmod 2750 $BACKUPS_DIR (the API re-applies 2750 at start anyway)${NC}"
+fi
 
 # Create Docker network if it doesn't exist
 echo -e "${BLUE}[*] Creating Docker network...${NC}"

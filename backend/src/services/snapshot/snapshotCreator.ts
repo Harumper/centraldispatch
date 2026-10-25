@@ -17,6 +17,9 @@ import {
   type SnapshotSource,
 } from './types.js';
 
+/** F3: owner read-write, the directory's group (cd-backups, inherited through its setgid bit) read, nobody else. */
+export const ARCHIVE_MODE = 0o640;
+
 export interface CreateSnapshotOptions {
   level?: SnapshotLevel;
   source?: SnapshotSource;
@@ -127,6 +130,7 @@ export async function createSnapshot(
       { gzip: true, cwd: stagingDir, file: archivePath, portable: true },
       entries
     );
+    await fs.chmod(archivePath, ARCHIVE_MODE);
   } finally {
     await fs.rm(stagingDir, { recursive: true, force: true });
   }

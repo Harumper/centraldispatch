@@ -9,7 +9,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
-import { createSnapshot } from './snapshot/snapshotCreator.js';
+import { createSnapshot, ARCHIVE_MODE } from './snapshot/snapshotCreator.js';
 import {
   listSnapshots, readSnapshot, deleteSnapshot, cleanupSnapshots,
   type SnapshotListItem,
@@ -146,6 +146,7 @@ class SnapshotService {
     const destPath = path.join(this.storageDir, safe);
     await fs.mkdir(this.storageDir, { recursive: true });
     await fs.writeFile(destPath, buffer);
+    await fs.chmod(destPath, ARCHIVE_MODE); // F3: like a created archive
     // Validate by trying to read it; if malformed the reader throws.
     await readSnapshot(this.storageDir, safe);
     return safe;

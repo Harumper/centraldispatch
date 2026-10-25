@@ -7,11 +7,17 @@ set -e
 APP_UID=2000
 APP_GID=2000
 if [ "$(id -u)" = "0" ]; then
-  for dir in /app/traefik-instances /app/certs /app/vpn /run/vpn-enroll /app/agent-releases /app/backups /app/data; do
+  for dir in /app/traefik-instances /app/certs /app/vpn /run/vpn-enroll /app/agent-releases /app/data; do
     [ -d "$dir" ] || continue
     chown "$APP_UID:$APP_GID" "$dir" # the mount root itself (setup.sh creates certs/ as whoever runs it), never recursively
     find "$dir" -xdev -user 0 -exec chown "$APP_UID:$APP_GID" {} +
   done
+  # Backups (F3): the snapshots' host directory — its OWNER only: the group (cd-backups, set by setup.sh) and the setgid
+  # bit are kept, so every archive inherits that group; 2750 re-asserted: never readable by the host's other users.
+  if [ -d /app/backups ]; then
+    chown "$APP_UID" /app/backups && chmod 2750 /app/backups
+    find /app/backups -xdev -user 0 -exec chown "$APP_UID" {} +
+  fi
   # Master HA: an edge's run/ was handed to haproxy (uid 99) while the API was root; it is now the API's own 0770
   # directory, the edge running in the API's group (its admin socket 0660) — see ee/masterHa/edge.ts.
   for run in /app/traefik-instances/*-edge/run; do
