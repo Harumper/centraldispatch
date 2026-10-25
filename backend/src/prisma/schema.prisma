@@ -473,6 +473,7 @@ model Backend {
   meshNode        MeshNode?        @relation(fields: [meshNodeId], references: [id], onDelete: Restrict)
   /// Lot 6 (ee/agent): the cert agent running on this backend (a CertConsumer bound to it).
   certAgent       CertConsumer?    @relation("BackendCertAgent")
+  accessGrants    BackendAccessGrant[]                         // P1 v2: the scoped operators it is granted to
 
   // Delegation: the account that created it. A service-less backend is in the perimeter of its
   // scoped creator only (utils/scope.ts). Neutral otherwise.
@@ -1182,6 +1183,10 @@ model User {
   @@index([role])
   @@index([status])
   instanceGrants  UserInstanceGrant[] // delegation: containers granted to a CLIENT
+  /// P1 v2: backends granted to a scoped OPERATOR (its target perimeter), each with a mode
+  backendAccessGrants BackendAccessGrant[]
+  /// P1 v2: a scoped OPERATOR may create a NEW backend host (under the delegated host floor) — granted FULL on it. Off: admin-only
+  canCreateBackends Boolean @default(false)
 }
 
 // Legacy model - kept for migration, will be deprecated
@@ -1652,6 +1657,35 @@ model VpnPendingEnrollment {
 // Delegation (opt-in, DELEGATION_ENABLED) — per-container client accounts
 // ===========================================
 // A CLIENT user is granted one or more containers; its perimeter is their subtree.
+/// P1 v2 — what a scoped OPERATOR may do with a backend granted to it (its target perimeter):
+/// FULL (edit its host under the delegated host floor, attach it), PORT_SCOPED (a shared backend: attach / junctions only
+/// on ports within portStart..portEnd), LOCKED (on one of its services, read-only — its routes can still be toggled).
+enum BackendAccessMode {
+  FULL
+  PORT_SCOPED
+  LOCKED
+}
+
+/// P1 v2 — a backend granted to a scoped OPERATOR. No grant = not visible, not usable (default deny); owner / admin,
+/// CLIENT and VIEWER are not concerned. One port range per grant (mandatory in PORT_SCOPED, optional in FULL).
+model BackendAccessGrant {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  backendId   String
+  backend     Backend           @relation(fields: [backendId], references: [id], onDelete: Cascade)
+  mode        BackendAccessMode @default(LOCKED)
+  portStart   Int?
+  portEnd     Int?
+  createdById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@unique([userId, backendId])
+  @@index([backendId])
+  @@map("backend_access_grants")
+}
+
 model UserInstanceGrant {
   id         String          @id @default(uuid())
   userId     String
