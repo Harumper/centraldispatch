@@ -67,6 +67,7 @@ export async function seedScoped(dbUrl: string, tag: string): Promise<Seed> {
   });
   app.use(clientGate); // the CORE gate: hands CLIENT and scoped sessions to the module's gate
   for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
+  app.use('/api/delegation', devModeAuth, delegationModule.router); // the module's own admin routes, mounted as index.ts does
   // the delegated host rule reads the Docker networks (the CD host's own addresses): no socket in the CI test job
   const { docker } = await import('../../../src/services/traefik/dockerClient.js');
   jest.spyOn(docker, 'listNetworks').mockResolvedValue([] as never);

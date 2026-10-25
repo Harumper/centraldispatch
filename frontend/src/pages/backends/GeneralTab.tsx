@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Backend } from '../../types/models';
 import { PencilIcon } from '@heroicons/react/24/outline';
 import { INPUT_CLASS } from '../../lib/ui';
+import { canEditBackend, portRange } from '../../lib/backendAccess';
 
 
 function InfoCard({ label, value }: { label: string; value: string }) {
@@ -50,13 +51,18 @@ export default function BackendGeneralTab({ backend, onSave, isSaving }: General
     <div>
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('backends:general.information')}</h2>
-        {!isEditing && (
+        {!isEditing && canEditBackend(backend.access) && (
           <button onClick={() => setIsEditing(true)} className="p-2 text-content-secondary hover:text-content-primary hover:bg-surface-tertiary rounded-lg" aria-label={t('common:edit')}>
             <PencilIcon className="h-4 w-4" />
           </button>
         )}
       </div>
 
+      {!canEditBackend(backend.access) && (
+        <p className="mb-4 text-sm rounded-lg p-3 border text-warning bg-warning-bg border-warning-border" data-testid="backend-access-notice">
+          {portRange(backend.access) ? t('backends:access.noticePorts', { start: portRange(backend.access)![0], end: portRange(backend.access)![1] }) : t('backends:access.notice')}
+        </p>
+      )}
       {isEditing ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">

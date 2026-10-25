@@ -137,5 +137,15 @@
     },
     "remoteTitle": "Remote backend (via VPN)",
     "remoteDesc": "A machine outside your local network (another site, behind NAT), joined through the CentralDispatch VPN."
+  },
+  "access": {
+    "locked": "Managed by the administrator",
+    "lockedHint": "You use it as it is: host, port and weight are not changed here, and it cannot be detached. Your routes can still be switched on and off.",
+    "ports": "Ports {{start}}–{{end}}",
+    "portScopedHint": "Shared backend: you use it only on your ports {{start}} to {{end}}, without changing it.",
+    "rangeHint": "Your ports on this backend: {{start}} to {{end}}.",
+    "notice": "This backend is managed by the administrator: you can neither change nor delete it.",
+    "noticePorts": "Shared backend: you use it on your ports {{start}} to {{end}}, without changing or deleting it.",
+    "portOutOfRange": "Port outside your range ({{start}}–{{end}})"
   }
 }

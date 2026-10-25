@@ -279,6 +279,8 @@ export interface Backend {
   meshNode?: { id: string; name: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED' } | null;
   /** Lot T5 (Pro, agents on): the cert agent running there — its id only (absent otherwise). */
   certAgent?: { id: string } | null;
+  /** P1 v2: a scoped operator's access on it (mode, port range) — absent for anyone unrestricted. */
+  access?: import('../lib/backendAccess').BackendAccess;
 }
 
 export interface ServiceBackend {

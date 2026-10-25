@@ -7,6 +7,7 @@ import DataViewListItem from '../../components/DataView/DataViewListItem';
 import type { Backend } from '../../types/models';
 import { reachabilityClasses } from '../../lib/backendReachability';
 import { useBackendLocation } from './useBackendLocation';
+import { accessBadgeOf } from '../../lib/backendAccess';
 
 interface Props { backend: Backend; onCheck?: (id: string) => void; isChecking?: boolean }
 
@@ -18,6 +19,7 @@ export default function BackendListItem({ backend: b, onCheck, isChecking }: Pro
   const location = useBackendLocation(b);
   const badges = [
     ...(location ? [location] : []),
+    ...(accessBadgeOf(b.access, t) ? [accessBadgeOf(b.access, t)!] : []), // P1 v2: a scoped operator's access
     ...(b.ephemeral ? [{ label: t('backends:ephemeral', { defaultValue: 'temp' }), className: 'badge-warning' }] : []),
     ...(usageCount === 0 ? [{ label: t('backends:unused'), className: 'bg-warning-bg text-warning' }] : []),
   ];

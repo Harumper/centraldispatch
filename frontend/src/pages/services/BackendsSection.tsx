@@ -20,6 +20,9 @@ import BackendTlsProbePanel from './BackendTlsProbePanel';
 import BackendJunctionRow from './BackendJunctionRow';
 import TabSection from './TabSection';
 import { useJunctionPostures } from './useJunctionPostures';
+import { useBackendAccess } from '../../hooks/useBackendAccess';
+import BackendAccessBadge from '../../components/BackendAccessBadge';
+import { isLocked, portAllowed, portRange } from '../../lib/backendAccess';
 
 interface BackendsSectionProps {
   service: Service;
@@ -38,7 +41,7 @@ const rowInput = 'px-3 py-2 bg-surface-tertiary border border-border-secondary r
  * junction (BackendJunctionRow: name link, protocol chip, LAN / VPN, posture, health in words, probe facts).
  */
 export default function BackendsSection({ service, onRefresh }: BackendsSectionProps) {
-  const { t } = useTranslation(['services', 'common']);
+  const { t } = useTranslation(['services', 'common', 'backends']);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const { values, setValues, setService, validate } = useServiceForm(null, {
@@ -83,6 +86,8 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
 
   const backendCount = service.backends?.length || 0;
   const postures = useJunctionPostures(service);
+  const access = useBackendAccess(); // P1 v2: a scoped operator's mode on each backend (empty: unrestricted)
+  const nameOf = (id: string | null, host: string) => service.backends?.find((j) => j.backendId === id)?.backend?.name ?? host;
   const weighted = service.lbStrategy === 'WEIGHTED';
   const title = (
     <span className="inline-flex flex-wrap items-center gap-2">
@@ -106,17 +111,29 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
             <span>{t('services:backends.backend')}</span><span>{t('services:backends.port')}</span><span>{t('services:backends.protocol')}</span>
             <span>{weighted ? t('services:backends.weight') : ''}</span><span />
           </div>
-          {form.backends.map((d, i) => (
+          {form.backends.map((d, i) => {
+            const a = d.backendId ? access.get(d.backendId) : undefined;
+            const range = portRange(a);
+            if (isLocked(a)) return ( // P1 v2: kept exactly as it is — no field, no remove (the server refuses any change)
+              <div key={i} className={`${EDIT_GRID} items-center text-sm`} data-testid="backend-row-locked">
+                <span className="inline-flex items-center gap-2 min-w-0"><span className="truncate text-content-primary">{nameOf(d.backendId, d.host)}</span><BackendAccessBadge access={a} /></span>
+                <span className="font-mono text-content-secondary">{d.port}</span><span className="font-mono text-content-secondary">{d.protocol}</span>
+                <span className="text-content-secondary">{weighted ? d.weight : ''}</span><span />
+              </div>
+            );
+            return (
             <div key={i} className={`${EDIT_GRID} items-center`}>
               <BackendInput
                 value={{ backendId: d.backendId, host: d.host, ephemeral: d.ephemeral }}
                 onChange={(v) => updateRow(i, v)}
               />
               <input
-                type="number" min={1} max={65535} value={d.port}
+                type="number" min={range?.[0] ?? 1} max={range?.[1] ?? 65535} value={d.port}
                 onChange={(e) => updateRow(i, { port: parseInt(e.target.value) || 0 })}
                 placeholder={t('services:backends.port')}
-                className={rowInput}
+                aria-invalid={!portAllowed(a, d.port) || undefined}
+                title={range ? t('backends:access.ports', { start: range[0], end: range[1] }) : undefined}
+                className={`${rowInput} ${portAllowed(a, d.port) ? '' : 'border-danger'}`}
               />
               <select value={d.protocol} onChange={(e) => updateRow(i, { protocol: e.target.value })} className={rowInput}>
                 <option value="http">http</option>
@@ -138,7 +155,8 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
                 <XMarkIcon className="h-5 w-5" />
               </button>
             </div>
-          ))}
+            );
+          })}
           <button onClick={() => setService({ backends: [...form.backends, emptyBackendRow()] })}
             className="flex items-center gap-1 text-sm text-link hover:text-link-hover py-1">
             <PlusIcon className="h-4 w-4" /> {t('services:backends.addBackend')}
@@ -180,7 +198,7 @@ export default function BackendsSection({ service, onRefresh }: BackendsSectionP
       ) : (<>
         <TabSection title={title} action={editButton} testId="backends-section">
           {service.backends?.length
-            ? <ul className="space-y-3">{service.backends.map((j) => <BackendJunctionRow key={j.id} j={j} weighted={weighted} posture={postures.get(j.id)} />)}</ul>
+            ? <ul className="space-y-3">{service.backends.map((j) => <BackendJunctionRow key={j.id} j={j} weighted={weighted} posture={postures.get(j.id)} access={access.get(j.backendId)} />)}</ul>
             : <p className="text-content-muted text-center py-4">{t('services:backends.noBackends')}</p>}
         </TabSection>
         <TabSection title={t('services:backends.healthCheckTitle')} help={t('services:backends.healthCheckHelp')} testId="health-section">

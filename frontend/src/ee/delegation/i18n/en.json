@@ -105,5 +105,45 @@
     "secretDone": "I copied the secret",
     "refusals": "Broker refusals (outside a perimeter)",
     "noRefusal": "No refusal recorded."
+  },
+  "backendGrants": {
+    "title": "Granted backends",
+    "intro": "A scoped operator only uses these backends, each in its mode — its target perimeter, nothing else of your network. A backend not granted is invisible to it.",
+    "canCreate": "May add new backend hosts",
+    "canCreateHint": "Off: only an administrator adds a host. On: the operator adds hosts (an IPv4 address outside the CentralDispatch host and other perimeters) and they are granted to it with full access.",
+    "empty": "No backend granted: the operator sees and uses no backend.",
+    "add": "Grant",
+    "addPlaceholder": "Choose a backend…",
+    "remove": "Remove access",
+    "modeLabel": "Mode",
+    "mode": {
+      "LOCKED": "Locked",
+      "PORT_SCOPED": "Port range",
+      "FULL": "Full"
+    },
+    "modeHint": {
+      "LOCKED": "Read-only on its services: it uses it as it is, without attaching it elsewhere, changing or detaching it. Its routes can still be switched on and off.",
+      "PORT_SCOPED": "Shared backend: it attaches it only on the ports of its range, never changing or deleting it.",
+      "FULL": "It edits it (its host stays an allowed address) and attaches it; an optional range limits its ports."
+    },
+    "portStart": "Start port",
+    "portEnd": "End port",
+    "hostIsName": "DNS name, outside the address rule",
+    "hostIsNameHint": "Granted before the « IPv4 address only » rule: it works, but the operator's next host edit will have to be an address. Your call.",
+    "save": "Save access",
+    "saved": "Access saved",
+    "saveFailed": "The access could not be saved",
+    "rangeRequired": "A port range is required for this mode.",
+    "rangeBoth": "Give both ends of the range (1 to 65535).",
+    "rangeOrder": "The range ends before it starts.",
+    "shortcut": {
+      "title": "Grant a backend to every operator of a container",
+      "intro": "For a backend shared by the delegates of one Dispatcher: every operator with this container in its perimeter gets the access (an existing access is updated).",
+      "container": "Container…",
+      "backend": "Backend…",
+      "submit": "Grant to its operators",
+      "done_one": "Granted to {{count}} operator",
+      "done_other": "Granted to {{count}} operators"
+    }
   }
 }

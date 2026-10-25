@@ -105,5 +105,45 @@
     "secretDone": "J'ai copié le secret",
     "refusals": "Refus du brokeur (hors périmètre)",
     "noRefusal": "Aucun refus enregistré."
+  },
+  "backendGrants": {
+    "title": "Backends accordés",
+    "intro": "Un opérateur délimité n'utilise que ces backends, chacun dans son mode — c'est son périmètre de cibles, rien d'autre de votre réseau. Un backend non accordé lui est invisible.",
+    "canCreate": "Peut ajouter de nouveaux hôtes de backend",
+    "canCreateHint": "Désactivé : seul un administrateur ajoute un hôte. Activé : l'opérateur ajoute des hôtes (une adresse IPv4 hors de l'hôte CentralDispatch et des autres périmètres) et ils lui sont accordés en accès complet.",
+    "empty": "Aucun backend accordé : l'opérateur ne voit et n'utilise aucun backend.",
+    "add": "Accorder",
+    "addPlaceholder": "Choisir un backend…",
+    "remove": "Retirer l'accès",
+    "modeLabel": "Mode",
+    "mode": {
+      "LOCKED": "Verrouillé",
+      "PORT_SCOPED": "Plage de ports",
+      "FULL": "Complet"
+    },
+    "modeHint": {
+      "LOCKED": "Lecture seule sur ses services : il l'utilise tel quel, sans l'attacher ailleurs, le modifier ni le détacher. Ses routes restent activables.",
+      "PORT_SCOPED": "Backend partagé : il l'attache seulement sur les ports de sa plage, sans jamais le modifier ni le supprimer.",
+      "FULL": "Il le modifie (son hôte reste une adresse autorisée) et l'attache ; une plage facultative limite ses ports."
+    },
+    "portStart": "Port de début",
+    "portEnd": "Port de fin",
+    "hostIsName": "Nom DNS, hors règle d'adresse",
+    "hostIsNameHint": "Accordé avant la règle « adresse IPv4 seulement » : il fonctionne, mais sa prochaine modification d'hôte par l'opérateur devra être une adresse. À vous de décider.",
+    "save": "Enregistrer les accès",
+    "saved": "Accès enregistrés",
+    "saveFailed": "Les accès n'ont pas pu être enregistrés",
+    "rangeRequired": "Une plage de ports est obligatoire pour ce mode.",
+    "rangeBoth": "Indiquez les deux bornes de la plage (1 à 65535).",
+    "rangeOrder": "La plage se termine avant de commencer.",
+    "shortcut": {
+      "title": "Accorder un backend à tous les opérateurs d'un conteneur",
+      "intro": "Pour un backend partagé par les délégués d'un même Dispatcher : chaque opérateur ayant ce conteneur dans son périmètre reçoit l'accès (un accès existant est mis à jour).",
+      "container": "Conteneur…",
+      "backend": "Backend…",
+      "submit": "Accorder à ses opérateurs",
+      "done_one": "Accordé à {{count}} opérateur",
+      "done_other": "Accordé à {{count}} opérateurs"
+    }
   }
 }

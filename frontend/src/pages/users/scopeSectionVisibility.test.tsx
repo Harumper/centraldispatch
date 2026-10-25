@@ -22,7 +22,12 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: state.delegation }) }));
-vi.mock('../../eeModules', () => ({ eeLazy: () => ({ userId, role }: { userId: string; role: string }) => <div data-testid="scope-section">{userId}:{role}</div>, isEeAvailable: () => true }));
+// one stand-in per ee export: the perimeter section and (P1 v2-c) an operator's backend grants
+vi.mock('../../eeModules', () => ({
+  eeLazy: (_module: string, name: string) => ({ userId, role }: { userId: string; role?: string }) =>
+    <div data-testid={name === 'ScopeSection' ? 'scope-section' : `ee-${name}`}>{userId}:{role}</div>,
+  isEeAvailable: () => true,
+}));
 const { default: UserDetail } = await import('./UserDetail');
 
 const client = { id: 'c1', name: 'Client', email: 'client@example.fr', role: 'CLIENT', status: 'ACTIVE', useKeycloakRole: false, loginCount: 0, lastLoginAt: null, notes: '' };
@@ -38,6 +43,17 @@ describe('perimeter section', () => {
     state.user = { ...client, role };
     await renderPage();
     expect(await screen.findByTestId('scope-section')).toHaveTextContent(`c1:${role}`);
+  });
+  it('P1 v2-c: an OPERATOR account also gets its backend grants; a VIEWER / CLIENT does not', async () => {
+    state.user = { ...client, role: 'OPERATOR' };
+    await renderPage();
+    expect(await screen.findByTestId('ee-BackendGrantsSection')).toHaveTextContent('c1');
+  });
+  it.each(['CLIENT', 'VIEWER'])('%s account → no backend grants section', async (role) => {
+    state.user = { ...client, role };
+    await renderPage();
+    await screen.findByTestId('scope-section');
+    expect(screen.queryByTestId('ee-BackendGrantsSection')).toBeNull();
   });
   it('module off → hidden', async () => {
     state.delegation = false;

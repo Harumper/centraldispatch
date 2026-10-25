@@ -80,3 +80,24 @@ describe('BackendDetail layout contract', () => {
     expect(screen.queryByText('backends:detail.reachable')).toBeNull();
   });
 });
+
+describe('BackendDetail — a scoped operator\'s access (P1 v2)', () => {
+  beforeEach(() => { state.check.mockClear(); });
+  it('LOCKED / PORT_SCOPED: a notice instead of the edit button, and no danger zone; FULL: both as usual', async () => {
+    state.backend = { ...base, access: { mode: 'LOCKED', portStart: null, portEnd: null } };
+    const { unmount } = renderPage();
+    expect(await screen.findByTestId('backend-access-notice')).toHaveTextContent('backends:access.notice');
+    expect(screen.queryByRole('button', { name: 'common:edit' })).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(3); // no « Danger zone » tab
+    unmount();
+    state.backend = { ...base, access: { mode: 'PORT_SCOPED', portStart: 9000, portEnd: 9009 } };
+    const second = renderPage();
+    expect(await screen.findByTestId('backend-access-notice')).toHaveTextContent('backends:access.noticePorts');
+    second.unmount();
+    state.backend = { ...base, access: { mode: 'FULL', portStart: null, portEnd: null } };
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'common:edit' })).toBeInTheDocument();
+    expect(screen.queryByTestId('backend-access-notice')).toBeNull();
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+  });
+});

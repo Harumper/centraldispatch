@@ -9,6 +9,7 @@ import { Router } from 'express';
 import prisma from '../../config/database.js';
 import type { DelegationHooks, CertBrokerHooks } from '../../eeRegistry.js';
 import grantRoutes from './grantRoutes.js';
+import backendGrantRoutes from './backendGrantRoutes.js';
 import certConsumerRoutes from './certBroker/consumerAdminRoutes.js';
 import certBrokerRoutes from './certBroker/brokerRoutes.js';
 import { startBrokerBackground } from './certBroker/brokerBackground.js';
@@ -20,6 +21,7 @@ import { redactDeep, clientInstanceList, clientInstance, clientServices, clientR
 
 export const router = Router();
 router.use('/', grantRoutes);
+router.use('/', backendGrantRoutes); // P1 v2-c: an operator's granted backends (admin)
 router.use('/', certConsumerRoutes); // lot 4: the broker consumers (admin)
 
 /** Lot 4: the DNS-01 broker for MACHINE consumers — token-authenticated, mounted before the session routes. */

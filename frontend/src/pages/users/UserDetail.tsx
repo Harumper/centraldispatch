@@ -25,6 +25,7 @@ const SELECT_CLASS = INPUT_CLASS;
 // Delegation module: fetched only when an admin opens a CLIENT / VIEWER / OPERATOR account with the
 // module on — the client's containers, or a staff perimeter (none = full access). Never for an ADMIN.
 const ScopeSection = eeLazy<{ userId: string; role: 'CLIENT' | 'VIEWER' | 'OPERATOR' }>('delegation', 'ScopeSection');
+const BackendGrantsSection = eeLazy<{ userId: string }>('delegation', 'BackendGrantsSection'); // P1 v2-c: an operator's target perimeter
 
 export default function UserDetail() {
   const { id } = useParams<{ id: string }>();
@@ -180,6 +181,9 @@ export default function UserDetail() {
 
       {delegation && user.role !== 'ADMIN' && currentUser?.role === 'ADMIN' && (
         <Suspense fallback={null}><ScopeSection userId={user.id} role={user.role} /></Suspense>
+      )}
+      {delegation && user.role === 'OPERATOR' && currentUser?.role === 'ADMIN' && (
+        <Suspense fallback={null}><BackendGrantsSection userId={user.id} /></Suspense>
       )}
 
       <UserSecurityPanel user={user} isSelf={isSelf} />

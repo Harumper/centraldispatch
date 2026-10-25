@@ -16,7 +16,7 @@ import { clientViews } from '../../eeRegistry.js';
 import { scopedBackend } from '../../middleware/scopeGuards.js';
 import { scopedBackendCreate, scopedBackendUpdate } from '../../middleware/scopeBodyGuards.js';
 import { scopedBackendFull } from '../../middleware/backendGrantGuards.js';
-import { creatorGrant } from '../../utils/backendGrants.js';
+import { creatorGrant, withAccess } from '../../utils/backendGrants.js';
 
 const router = Router();
 
@@ -61,7 +61,8 @@ router.get('/', requirePermission('backends:read'), async (req, res) => {
       backends = backends.filter((b) => b._count.services === 0);
     }
 
-    res.json(scope ? clientViews().redactDeep(backends) : backends);
+    const listed = await withAccess(scope, backends); // P1 v2-c: a scoped operator's mode on each
+    res.json(scope ? clientViews().redactDeep(listed) : listed);
   } catch (error) {
     console.error('[Backends] List error:', error);
     res.status(500).json({ error: 'Failed to list backends' });
@@ -86,7 +87,8 @@ router.get('/:id', requirePermission('backends:read'), async (req, res) => {
       }
     });
     if (!backend) return res.status(404).json({ error: 'Backend not found' });
-    res.json(scope ? clientViews().redactDeep(backend) : backend);
+    const [shown] = await withAccess(scope, [backend]); // P1 v2-c: a scoped operator's mode on it
+    res.json(scope ? clientViews().redactDeep(shown) : shown);
   } catch (error) {
     console.error('[Backends] Get error:', error);
     res.status(500).json({ error: 'Failed to get backend' });

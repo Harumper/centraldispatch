@@ -6,6 +6,7 @@ import DataViewGridItem from '../../components/DataView/DataViewGridItem';
 import type { Backend } from '../../types/models';
 import { reachabilityClasses } from '../../lib/backendReachability';
 import { useBackendLocation } from './useBackendLocation';
+import { accessBadgeOf } from '../../lib/backendAccess';
 
 export default function BackendGridItem({ backend: b }: { backend: Backend }) {
   const { t } = useTranslation(['backends', 'nav']);
@@ -24,7 +25,7 @@ export default function BackendGridItem({ backend: b }: { backend: Backend }) {
       borderColor={rc.borderColor}
       title={b.name}
       subtitle={b.host}
-      badges={location ? [location] : undefined}
+      badges={[...(location ? [location] : []), ...(accessBadgeOf(b.access, t) ? [accessBadgeOf(b.access, t)!] : [])]}
       tags={b.tags}
       footerLeft={`${usageCount} ${t('nav:services', 'services')}`}
       footerRight={usageCount === 0 ? t('backends:unused') : undefined}

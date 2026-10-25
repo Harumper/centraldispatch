@@ -39,6 +39,14 @@ export function useRefusal(g: Grant, port: number | null): GrantRefusal | null {
   return port !== null && !portAllowed(g, port) ? portOutOfRange(port, g) : null;
 }
 
+/** P1 v2-c — the access a scoped operator has on each listed backend (`access`: mode + range), for its screens. */
+export async function withAccess<T extends { id: string }>(scope: Scope | null, rows: T[]): Promise<Array<T & { access?: Grant }>> {
+  if (!scope?.grantee || rows.length === 0) return rows;
+  const grants = await prisma.backendAccessGrant.findMany({ where: { userId: scope.grantee, backendId: { in: rows.map((r) => r.id) } }, select: { backendId: true, mode: true, portStart: true, portEnd: true } });
+  const byId = new Map(grants.map((g) => [g.backendId, { mode: g.mode, portStart: g.portStart, portEnd: g.portEnd }]));
+  return rows.map((r) => (byId.has(r.id) ? { ...r, access: byId.get(r.id)! } : r));
+}
+
 export async function mayCreateBackends(userId: string): Promise<boolean> {
   return (await prisma.user.findUnique({ where: { id: userId }, select: { canCreateBackends: true } }))?.canCreateBackends === true;
 }

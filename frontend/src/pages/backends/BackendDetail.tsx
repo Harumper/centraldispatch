@@ -22,6 +22,7 @@ import { reachabilityClasses } from '../../lib/backendReachability';
 import { useBackendLocation } from './useBackendLocation';
 import { useFeatures } from '../../hooks/useFeatures';
 import { eeLazy } from '../../eeModules';
+import { canEditBackend } from '../../lib/backendAccess';
 
 // VPN tab of a remote backend (module, fetched only when the server reports the feature).
 const RemoteBackendPanel = eeLazy<{ backendId: string }>('vpn', 'RemoteBackendPanel');
@@ -128,7 +129,7 @@ export default function BackendDetail() {
           {t('backends:button.checkNow')}
         </button>
       }
-      dangerZone={<BackendDangerZone backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} />}
+      dangerZone={canEditBackend(backend.access) ? <BackendDangerZone backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} /> : undefined}
       tabs={{
         items: [...TAB_KEYS, ...(remote ? [{ key: 'vpn' as const, label: t('backends:tabs.vpn'), Icon: LockClosedIcon }] : []), ...(agentFeature ? [{ key: 'agent' as const, label: t('backends:tabs.agent'), Icon: ShieldCheckIcon }] : [])].map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
         active: activeTab,

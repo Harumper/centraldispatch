@@ -11,6 +11,21 @@ export const delegationApi = {
     api.put(`/delegation/users/${userId}/grants`, { traefikIds }).then((r) => r.data),
 };
 
+/** P1 v2-c — an operator's granted backends (its target perimeter) and its « may create backend hosts » flag (admin only). */
+export type BackendAccessMode = 'FULL' | 'PORT_SCOPED' | 'LOCKED';
+export interface BackendGrant { backendId: string; name: string; host: string; mode: BackendAccessMode; portStart: number | null; portEnd: number | null; hostIsName: boolean }
+export interface BackendGrantInput { backendId: string; mode: BackendAccessMode; portStart?: number | null; portEnd?: number | null }
+export interface BackendGrants { canCreateBackends: boolean; grants: BackendGrant[] }
+
+export const backendGrantsApi = {
+  get: (userId: string): Promise<BackendGrants> => api.get(`/delegation/users/${userId}/backend-grants`).then((r) => r.data),
+  set: (userId: string, body: { canCreateBackends: boolean; grants: BackendGrantInput[] }): Promise<BackendGrants> =>
+    api.put(`/delegation/users/${userId}/backend-grants`, body).then((r) => r.data),
+  /** The shortcut: one backend granted to every operator of a container. */
+  toDelegates: (traefikId: string, body: BackendGrantInput): Promise<{ granted: number }> =>
+    api.post(`/delegation/instances/${traefikId}/backend-grants`, body).then((r) => r.data),
+};
+
 /** Lot UI-4a — the certificate consumers (machine identities of the broker): admin only, the secret returned ONCE. */
 export interface CertConsumer {
   id: string; name: string; custody: 'ISOLATED' | 'CENTRAL'; instanceId: string | null; backendId: string | null; standbyHost: { id: string } | null;

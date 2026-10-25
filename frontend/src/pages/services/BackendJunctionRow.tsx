@@ -10,6 +10,8 @@ import type { ServiceBackend } from '../../types/models';
 import type { PostureEntry } from '../../lib/servicePosture';
 import { postureLook, usePostureLabel } from './postureLook';
 import JunctionProbeFacts from './JunctionProbeFacts';
+import BackendAccessBadge from '../../components/BackendAccessBadge';
+import type { BackendAccess } from '../../lib/backendAccess';
 
 const chip = 'text-xs px-2 py-0.5 rounded';
 
@@ -27,7 +29,7 @@ function Health({ j }: { j: ServiceBackend }) {
   );
 }
 
-export default function BackendJunctionRow({ j, weighted, posture }: { j: ServiceBackend; weighted: boolean; posture?: PostureEntry }) {
+export default function BackendJunctionRow({ j, weighted, posture, access }: { j: ServiceBackend; weighted: boolean; posture?: PostureEntry; access?: BackendAccess }) {
   const { t } = useTranslation('services');
   const label = usePostureLabel();
   const look = posture?.state ? postureLook(posture.state, posture) : null;
@@ -40,6 +42,7 @@ export default function BackendJunctionRow({ j, weighted, posture }: { j: Servic
           : <span className="text-sm text-content-muted">{t('backends.unknownBackend')}</span>}
         <span className={`${chip} badge-neutral font-mono uppercase`} data-testid="junction-protocol">{j.protocol}</span>
         <span className={`${chip} ${vpn ? 'badge-info' : 'badge-neutral'}`} data-testid="junction-location">{t(vpn ? 'backends.vpn' : 'backends.lan')}</span>
+        <BackendAccessBadge access={access} />
         {weighted && <span className={`${chip} badge-neutral`}>{t('backends.weight')} {j.weight}</span>}
         {look && posture?.state && (
           <span className={`${chip} border inline-flex items-center gap-1 ${look.cls}`} data-testid="junction-posture" data-posture={posture.state}>
