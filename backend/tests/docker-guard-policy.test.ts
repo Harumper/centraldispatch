@@ -39,10 +39,16 @@ describe('the specs CentralDispatch builds pass', () => {
   it('a WAF (101:101, its rules directory read-only, no capability)', async () => ok({
     User: '101:101', HostConfig: { Binds: [`${HOST_CONFIG_PATH}/waf/traefik-d/plugins:/etc/modsecurity.d/owasp-crs/plugins:ro`], CapDrop: ['ALL'], SecurityOpt: ['no-new-privileges'], NetworkMode: 'cd-ctrl-d' },
   }));
-  it('cd-certs (API uid, instances volume + certs bind, net-data): ONLY its three extra capabilities are journalled — lot E5', async () => {
-    const spec = buildCertManagerSpec({ image: 'sha256:api', user: '2000:2000', env: {}, networks: ['traefik_manager_net'], hasDist: true,
-      mounts: [{ Type: 'volume', Name: 'traefik_manager_instances', Destination: '/app/traefik-instances' }, { Type: 'bind', Source: HOST_CERTS_PATH, Destination: '/app/certs' }] } as never);
-    expect(await createReasons(spec as CreateBody, cfg)).toEqual(['CapAdd beyond NET_BIND_SERVICE: CHOWN, DAC_OVERRIDE, FOWNER']);
+  const certsSelf = (user: string | undefined) => ({ image: 'sha256:api', user, env: {}, networks: ['traefik_manager_net'], hasDist: true,
+    mounts: [{ Type: 'volume', Name: 'traefik_manager_instances', Destination: '/app/traefik-instances' }, { Type: 'bind', Source: HOST_CERTS_PATH, Destination: '/app/certs' }] } as never);
+  it('cd-certs in production (the API uid 2000, instances volume + certs bind, net-data): NOTHING refused — lot E5', async () => {
+    const spec = buildCertManagerSpec(certsSelf('2000:2000'));
+    expect(spec.HostConfig?.CapAdd).toBeUndefined();
+    await ok(spec as CreateBody);
+  });
+  it('cd-certs as root (dev only): its three capabilities are kept and journalled — the dev never runs in enforce', async () => {
+    const r = await createReasons(buildCertManagerSpec(certsSelf(undefined)) as CreateBody, cfg);
+    expect(r).toEqual(['User missing (the image default may be root)', 'CapAdd beyond NET_BIND_SERVICE: CHOWN, DAC_OVERRIDE, FOWNER']);
   });
 });
 

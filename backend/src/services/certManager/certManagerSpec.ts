@@ -36,6 +36,14 @@ function sharedMounts(self: SelfContainer): Docker.MountSettings[] {
 /** The compose network(s) the API reaches the database on — never an app-owned cd-* network. */
 export const composeNetworks = (networks: string[]) => networks.filter((n) => !n.startsWith('cd-'));
 
+/**
+ * Lot E5 — CHOWN / DAC_OVERRIDE / FOWNER only for a ROOT cert-manager (the dev image): without them, root with every
+ * capability dropped cannot write the Master's files into its 2000-owned 0700 directory nor hand them to Traefik's uid.
+ * Non-root (production, the API's uid 2000 since D3) it writes them as 2000 natively: no capability at all.
+ */
+const ROOT_CAPS = ['CHOWN', 'DAC_OVERRIDE', 'FOWNER'];
+const runsAsRoot = (user: string | undefined) => !user || user === 'root' || /^0(:|$)/.test(user);
+
 export function buildCertManagerSpec(self: SelfContainer): Docker.ContainerCreateOptions {
   const env = ENV_KEYS.filter((k) => self.env[k] !== undefined && self.env[k] !== '').map((k) => `${k}=${self.env[k]}`);
   const [network] = composeNetworks(self.networks);
@@ -48,7 +56,7 @@ export function buildCertManagerSpec(self: SelfContainer): Docker.ContainerCreat
     Healthcheck: { Test: ['CMD', 'node', '-e', `fetch('http://127.0.0.1:${CERT_MANAGER_PORT}/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))`], Interval: 30e9, Timeout: 5e9, Retries: 3, StartPeriod: 60e9 },
     HostConfig: {
       NetworkMode: network, Mounts: sharedMounts(self), ReadonlyRootfs: true,
-      CapDrop: ['ALL'], CapAdd: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER'], SecurityOpt: ['no-new-privileges:true'],
+      CapDrop: ['ALL'], ...(runsAsRoot(self.user) ? { CapAdd: ROOT_CAPS } : {}), SecurityOpt: ['no-new-privileges:true'],
       Tmpfs: { '/tmp': 'rw,nosuid,size=64m' }, RestartPolicy: { Name: 'unless-stopped' }, Memory: 384 * 1024 * 1024, PidsLimit: 128,
       LogConfig: { Type: 'json-file', Config: { 'max-size': '10m', 'max-file': '3' } },
     },

@@ -162,3 +162,15 @@ describe('containment lot D3 — cd-certs inherits the uid the API process runs 
     expect(created.map((s) => s.User)).toEqual(['2000:2000', undefined]);
   });
 });
+
+describe('lot E5 — cd-certs capabilities follow its user', () => {
+  const spec = (user: string | undefined) => buildCertManagerSpec({ ...self({ mounts }), user, env: { DATABASE_URL: 'postgresql://x' }, networks: ['traefik_manager_net'] });
+  it('non-root (production, 2000): every capability dropped, none added back', () => {
+    expect(spec('2000:2000').HostConfig).toMatchObject({ CapDrop: ['ALL'] });
+    expect(spec('2000:2000').HostConfig!.CapAdd).toBeUndefined();
+  });
+  it('root (the dev image): CHOWN / DAC_OVERRIDE / FOWNER kept — it writes the Master\'s files into a 2000-owned 0700 directory', () => {
+    for (const u of [undefined, '0', '0:0', 'root']) expect(spec(u).HostConfig).toMatchObject({ CapDrop: ['ALL'], CapAdd: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER'] });
+  });
+});
+
