@@ -155,6 +155,11 @@ services:
       - vpn_enroll:/run/vpn-enroll
       # Agent module: the signed cd-agent releases served to the agents (kept across recreates)
       - agent_releases:/app/agent-releases
+      # Snapshots (backups): a HOST directory, so they can be copied off the machine without docker — a backup must
+      # survive the loss of the server (setup.sh creates it; the entrypoint hands it to uid 2000 at start)
+      - ${HOST_BACKUPS_PATH:-./backups}:/app/backups
+      # Internal application state (canvas layout…): kept across recreates of the API
+      - app_data:/app/data
       # VPN module: host routing table (read-only) for the VPN range overlap preflight
       - /proc/1/net/route:/host/proc/net/route:ro
     ports:
@@ -365,6 +370,8 @@ networks:
 volumes:
   postgres_data:
     name: traefik_manager_postgres_data
+  app_data:
+    name: traefik_manager_data
   traefik_instances:
     name: traefik_manager_instances
   dns_data:

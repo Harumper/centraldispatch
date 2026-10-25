@@ -303,6 +303,7 @@ DNS_SERVER_IP=$SERVER_HOST
 # Paths
 # ===========================================
 HOST_CERTS_PATH=$SCRIPT_DIR/certs
+HOST_BACKUPS_PATH=$SCRIPT_DIR/backups
 HOST_CONFIG_PATH=/var/lib/docker/volumes/traefik_manager_instances/_data
 
 # ===========================================
@@ -322,7 +323,7 @@ fi  # SKIP_ENV
 
 # Create necessary directories
 echo -e "${BLUE}[*] Creating directories...${NC}"
-mkdir -p "$SCRIPT_DIR/certs"
+mkdir -p "$SCRIPT_DIR/certs" "$SCRIPT_DIR/backups" # backups: a host directory, copied off the machine as is
 
 # Create Docker network if it doesn't exist
 echo -e "${BLUE}[*] Creating Docker network...${NC}"
