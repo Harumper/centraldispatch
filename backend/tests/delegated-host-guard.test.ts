@@ -18,7 +18,8 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   meshNode: { findUnique: async (a: Row) => (MESH[a.where.meshIp] ? { revokedAt: null, backend: { id: MESH[a.where.meshIp] } } : null) },
   appSettings: { findUnique: async () => ({ localDnsTargetIp: '192.168.1.10' }) },
   traefikInstance: { count: async () => 1 },
-  route: { findMany: async () => [] }, // lot G1: no route URL targets these hosts (its own suite: delegation-bola-flag-gaps)
+  route: { findMany: async () => [], findUnique: async () => null }, // lot G: no route URL targets these hosts (own suite: delegation-bola-flag-gaps)
+  serviceBackend: { findMany: async () => [] }, // lot G2: no junction names them
 } }));
 jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({ docker: { listNetworks: async () => {
   if (st.dockerFails) throw new Error('socket unreachable');

@@ -10,7 +10,7 @@ import { CreateRouteSchema, UpdateRouteSchema } from '../../schemas/route.js';
 import { scopeFor, scopeWhere, withScope } from '../../utils/scope.js';
 import { clientViews } from '../../eeRegistry.js';
 import { scopedRoute } from '../../middleware/scopeGuards.js';
-import { scopedRouteCreate, scopedRouteUpdate } from '../../middleware/scopeBodyGuards.js';
+import { scopedRouteCreate, scopedRouteUpdate, newRouteTarget } from '../../middleware/scopeBodyGuards.js';
 import { validateServiceUrl, autoRedeployWafIfNeeded, findDuplicateRoute } from './routeHelpers.js';
 
 const router = Router();
@@ -66,6 +66,13 @@ router.get('/:id', async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch route' });
   }
 });
+
+/** G2 — a scoped operator's NEW route target (scopeBodyGuards allowed it under the flag): an unknown host becomes its backend row. */
+async function grantRouteTarget(req: object, url: string): Promise<void> {
+  const { creatorGrant } = await import('../../utils/backendGrants.js');
+  const grant = creatorGrant(await scopeFor(req));
+  if (grant) await (await import('../services/backendHelpers.js')).upsertRouteTarget(url, grant);
+}
 
 // Create route
 router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSchema), scopedRouteCreate, async (req, res) => {
@@ -128,7 +135,7 @@ router.post('/', requirePermission('routes:write'), validateBody(CreateRouteSche
       });
       resolvedServiceId = autoService.id;
       console.log(`[Route Create] Auto-created service "${autoService.name}" for route`);
-    }
+    } else if (newRouteTarget(req)) await grantRouteTarget(req, validatedServiceUrl);
 
     const route = await prisma.route.create({
       data: {
@@ -209,6 +216,7 @@ router.put('/:id', scopedRoute, requirePermission('routes:write'), validateBody(
     const validatedServiceUrl = updates.serviceUrl
       ? validateServiceUrl(updates.serviceUrl, routeType)
       : updates.serviceUrl;
+    if (validatedServiceUrl && newRouteTarget(req)) await grantRouteTarget(req, validatedServiceUrl);
 
     const route = await prisma.route.update({
       where: { id },

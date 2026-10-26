@@ -5,6 +5,10 @@
  *  - G1 (T1): a host with NO backend row that a route URL OUTSIDE the perimeter targets (a TCP route of iB) answers 409
  *    BACKEND_HOST_UNAVAILABLE on every write path, nothing created; a route URL INSIDE the perimeter, a look-alike URL, a
  *    granted backend row also targeted elsewhere and an administrator are not concerned.
+ *  - G2 (T2): a route URL is a target even when the route links an existing service (a TCP route serves it directly) —
+ *    floor, other perimeters, grants and the flag apply (it was unchecked: 127.0.0.1 passed); a NEW target becomes a
+ *    backend row granted FULL to its creator (flag ON). The URL the UI derives (a junction of the route's service, a
+ *    LOCKED one included) and an unchanged URL are not a new target; an invisible junction is no exemption (no oracle).
  * Run with DELEGATION_DB_URL=postgresql://… (throwaway DB).
  */
 import { describe, it, expect, jest, beforeAll, afterAll } from '@jest/globals';
@@ -34,6 +38,14 @@ describeRealDb('lot G — the creation flag stops at other perimeters (real data
     await prisma.backendAccessGrant.create({ data: { userId: id.opA, backendId: id.bRow, mode: 'PORT_SCOPED', portStart: 9000, portEnd: 9009 } });
     await prisma.service.update({ where: { id: id.sA }, data: { loadBalancer: true } });
     await tcp('tRow', 'dB', 'sB', `tcp://${h.rowShared}:9001`);
+    // G2: opB's service sB holds a LOCKED backend (bLk, port 80) and an admin's backend not granted to it (bHid, 7777);
+    // bOpA is granted to opA only; an administrator's legacy TCP route of iB targets a host with no row
+    h.opA = ip(65); h.lk = ip(70); h.legacy = ip(71); h.hid = ip(73);
+    const be = async (k: string, host: string) => { id[k] = (await prisma.backend.create({ data: { name: `${T}-${k}`, host } })).id; };
+    await be('bOpA', h.opA); await be('bLk', h.lk); await be('bHid', h.hid);
+    await prisma.backendAccessGrant.createMany({ data: [{ userId: id.opA, backendId: id.bOpA, mode: 'FULL' }, { userId: id.opB, backendId: id.bLk, mode: 'LOCKED' }] });
+    await prisma.serviceBackend.createMany({ data: [{ serviceId: id.sB, backendId: id.bLk, port: 80 }, { serviceId: id.sB, backendId: id.bHid, port: 7777 }] });
+    id.tLegacy = (await tcp('tLegacy', 'dB', 'sB', `tcp://${h.legacy}:6000`)).id;
   }, 30_000);
   afterAll(async () => { if (s) await (await import('./helpers/scopedSeed.js')).cleanupScoped(s); });
 
@@ -73,6 +85,51 @@ describeRealDb('lot G — the creation flag stops at other perimeters (real data
     it('a flag-OFF operator keeps its own refusal; an administrator is not concerned', async () => {
       await expectCode(call('opB', 'post', '/api/backends', { name: `${s.T}-g1b`, host: s.ip(64) }), 403, 'BACKEND_CREATE_FORBIDDEN');
       await expectCode(call('admin', 'post', '/api/backends', { name: `${s.T}-g1adm`, host: h.tcpB }), 201);
+    });
+  });
+
+  describe('G2 — a route URL on an existing service is a target', () => {
+    const route = (who: string, sub: string, body: object) =>
+      call(who, 'post', '/api/routes', { name: `${s.T}-g2${sub}`, domainId: s.id[who === 'opA' ? 'dA' : 'dB'], subdomain: `g2${sub}`, ...body });
+
+    it('flag OFF (opB), its own service: the floor, other perimeters and the flag apply — nothing created', async () => {
+      await expectCode(route('opB', 'lo', { serviceId: s.id.sB, type: 'TCP', serviceUrl: '127.0.0.1:22' }), 403, 'BACKEND_HOST_RESERVED');
+      await expectCode(route('opB', 'oa', { serviceId: s.id.sB, type: 'TCP', serviceUrl: `${h.opA}:5432` }), 409, 'BACKEND_HOST_UNAVAILABLE');
+      await expectCode(route('opB', 'nw', { serviceId: s.id.sB, type: 'TCP', serviceUrl: `${s.ip(66)}:5432` }), 403, 'BACKEND_CREATE_FORBIDDEN');
+      await expectCode(route('opB', 'hd', { serviceId: s.id.sB, type: 'TCP', serviceUrl: `${h.hid}:7777` }), 409, 'BACKEND_HOST_UNAVAILABLE'); // an invisible junction: no exemption
+      expect(await s.prisma.route.count({ where: { name: { startsWith: `${s.T}-g2` } } })).toBe(0);
+      expect(await rows(s.ip(66))).toBe(0);
+    });
+
+    it('flag ON (opA): a new target becomes a backend row granted FULL to it, on create and on edit — no junction added', async () => {
+      const before = await s.prisma.serviceBackend.count({ where: { serviceId: s.id.sA } });
+      const made = await route('opA', 'new', { serviceId: s.id.sA, type: 'TCP', serviceUrl: `${s.ip(67)}:5432` });
+      expect(made.status).toBe(201);
+      await expectCode(call('opA', 'put', `/api/routes/${made.body.id}`, { serviceUrl: `${s.ip(68)}:5433` }), 200);
+      for (const host of [s.ip(67), s.ip(68)]) {
+        const row = await s.prisma.backend.findFirst({ where: { host }, select: { id: true } });
+        expect(await s.prisma.backendAccessGrant.count({ where: { userId: s.id.opA, backendId: row!.id, mode: 'FULL' } })).toBe(1);
+      }
+      expect(await s.prisma.serviceBackend.count({ where: { serviceId: s.id.sA } })).toBe(before);
+    });
+
+    it('the URL the UI derives — a junction of the route\'s service, a LOCKED one included — is no new target; another port is', async () => {
+      const made = await route('opB', 'lk', { serviceId: s.id.sB, serviceUrl: `http://${h.lk}:80` });
+      expect(made.status).toBe(201);
+      await expectCode(call('opB', 'put', `/api/routes/${made.body.id}`, { serviceId: s.id.sB, serviceUrl: `http://${h.lk}:80`, enabled: false }), 200);
+      await expectCode(route('opB', 'lk22', { serviceId: s.id.sB, type: 'TCP', serviceUrl: `tcp://${h.lk}:22` }), 403, 'BACKEND_LOCKED');
+      expect(await s.prisma.backendAccessGrant.findUnique({ where: { userId_backendId: { userId: s.id.opB, backendId: s.id.bLk } }, select: { mode: true } })).toEqual({ mode: 'LOCKED' });
+    });
+
+    it('an unchanged URL (re-sent with an edit) is no new target: allowed, no row made of a legacy host', async () => {
+      await expectCode(call('opB', 'put', `/api/routes/${s.id.tLegacy}`, { serviceUrl: `${h.legacy}:6000`, enabled: false }), 200);
+      expect(await rows(h.legacy)).toBe(0);
+      await expectCode(call('opB', 'put', `/api/routes/${s.id.tLegacy}`, { serviceUrl: `${h.legacy}:6001` }), 403, 'BACKEND_CREATE_FORBIDDEN');
+    });
+
+    it('an administrator is not concerned: its route URL makes no row', async () => {
+      await expectCode(route('admin', 'adm', { domainId: s.id.dB, serviceId: s.id.sB, type: 'TCP', serviceUrl: `${s.ip(72)}:5432` }), 201);
+      expect(await rows(s.ip(72))).toBe(0);
     });
   });
 });

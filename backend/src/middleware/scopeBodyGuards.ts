@@ -11,6 +11,8 @@
  *  - every host a delegated account writes (create, attach, service list, route URL, EDIT) is an IPv4 literal checked by
  *    delegatedHost.ts (no name, no other perimeter's VPN machine, nothing of the CentralDispatch host);
  *  - the shared DNS / ACME credentials of a domain stay the admin's (403);
+ *  - a route URL is a target, linked to a service or not (G2): one of its service's junctions, the same target as now, or
+ *    a host under the rules above;
  *  - P1 v2, a scoped OPERATOR: a backend it uses must be GRANTED to it, in a mode that allows it (utils/backendGrants.ts —
  *    LOCKED: never attached / never a route URL / its junctions kept as they are; ports within the range), and a NEW host
  *    needs its canCreateBackends flag (403 BACKEND_CREATE_FORBIDDEN) — on top of the host floor above, which is unchanged.
@@ -159,12 +161,41 @@ async function protectedJunctionIds(grantee: string, current: Junction[]): Promi
 /** What scopedServiceBackends found protected on this request (none for anyone but a scoped operator). */
 export const preservedJunctionIds = (req: Request): string[] => (req as Request & { preservedJunctions?: string[] }).preservedJunctions ?? [];
 
-/** The service a route links: an existing one in the perimeter, or the one its URL will create. */
-async function routeTargetRefusal(scope: Scope, entry: Body): Promise<Refusal | null> {
-  const serviceId = str(entry.serviceId);
-  if (serviceId) return (await isInScope(scope, 'service', serviceId)) ? null : notFound('Service');
-  return hostRefusal(scope, urlHost(entry.serviceUrl), { use: true, port: urlPort(entry.serviceUrl), create: true });
+/**
+ * G2 — a route URL naming one of ITS service's junctions (same host and port, a backend the account sees): the target is
+ * that junction, already governed by the backend rules (the URL the UI derives from the service's primary backend).
+ */
+async function urlIsServiceJunction(scope: Scope, serviceId: string | null, url: unknown): Promise<boolean> {
+  const host = urlHost(url); const port = urlPort(url);
+  if (!serviceId || !host || port === null) return false;
+  const junctions = await prisma.serviceBackend.findMany({ where: { serviceId, port, backend: { host: { equals: host, mode: 'insensitive' } } }, select: { backendId: true } });
+  for (const j of junctions) if (await isInScope(scope, 'backend', j.backendId)) return true;
+  return false;
 }
+
+/**
+ * The target a route URL writes — linked to a service or not (G2: a TCP / UDP route serves its serviceUrl directly, a
+ * service-less HTTP one too): one of its service's junctions, or a host under every host rule (floor, other perimeters,
+ * grants, the creation flag).
+ */
+async function routeUrlRefusal(scope: Scope, serviceId: string | null, url: unknown, req?: Request): Promise<Refusal | null> {
+  if (await urlIsServiceJunction(scope, serviceId, url)) return null;
+  const refusal = await hostRefusal(scope, urlHost(url), { use: true, port: urlPort(url), create: true });
+  if (!refusal && req) (req as Request & { newRouteTarget?: boolean }).newRouteTarget = true;
+  return refusal;
+}
+
+/** G2 — this request's route URL was allowed as a NEW target (not a junction, not the same as now): the handler makes it a row. */
+export const newRouteTarget = (req: Request): boolean => (req as Request & { newRouteTarget?: boolean }).newRouteTarget === true;
+
+/** The service a route links (an existing one in the perimeter, or the one its URL will create) and its URL's target. */
+async function routeTargetRefusal(scope: Scope, entry: Body, req: Request): Promise<Refusal | null> {
+  const serviceId = str(entry.serviceId);
+  if (serviceId && !(await isInScope(scope, 'service', serviceId))) return notFound('Service');
+  return routeUrlRefusal(scope, serviceId, entry.serviceUrl, req);
+}
+
+const sameTarget = (a: unknown, b: unknown) => !!urlHost(a) && urlHost(a)?.toLowerCase() === urlHost(b)?.toLowerCase() && urlPort(a) === urlPort(b);
 
 export const scopedDomainCreate: RequestHandler = bodyGuard(async (scope, body) => {
   if (!(await instanceOk(scope, body.traefikId))) return notFound('Instance');
@@ -181,23 +212,29 @@ export const scopedDomainUpdate: RequestHandler = bodyGuard(async (scope, body, 
 /** Re-assigning a domain: the target container must be granted too (never « unassigned »). */
 export const scopedDomainAssign: RequestHandler = bodyGuard(async (scope, body) => ((await instanceOk(scope, body.traefikId)) ? null : notFound('Instance')));
 
-export const scopedRouteCreate: RequestHandler = bodyGuard(async (scope, body) => {
+export const scopedRouteCreate: RequestHandler = bodyGuard(async (scope, body, req) => {
   if (!(await isInScope(scope, 'domain', String(body.domainId)))) return notFound('Domain');
-  return routeTargetRefusal(scope, body);
+  return routeTargetRefusal(scope, body, req);
 });
 
-export const scopedRouteUpdate: RequestHandler = bodyGuard(async (scope, body) => {
+export const scopedRouteUpdate: RequestHandler = bodyGuard(async (scope, body, req) => {
   if ('domainId' in body && !(await isInScope(scope, 'domain', String(body.domainId)))) return notFound('Domain');
   const serviceId = str(body.serviceId);
   if (serviceId && !(await isInScope(scope, 'service', serviceId))) return notFound('Service');
-  // a TCP / UDP route (and a service-less HTTP one) targets its serviceUrl DIRECTLY: an edited one obeys the host rules
-  return 'serviceUrl' in body ? hostRefusal(scope, urlHost(body.serviceUrl), { use: true, port: urlPort(body.serviceUrl), create: true }) : null;
+  // a TCP / UDP route (and a service-less HTTP one) targets its serviceUrl DIRECTLY: an edited one obeys the host rules —
+  // unless it names the same target as now (the UI re-sends it with every edit) or a junction of the route's service (G2)
+  if (!('serviceUrl' in body)) return null;
+  const current = await prisma.route.findUnique({ where: { id: String(req.params.id) }, select: { serviceUrl: true, serviceId: true } });
+  if (sameTarget(body.serviceUrl, current?.serviceUrl)) return null;
+  return routeUrlRefusal(scope, 'serviceId' in body ? serviceId : current?.serviceId ?? null, body.serviceUrl, req);
 });
 
 export const scopedRouteBulk: RequestHandler = bodyGuard(async (scope, body) => {
   if (!(await isInScope(scope, 'domain', String(body.domainId)))) return notFound('Domain');
   for (const entry of Array.isArray(body.routes) ? (body.routes as Body[]) : []) {
-    const refusal = await routeTargetRefusal(scope, entry);
+    const serviceId = str(entry.serviceId);
+    if (serviceId && !(await isInScope(scope, 'service', serviceId))) return notFound('Service');
+    const refusal = await routeUrlRefusal(scope, null, entry.serviceUrl); // the handler links no service: no junction exemption
     if (refusal) return refusal;
   }
   return null;

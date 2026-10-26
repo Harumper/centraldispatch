@@ -64,7 +64,7 @@ describeRealDb('delegation BOLA — scoped staff: deletes, cascade, unchanged ac
     const own = await call('opA', 'post', '/api/backends', { name: `${s.T}-own`, host: s.ip(4) });
     expect((await call('opA', 'delete', `/api/backends/${own.body.id}`)).status).toBe(200);
     const svc = await call('opA', 'post', '/api/services', { name: `${s.T}-arch`, backends: [{ host: s.ip(5), port: 80 }] });
-    expect((await call('opA', 'post', '/api/routes', { name: `${s.T}-arch-r`, domainId: s.id.dA, subdomain: 'arch', serviceId: svc.body.id, serviceUrl: 'http://x:1' })).status).toBe(201);
+    expect((await call('opA', 'post', '/api/routes', { name: `${s.T}-arch-r`, domainId: s.id.dA, subdomain: 'arch', serviceId: svc.body.id, serviceUrl: `http://${s.ip(5)}:80` })).status).toBe(201);
     expect((await call('opA', 'delete', `/api/services/${svc.body.id}`)).body.archived).toBe(true);
     expect((await call('opA', 'post', `/api/services/${svc.body.id}/restore`)).status).toBe(200);
   });

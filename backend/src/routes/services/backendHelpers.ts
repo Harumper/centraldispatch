@@ -116,6 +116,15 @@ async function upsertBackendFromUrl(url: string, onCreated?: (id: string) => Pro
 }
 
 /**
+ * G2 — the target a scoped operator writes in a route URL (a route linked to an existing service, an edited serviceUrl):
+ * an unknown host becomes a backend row granted FULL to it (onCreated), as POST /api/backends does — visible on its
+ * grants, governed by them from then on. No junction: a TCP / UDP route serves its serviceUrl, not the junctions.
+ */
+export async function upsertRouteTarget(url: string, onCreated: (id: string) => Promise<void>): Promise<void> {
+  await upsertBackendFromUrl(url, onCreated);
+}
+
+/**
  * Takes raw `backends` input from a service create/update payload and
  * returns a list of junction rows ready to be inserted.
  */
