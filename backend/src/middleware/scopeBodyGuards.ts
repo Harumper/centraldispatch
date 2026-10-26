@@ -7,6 +7,7 @@
  *  - a reference outside the perimeter answers 404, like a missing id (no oracle);
  *  - attaching by host a backend that already exists outside the perimeter answers 409
  *    BACKEND_HOST_UNAVAILABLE (host is unique: the alternative would be sharing it silently), compared case-insensitively;
+ *    so does a host with no backend row that a route URL outside the perimeter targets (G1);
  *  - every host a delegated account writes (create, attach, service list, route URL, EDIT) is an IPv4 literal checked by
  *    delegatedHost.ts (no name, no other perimeter's VPN machine, nothing of the CentralDispatch host);
  *  - the shared DNS / ACME credentials of a domain stay the admin's (403);
@@ -56,6 +57,23 @@ async function grantedUse(grantee: string, backendId: string, port: number | nul
   return g ? useRefusal(g, port) : notFound('Backend');
 }
 
+const HOST_UNAVAILABLE: Refusal = { status: 409, error: 'This host is already used outside your perimeter', code: 'BACKEND_HOST_UNAVAILABLE' };
+
+/**
+ * G1 — a host with NO backend row can still be another perimeter's target: a route's serviceUrl (a TCP / UDP route
+ * targets it directly). Compared with the parser that reads the written URL (urlHost: no parser differential); a route
+ * is outside when its domain's container is not granted (an unassigned domain included). Read only. A host that IS a
+ * row is governed by its row (exclusivity / grants), never by this — a granted shared backend stays usable.
+ */
+async function urlTargetOutside(scope: Scope, host: string): Promise<boolean> {
+  const routes = await prisma.route.findMany({
+    where: { serviceUrl: { contains: host, mode: 'insensitive' } },
+    select: { serviceUrl: true, domain: { select: { traefikId: true } } },
+  });
+  const target = host.toLowerCase();
+  return routes.some((r) => !scope.instanceIds.includes(r.domain?.traefikId ?? '') && urlHost(r.serviceUrl)?.toLowerCase() === target);
+}
+
 /**
  * A host a delegated account writes. `use`: a junction / route URL on `port` (a granted backend's mode applies);
  * `create`: a host unknown so far becomes a backend / a target (a scoped operator needs its canCreateBackends flag).
@@ -66,9 +84,7 @@ async function hostRefusal(scope: Scope, host: string | null, opts: { use?: bool
   if (unsafe) return unsafe;
   // case-insensitive: a host differing only by case is the same host (legacy mixed-case rows included)
   const existing = await prisma.backend.findFirst({ where: { host: { equals: host, mode: 'insensitive' } }, select: { id: true } });
-  if (existing && !(await isInScope(scope, 'backend', existing.id))) {
-    return { status: 409, error: 'This host is already used outside your perimeter', code: 'BACKEND_HOST_UNAVAILABLE' };
-  }
+  if (existing ? !(await isInScope(scope, 'backend', existing.id)) : await urlTargetOutside(scope, host)) return HOST_UNAVAILABLE;
   if (!scope.grantee) return null;
   if (existing) return opts.use ? grantedUse(scope.grantee, existing.id, opts.port ?? null) : null;
   return opts.create && !(await mayCreateBackends(scope.grantee)) ? BACKEND_CREATE_FORBIDDEN : null;
