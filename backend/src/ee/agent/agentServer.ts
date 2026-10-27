@@ -12,7 +12,7 @@ import type { TLSSocket } from 'node:tls';
 import express from 'express';
 import { WebSocketServer } from 'ws';
 import prisma from '../../config/database.js';
-import { ensureAgentPki, normalizeFingerprint } from './agentPki.js';
+import { ensureAgentPki, normalizeFingerprint, onEndpointReissued, type AgentTls } from './agentPki.js';
 import { register, RegistrationRefused } from './registrationService.js';
 import { serveChannel } from './agentChannel.js';
 import { agentPort } from './agentConstants.js';
@@ -78,9 +78,36 @@ export async function identify(socket: TLSSocket): Promise<{ consumerId: string;
   return { consumerId: row.id, fingerprint, notAfter };
 }
 
+/** The TLS material of the agent port (server certificate + the CA its clients are checked against). */
+const contextOf = (tls: AgentTls) => ({ key: tls.serverKey, cert: tls.serverCert, ca: [tls.caCert], minVersion: 'TLSv1.3' as const });
+/** How often the live port re-checks its certificate (expiry < 30 days → re-issued) when no registration does. */
+export const ENDPOINT_CHECK_MS = 6 * 3_600_000;
+
+/**
+ * Lot agent-4 — the endpoint certificate is re-issued by ensureAgentPki (expiring, AGENT_SERVER_NAMES changed): at a
+ * registration, at this periodic check, or by another API process sharing the database. The LIVE server takes it
+ * (setSecureContext): new handshakes present it, established channels are untouched — no API restart.
+ */
+function keepEndpointFresh(server: https.Server, first: AgentTls): void {
+  let current = first.serverCert;
+  const refresh = async () => {
+    const tls = await ensureAgentPki();
+    if (tls.serverCert === current) return;
+    server.setSecureContext(contextOf(tls));
+    current = tls.serverCert;
+    console.log('[Agent] agent port now presents the re-issued endpoint certificate');
+  };
+  const run = () => { refresh().catch((e) => console.error('[Agent] endpoint certificate not reloaded:', (e as Error).message)); };
+  const unsubscribe = onEndpointReissued(run);
+  const timer = setInterval(run, ENDPOINT_CHECK_MS);
+  timer.unref();
+  server.on('close', () => { clearInterval(timer); unsubscribe(); });
+}
+
 export async function startAgentServer(port: number = agentPort()): Promise<https.Server> {
   const tls = await ensureAgentPki();
-  const server = https.createServer({ key: tls.serverKey, cert: tls.serverCert, ca: [tls.caCert], requestCert: true, rejectUnauthorized: false, minVersion: 'TLSv1.3' }, agentApp());
+  const server = https.createServer({ ...contextOf(tls), requestCert: true, rejectUnauthorized: false }, agentApp());
+  keepEndpointFresh(server, tls);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
   server.on('upgrade', (req, socket, head) => {
     const deny = () => { socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); };

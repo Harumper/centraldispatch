@@ -67,6 +67,13 @@ async function newServerCert(caCert: string, caKey: string, names: string[]) {
 
 export interface AgentTls { caCert: string; serverCert: string; serverKey: string }
 
+/** Lot agent-4 — told when the endpoint certificate is re-issued, so the LIVE agent port takes it (agentServer). */
+const reissuedListeners = new Set<() => void>();
+export function onEndpointReissued(fn: () => void): () => void {
+  reissuedListeners.add(fn);
+  return () => { reissuedListeners.delete(fn); };
+}
+
 /** The CA and the server certificate, created on first use; the server certificate follows agentServerNames(). */
 export async function ensureAgentPki(): Promise<AgentTls> {
   const names = agentServerNames();
@@ -89,6 +96,7 @@ export async function ensureAgentPki(): Promise<AgentTls> {
     const { serverCert, serverKey } = await newServerCert(row.caCert, caKey, names);
     await prisma.agentPki.update({ where: { id: 'default' }, data: { serverCert, serverKeyEnc: encrypt(serverKey)!, serverNames: names } });
     console.log(`[Agent] endpoint certificate re-issued for ${names.join(', ')}`);
+    for (const fn of reissuedListeners) fn();
     return { caCert: row.caCert, serverCert, serverKey };
   }
   return { caCert: row.caCert, serverCert: row.serverCert, serverKey: decrypt(row.serverKeyEnc)! };

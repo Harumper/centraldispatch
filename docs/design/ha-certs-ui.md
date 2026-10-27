@@ -1,7 +1,8 @@
 # Design — UI de gestion des certificats & HA
 
-Statut : **draft à valider**. Pendant UI de `ha-certs.md`. Fige l'**architecture de l'information**
-avant de cadrer les lots d'UI, pour ne pas coder des écrans avant d'avoir figé le modèle.
+Statut : **livré** (UI-1 → UI-4c, oct. 2026) — document de cadrage conservé pour l'architecture de
+l'information ; les mentions « absent » / « vide » / « plus tard » ci-dessous décrivent l'état **d'avant**
+les lots, voir la note de chaque surface. Pendant UI de `ha-certs.md`.
 
 ## 1. But
 
@@ -53,11 +54,13 @@ L'utilisateur doit voir d'un coup d'œil : **qui émet**, **où vit la clé**, *
 
 ### `ee` (gardées par leurs flags)
 - **E. Gestion CertConsumer + brokeur** (`ee/delegation`) : jetons, périmètre, révocation, journal
-  403/audit. **API complète, aucun front.**
-- **F. Édition agent** (`ee/agent`) : périmètre + déploiements (API existe, **absente d'`agentApi`**),
-  à ajouter à la page agent existante.
-- **G. État HA** (`ee/masterHa`) : edge, réplicas, standby, **rolling en cours**, dérive edge. **Le
-  router `masterHa` est vide**, à remplir.
+  403/audit. *Livré (UI-4a) :* `CertConsumersSection`, routable `/settings/certificates/consumers` mais
+  **hors navigation** depuis 57e078d6 (différé vers un futur espace agents / VPN Pro).
+- **F. Édition agent** (`ee/agent`) : périmètre + déploiements. *Livré (UI-4b) :* page agent `/agents/:id`
+  (édition admin-only) ; **pas de liste des agents** ni d'entrée de menu (on y arrive depuis le backend
+  ou le service).
+- **G. État HA** (`ee/masterHa`) : edge, réplicas, standby, **rolling en cours**, dérive edge. *Livré
+  (UI-4c) :* router `/api/master-ha` + recréation de l'edge (admin).
 
 ## 5. La couche certs du canvas (le « placer intelligent »)
 
@@ -73,8 +76,8 @@ rafraîchi 5 min + SSE ; sondes latence/stats/flux). On **pose une couche** dess
 - **Chemin d'émission surligné à la sélection** : origine **cd-certs** → **brokeur DNS-01** ou
   **HTTP-01** → **nœud qui termine** (cadenas). Exige une **route cœur** pour les lignes
   `IssuedCertificate` et une **route `ee`** pour l'état HA.
-- **Nouveaux types de nœud** : **cert-manager** (cœur), et plus tard **agent/backend** (`ee`) — il
-  n'en existe pas aujourd'hui.
+- **Nouveaux types de nœud** : **cert-manager** (cœur, livré UI-3b), et plus tard **agent/backend**
+  (`ee`) — l'agent n'a aujourd'hui qu'une superposition sur le canvas (`AgentCanvasOverlay`), pas de nœud.
 - **Pas de sur-sondage** : les certs ne sont **pas** sondés en direct ; on lit le **scan quotidien**
   + le **`/health` du cert-manager**. Ne pas ajouter une sonde TLS par domaine au canvas.
 

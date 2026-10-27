@@ -2,7 +2,8 @@
 /**
  * Vue transit TLS, lot T1 — PURE: for each service of a domain, the ordered hops Internet → edge → … → backend
  * and the state of every segment, as the generated config makes them TODAY (V-maintenant: it reads the state,
- * it builds nothing — the backend verification of axis B is a later chantier). Sources (recon §1):
+ * it builds nothing; the backend verification it shows — public roots, private CA, pin, server name, set by a cert
+ * agent — is the one Track 2 brique 3 writes). Sources (recon §1):
  *  - Internet → Master: TLS ended at the Master, or SNI passthrough while TLS ends at the Dispatcher
  *    (`tlsTerminationActive`; the wish `tlsTermination` differing = a handover in progress);
  *  - Master → Dispatcher: plain HTTP on the internal Docker network (through the WAF when on) while the Master
@@ -16,8 +17,8 @@
  *  - the endpoint: local network, or remote through the VPN (`meshNodeId`), with a cert agent (Pro) or not.
  * Honest about the limit: « verified » means verification against the PUBLIC roots is requested — deduced
  * from the config, never probed (Traefik refuses the connection if the chain is not valid for that name). A
- * host no public chain can name (IP, single label, private suffix) is « unverifiable », never 🔒✔; with a
- * self-signed certificate it can only be « unverified » (or fail) today — what axis B will fix.
+ * host no public chain can name (IP, single label, private suffix) is « unverifiable », never 🔒✔ — unless its
+ * junction is verified against a private CA / a pinned certificate / a server name (brique 3), which are 🔒✔ too.
  */
 
 /**

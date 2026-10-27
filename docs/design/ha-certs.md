@@ -277,6 +277,22 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
     nominale (l'ancien retiré) et rotation **interrompue** sans verrouillage ; révocation (401, service
     intact) ; clé centralisée absente des journaux de CD et de l'agent, chiffrée en base.
 
+  - **Pilotage du transport par l'agent (Track 2 brique 3, 5bd0e40)** — un certificat installé sur un
+    backend lié à un service règle les jonctions **https** de ce service en **bridging strict** contre le
+    nom du certificat (premier nom non wildcard, racines publiques, sans épinglage) : seulement si **toutes**
+    les jonctions https du service sont sur le backend de l'agent, **après une sonde réussie**, jamais
+    par-dessus un réglage manuel. L'origine est tracée par `ServiceBackend.verifyByAgent` (migration
+    `20261107000000_strict_by_agent`) : une personne qui reprend la vérification à la main la remet à
+    `false` (l'agent ne la réécrit plus) ; quand l'agent ne couvre plus le service, ce qu'il avait posé est
+    retiré. Posture affichée « vérifié · par l'agent » (badge de transit, note `byAgent`).
+    Code : `backend/src/ee/agent/agentTransport.ts` (sonde réutilisée, écriture propre à l'agent).
+  - **Certificat du port 4245 rechargé à chaud (lot agent-4)** — le certificat serveur (signé par la CA
+    des agents, rien à voir avec l'émission ACME) est réémis par `ensureAgentPki` quand il expire dans
+    30 j ou que `AGENT_SERVER_NAMES` change : à une inscription, au contrôle périodique (6 h) du port en
+    vie, ou par un autre processus API partageant la base. Le port en vie le prend par `setSecureContext` :
+    les nouvelles poignées de main le présentent, les canaux établis restent ouverts — **plus de
+    redémarrage de l'API**.
+
 ### Releases de cd-agent (6b)
 
 1. **Une fois, hors ligne** : `cd-agent-release keygen -out <coffre>` → `release.key` (privée, jamais
