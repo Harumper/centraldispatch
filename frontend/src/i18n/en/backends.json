@@ -147,5 +147,20 @@
     "notice": "This backend is managed by the administrator: you can neither change nor delete it.",
     "noticePorts": "You use it on your ports {{start}} to {{end}} only, without changing or deleting it.",
     "portOutOfRange": "Port outside your range ({{start}}–{{end}})"
+  },
+  "errors": {
+    "BACKEND_CREATE_FORBIDDEN": "Adding a host or changing a backend's address needs the right to add hosts: ask an administrator to grant you this backend.",
+    "BACKEND_LOCKED": "This backend is managed by the administrator: you use it as it is, without changing, attaching elsewhere or detaching it.",
+    "BACKEND_PORT_OUT_OF_RANGE": "This port is outside your range on this backend.",
+    "BACKEND_HOST_RESERVED": "Reserved address: loopback, link-local, cloud-metadata, multicast and reserved addresses cannot be a backend.",
+    "BACKEND_HOST_UNAVAILABLE": "This host is already used outside your perimeter.",
+    "BACKEND_HOST_IP_REQUIRED": "Enter an IPv4 address, not a name: a name can point at another machine later.",
+    "BACKEND_HOST_NOT_CANONICAL": "Write the IPv4 address in its plain form: four numbers from 0 to 255, no leading zero.",
+    "BACKEND_HOST_IPV4_ONLY": "Only IPv4 addresses are accepted for a backend.",
+    "BACKEND_HOST_OUT_OF_PERIMETER": "This VPN address is not one of your perimeter's machines.",
+    "BACKEND_HOST_INTERNAL": "This address belongs to the CentralDispatch host or its container networks: it cannot be a backend.",
+    "BACKEND_HOST_UNVERIFIABLE": "The address cannot be checked right now: try again in a moment.",
+    "BACKEND_NOT_FOUND": "This backend no longer exists: reload the page.",
+    "generic": "The action on this backend was refused."
   }
 }

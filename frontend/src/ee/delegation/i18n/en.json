@@ -161,6 +161,8 @@
       "granted_one": "{{count}} backend granted",
       "granted_other": "{{count}} backends granted"
     },
-    "unsaved": "Unsaved changes"
+    "unsaved": "Unsaved changes",
+    "portStartShort": "Start",
+    "portEndShort": "End"
   }
 }

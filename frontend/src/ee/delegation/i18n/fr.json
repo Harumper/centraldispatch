@@ -161,6 +161,8 @@
       "granted_one": "{{count}} backend accordé",
       "granted_other": "{{count}} backends accordés"
     },
-    "unsaved": "Modifications non enregistrées"
+    "unsaved": "Modifications non enregistrées",
+    "portStartShort": "Début",
+    "portEndShort": "Fin"
   }
 }

@@ -12,6 +12,9 @@
  * Every other 403 is a plain permission denial on one action and is left to
  * the caller (toast), never a logout.
  */
+import i18next from 'i18next';
+import { localizeApiError } from '../lib/apiErrorCodes';
+
 export const ACCOUNT_INACTIVE_CODE = 'ACCOUNT_INACTIVE';
 
 /** 429: the server asks to slow down — NEVER a logout/"server unreachable" signal. */
@@ -60,6 +63,8 @@ interface HandlerDeps {
   purge?: PurgeAuth;
   navigate?: (url: string) => void;
   currentPath?: () => string;
+  /** Translator of the localized refusals (the app's i18next instance in production); injectable for tests. */
+  translate?: (key: string) => string;
   /** 429 notifier (throttled toast in production); injectable for tests. */
   onRateLimited?: () => void;
   now?: () => number;
@@ -78,7 +83,9 @@ export function createResponseErrorHandler(deps: HandlerDeps = {}) {
     const [{ default: toast }, { default: i18n }] = await Promise.all([import('react-hot-toast'), import('../i18n')]);
     toast.error(i18n.t('common:rateLimited'), { id: 'rate-limited' });
   });
+  const translate = deps.translate ?? ((key: string) => i18next.t(key));
   return (error: unknown): Promise<never> => {
+    localizeApiError(error, translate); // delegation refusals (BACKEND_*): the user's language, whoever displays them
     // Rate limited: the server is ALIVE and asking to slow down — surface it (throttled),
     // never purge the session or redirect ("server unreachable" was the lockout symptom).
     if (isRateLimited(error)) {

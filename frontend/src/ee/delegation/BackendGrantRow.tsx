@@ -28,9 +28,9 @@ export default function BackendGrantRow({ row, onChange, onRemove, sharedWith = 
         </select>
         {row.mode !== 'LOCKED' && (
           <div className="flex w-full sm:w-auto items-center gap-2 min-w-0">
-            <input type="number" min={1} max={65535} value={row.portStart} onChange={(e) => onChange({ portStart: e.target.value })} placeholder={t('backendGrants.portStart')} aria-label={t('backendGrants.portStart')} className={`${input} min-w-0 flex-1 sm:flex-none sm:w-40`} />
+            <input type="number" min={1} max={65535} value={row.portStart} onChange={(e) => onChange({ portStart: e.target.value })} placeholder={t('backendGrants.portStartShort')} aria-label={t('backendGrants.portStart')} className={`${input} min-w-0 flex-1 sm:flex-none sm:w-40`} />
             <span className="text-content-muted">–</span>
-            <input type="number" min={1} max={65535} value={row.portEnd} onChange={(e) => onChange({ portEnd: e.target.value })} placeholder={t('backendGrants.portEnd')} aria-label={t('backendGrants.portEnd')} className={`${input} min-w-0 flex-1 sm:flex-none sm:w-40`} />
+            <input type="number" min={1} max={65535} value={row.portEnd} onChange={(e) => onChange({ portEnd: e.target.value })} placeholder={t('backendGrants.portEndShort')} aria-label={t('backendGrants.portEnd')} className={`${input} min-w-0 flex-1 sm:flex-none sm:w-40`} />
           </div>
         )}
       </div>

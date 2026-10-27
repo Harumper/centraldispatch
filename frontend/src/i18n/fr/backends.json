@@ -147,5 +147,20 @@
     "notice": "Ce backend est géré par l'administrateur : vous ne pouvez ni le modifier ni le supprimer.",
     "noticePorts": "Vous l'utilisez sur vos ports {{start}} à {{end}} seulement, sans le modifier ni le supprimer.",
     "portOutOfRange": "Port hors de votre plage ({{start}}–{{end}})"
+  },
+  "errors": {
+    "BACKEND_CREATE_FORBIDDEN": "Ajouter un hôte ou changer l'adresse d'un backend demande le droit d'ajouter des hôtes : demandez à un administrateur de vous accorder ce backend.",
+    "BACKEND_LOCKED": "Ce backend est géré par l'administrateur : vous l'utilisez tel quel, sans le modifier, l'attacher ailleurs ni le détacher.",
+    "BACKEND_PORT_OUT_OF_RANGE": "Ce port est hors de votre plage sur ce backend.",
+    "BACKEND_HOST_RESERVED": "Adresse réservée : boucle locale, lien local, métadonnées cloud, multicast et adresses réservées ne peuvent pas être un backend.",
+    "BACKEND_HOST_UNAVAILABLE": "Cet hôte est déjà utilisé hors de votre périmètre.",
+    "BACKEND_HOST_IP_REQUIRED": "Indiquez une adresse IPv4, pas un nom : un nom peut désigner une autre machine plus tard.",
+    "BACKEND_HOST_NOT_CANONICAL": "Écrivez l'adresse IPv4 sous sa forme simple : quatre nombres de 0 à 255, sans zéro en tête.",
+    "BACKEND_HOST_IPV4_ONLY": "Seules les adresses IPv4 sont acceptées pour un backend.",
+    "BACKEND_HOST_OUT_OF_PERIMETER": "Cette adresse VPN n'est pas celle d'une machine de votre périmètre.",
+    "BACKEND_HOST_INTERNAL": "Cette adresse appartient à l'hôte CentralDispatch ou à ses réseaux de conteneurs : elle ne peut pas être un backend.",
+    "BACKEND_HOST_UNVERIFIABLE": "L'adresse ne peut pas être vérifiée pour l'instant : réessayez dans un moment.",
+    "BACKEND_NOT_FOUND": "Ce backend n'existe plus : rechargez la page.",
+    "generic": "L'action sur ce backend a été refusée."
   }
 }
