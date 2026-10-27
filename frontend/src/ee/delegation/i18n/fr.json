@@ -46,11 +46,11 @@
   },
   "scope": {
     "title": "Périmètre (conteneurs)",
-    "introOperator": "Un opérateur cloisonné crée, modifie, supprime et déploie uniquement dans ces conteneurs (domaines, routes, services et backends exclusifs). Jamais le Master, les utilisateurs, les réglages ni le câblage d'un conteneur.",
-    "introViewer": "Un lecteur cloisonné ne voit que ces conteneurs et ce qui en dépend, en lecture seule.",
+    "introOperator": "Un opérateur délégué crée, modifie, supprime et déploie uniquement dans son périmètre : ces conteneurs (domaines, routes, services et backends exclusifs). Jamais le Master, les utilisateurs, les réglages ni le câblage d'un conteneur.",
+    "introViewer": "Un lecteur délégué ne voit que son périmètre : ces conteneurs et ce qui en dépend, en lecture seule.",
     "fullAccess": "Accès complet — aucun conteneur coché : ce compte voit et agit sur tout, selon son rôle.",
-    "scopedTo_one": "Cloisonné à {{count}} conteneur.",
-    "scopedTo_other": "Cloisonné à {{count}} conteneurs.",
+    "scopedTo_one": "Périmètre : {{count}} conteneur.",
+    "scopedTo_other": "Périmètre : {{count}} conteneurs.",
     "revokeNote": "Enregistrer un périmètre différent déconnecte le compte (ses sessions sont révoquées) pour qu'il s'applique aussitôt.",
     "save": "Enregistrer le périmètre",
     "savedRevoked": "Périmètre enregistré — les sessions du compte ont été révoquées.",
@@ -108,28 +108,28 @@
   },
   "backendGrants": {
     "title": "Backends accordés",
-    "intro": "Un opérateur délimité n'utilise que ces backends, chacun dans son mode — c'est son périmètre de cibles, rien d'autre de votre réseau. Un backend non accordé lui est invisible.",
+    "intro": "Un opérateur délégué n'utilise que ces backends, chacun dans son mode, plus les hôtes qu'il ajoute s'il en a le droit. Un backend non accordé lui est invisible.",
     "canCreate": "Peut ajouter de nouveaux hôtes de backend",
-    "canCreateHint": "Désactivé : seul un administrateur ajoute un hôte. Activé : l'opérateur ajoute des hôtes (une adresse IPv4 hors de l'hôte CentralDispatch et des autres périmètres) et ils lui sont accordés en accès complet.",
+    "canCreateHint": "Désactivé : seul un administrateur ajoute un hôte ou change l'adresse d'un backend. Activé : l'opérateur ajoute des hôtes, qui lui sont accordés en gestion complète. Sont refusés l'hôte CentralDispatch, les adresses réservées, les machines VPN d'autres périmètres et tout hôte déjà connu d'un autre périmètre. Une adresse de votre réseau inconnue de CentralDispatch reste acceptée : n'activez ce réglage que pour un opérateur de confiance sur ce réseau.",
     "empty": "Aucun backend accordé : l'opérateur ne voit et n'utilise aucun backend.",
-    "add": "Accorder",
+    "add": "Ajouter un backend",
     "addPlaceholder": "Choisir un backend…",
     "remove": "Retirer l'accès",
     "modeLabel": "Mode",
     "mode": {
-      "LOCKED": "Verrouillé",
-      "PORT_SCOPED": "Plage de ports",
-      "FULL": "Complet"
+      "LOCKED": "Géré par l'admin",
+      "PORT_SCOPED": "Ports limités",
+      "FULL": "Gestion complète"
     },
     "modeHint": {
-      "LOCKED": "Lecture seule sur ses services : il l'utilise tel quel, sans l'attacher ailleurs, le modifier ni le détacher. Ses routes restent activables.",
-      "PORT_SCOPED": "Backend partagé : il l'attache seulement sur les ports de sa plage, sans jamais le modifier ni le supprimer.",
-      "FULL": "Il le modifie (son hôte reste une adresse autorisée) et l'attache ; une plage facultative limite ses ports."
+      "LOCKED": "Il l'utilise tel quel sur ses services : il ne l'attache pas ailleurs, ne le modifie pas et ne le détache pas. Ses routes restent activables.",
+      "PORT_SCOPED": "Il l'attache seulement sur les ports de sa plage, sans jamais le modifier ni le supprimer.",
+      "FULL": "Il le modifie, l'attache et le supprime s'il est inutilisé ; une plage facultative limite ses ports. Changer son adresse demande le droit d'ajouter des hôtes."
     },
     "portStart": "Port de début",
     "portEnd": "Port de fin",
     "hostIsName": "Nom DNS, hors règle d'adresse",
-    "hostIsNameHint": "Accordé avant la règle « adresse IPv4 seulement » : il fonctionne, mais sa prochaine modification d'hôte par l'opérateur devra être une adresse. À vous de décider.",
+    "hostIsNameHint": "Accordé avant la règle « adresse IPv4 seulement » : il fonctionne et reste modifiable, mais un changement d'hôte par l'opérateur devra être une adresse. À vous de décider.",
     "save": "Enregistrer les accès",
     "saved": "Accès enregistrés",
     "saveFailed": "Les accès n'ont pas pu être enregistrés",
@@ -153,13 +153,14 @@
       "empty": "Tous les backends utilisés par ce périmètre sont accordés.",
       "exclusive": "Exclusif",
       "shared": "Partagé",
-      "exclusiveHint": "Utilisé seulement par ce périmètre : l'accès complet est proposé.",
-      "sharedHint": "Utilisé aussi hors de ce périmètre (ou joint par une URL de route seulement) : l'accès verrouillé est proposé.",
+      "exclusiveHint": "Utilisé seulement par ce périmètre : la gestion complète est proposée.",
+      "sharedHint": "Utilisé aussi hors de ce périmètre (ou joint par une URL de route seulement) : « Géré par l'admin » est proposé.",
       "grant": "Accorder",
       "grantAll": "Tout accorder (avec ces modes)",
       "saveFirst": "Enregistrez d'abord les modifications de la liste ci-dessus.",
       "granted_one": "{{count}} backend accordé",
       "granted_other": "{{count}} backends accordés"
-    }
+    },
+    "unsaved": "Modifications non enregistrées"
   }
 }

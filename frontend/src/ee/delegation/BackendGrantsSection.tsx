@@ -2,7 +2,8 @@
 /**
  * P1 v2-c — user detail → an OPERATOR's granted backends (its target perimeter) and its « may create backend hosts » flag
  * (admin only, module on). A scoped operator sees and uses only these, each in its mode (locked / port-scoped / full);
- * a backend whose host is a NAME (granted before the address-only rule) is flagged. Saving replaces the whole set.
+ * a backend whose host is a NAME (granted before the address-only rule) is flagged. « Add a backend » only stages a row:
+ * « Save access » replaces the whole set (unsaved changes are marked); the proposals' « Grant » saves at once.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -69,7 +70,10 @@ export default function BackendGrantsSection({ userId }: { userId: string }) {
         </select>
         <button type="button" onClick={add} disabled={!adding} className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover disabled:opacity-50"><PlusIcon className="h-4 w-4" />{t('backendGrants.add')}</button>
       </div>
-      <button type="button" className={BTN_PRIMARY} disabled={!dirty || invalid || save.isPending} onClick={() => save.mutate()}>{t('backendGrants.save')}</button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={BTN_PRIMARY} disabled={!dirty || invalid || save.isPending} onClick={() => save.mutate()}>{t('backendGrants.save')}</button>
+        {dirty && <span className="text-sm text-warning" data-testid="grant-unsaved">{t('backendGrants.unsaved')}</span>}
+      </div>
       <BackendGrantSuggestions userId={userId} current={data} disabled={dirty} />
       <BackendGrantShortcut backends={backends} />
     </div>

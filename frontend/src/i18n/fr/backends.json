@@ -142,10 +142,10 @@
     "locked": "Géré par l'administrateur",
     "lockedHint": "Vous l'utilisez tel quel : hôte, port et poids ne se modifient pas ici, et il ne se détache pas. Vos routes restent activables.",
     "ports": "Ports {{start}} à {{end}}",
-    "portScopedHint": "Backend partagé : vous ne l'utilisez que sur vos ports {{start}} à {{end}}, sans le modifier.",
+    "portScopedHint": "Ports {{start}} à {{end}} seulement, sans le modifier.",
     "rangeHint": "Vos ports sur ce backend : {{start}} à {{end}}.",
     "notice": "Ce backend est géré par l'administrateur : vous ne pouvez ni le modifier ni le supprimer.",
-    "noticePorts": "Backend partagé : vous l'utilisez sur vos ports {{start}} à {{end}}, sans le modifier ni le supprimer.",
+    "noticePorts": "Vous l'utilisez sur vos ports {{start}} à {{end}} seulement, sans le modifier ni le supprimer.",
     "portOutOfRange": "Port hors de votre plage ({{start}}–{{end}})"
   }
 }

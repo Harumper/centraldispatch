@@ -46,11 +46,11 @@
   },
   "scope": {
     "title": "Perimeter (containers)",
-    "introOperator": "A scoped operator creates, edits, deletes and deploys only in these containers (their domains, routes and exclusive services and backends). Never the Master, users, settings or a container's wiring.",
-    "introViewer": "A scoped viewer sees only these containers and what depends on them, read-only.",
+    "introOperator": "A delegated operator creates, edits, deletes and deploys only in its perimeter: these containers (their domains, routes and exclusive services and backends). Never the Master, users, settings or a container's wiring.",
+    "introViewer": "A delegated viewer sees only its perimeter: these containers and what depends on them, read-only.",
     "fullAccess": "Full access — no container checked: this account sees and acts on everything, as its role allows.",
-    "scopedTo_one": "Scoped to {{count}} container.",
-    "scopedTo_other": "Scoped to {{count}} containers.",
+    "scopedTo_one": "Perimeter: {{count}} container.",
+    "scopedTo_other": "Perimeter: {{count}} containers.",
     "revokeNote": "Saving a different perimeter signs the account out (its sessions are revoked) so it applies at once.",
     "save": "Save the perimeter",
     "savedRevoked": "Perimeter saved — the account's sessions were revoked.",
@@ -108,28 +108,28 @@
   },
   "backendGrants": {
     "title": "Granted backends",
-    "intro": "A scoped operator only uses these backends, each in its mode — its target perimeter, nothing else of your network. A backend not granted is invisible to it.",
+    "intro": "A delegated operator only uses these backends, each in its mode, plus the hosts it adds when allowed to. A backend not granted is invisible to it.",
     "canCreate": "May add new backend hosts",
-    "canCreateHint": "Off: only an administrator adds a host. On: the operator adds hosts (an IPv4 address outside the CentralDispatch host and other perimeters) and they are granted to it with full access.",
+    "canCreateHint": "Off: only an administrator adds a host or changes a backend's address. On: the operator adds hosts, granted to it with full control. Refused: the CentralDispatch host, reserved addresses, other perimeters' VPN machines and any host already known to another perimeter. An address of your network unknown to CentralDispatch is still accepted: turn this on only for an operator you trust on that network.",
     "empty": "No backend granted: the operator sees and uses no backend.",
-    "add": "Grant",
+    "add": "Add a backend",
     "addPlaceholder": "Choose a backend…",
     "remove": "Remove access",
     "modeLabel": "Mode",
     "mode": {
-      "LOCKED": "Locked",
-      "PORT_SCOPED": "Port range",
-      "FULL": "Full"
+      "LOCKED": "Admin-managed",
+      "PORT_SCOPED": "Port-limited",
+      "FULL": "Full control"
     },
     "modeHint": {
-      "LOCKED": "Read-only on its services: it uses it as it is, without attaching it elsewhere, changing or detaching it. Its routes can still be switched on and off.",
-      "PORT_SCOPED": "Shared backend: it attaches it only on the ports of its range, never changing or deleting it.",
-      "FULL": "It edits it (its host stays an allowed address) and attaches it; an optional range limits its ports."
+      "LOCKED": "It uses it as it is on its services: never attached elsewhere, changed or detached. Its routes can still be switched on and off.",
+      "PORT_SCOPED": "It attaches it only on the ports of its range, never changing or deleting it.",
+      "FULL": "It edits it, attaches it and deletes it when unused; an optional range limits its ports. Changing its address needs the right to add hosts."
     },
     "portStart": "Start port",
     "portEnd": "End port",
     "hostIsName": "DNS name, outside the address rule",
-    "hostIsNameHint": "Granted before the « IPv4 address only » rule: it works, but the operator's next host edit will have to be an address. Your call.",
+    "hostIsNameHint": "Granted before the « IPv4 address only » rule: it works and stays editable, but a host change by the operator will have to be an address. Your call.",
     "save": "Save access",
     "saved": "Access saved",
     "saveFailed": "The access could not be saved",
@@ -153,13 +153,14 @@
       "empty": "Every backend used by this perimeter is granted.",
       "exclusive": "Exclusive",
       "shared": "Shared",
-      "exclusiveHint": "Used by this perimeter only: full access is proposed.",
-      "sharedHint": "Also used outside this perimeter (or reached by a route URL only): locked access is proposed.",
+      "exclusiveHint": "Used by this perimeter only: full control is proposed.",
+      "sharedHint": "Also used outside this perimeter (or reached by a route URL only): « Admin-managed » is proposed.",
       "grant": "Grant",
       "grantAll": "Grant all (with these modes)",
       "saveFirst": "Save the changes of the list above first.",
       "granted_one": "{{count}} backend granted",
       "granted_other": "{{count}} backends granted"
-    }
+    },
+    "unsaved": "Unsaved changes"
   }
 }

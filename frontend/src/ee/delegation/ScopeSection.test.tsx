@@ -71,14 +71,14 @@ describe('ScopeSection — VIEWER / OPERATOR perimeter', () => {
     expect(screen.getByTestId('scope-state')).toHaveTextContent('Full access');
     expect(screen.getByText(/creates, edits, deletes and deploys only/)).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('checkbox', { name: /disp-a/ }));
-    expect(screen.getByTestId('scope-state')).toHaveTextContent('Scoped to 1 container');
+    expect(screen.getByTestId('scope-state')).toHaveTextContent('Perimeter: 1 container');
     expect(screen.queryByRole('checkbox', { name: /master-prod/ })).toBeNull();
   });
   it('saving the perimeter calls the API and says the account was signed out; emptying it restores full access', async () => {
     api.grants.mockResolvedValue([{ traefikId: 'd1', name: 'disp-a', role: 'DISPATCHER', grantedAt: '' }]);
     api.setGrants.mockResolvedValue({ grants: [], changed: true });
     await renderIt('VIEWER', 'v1');
-    expect(await screen.findByText(/sees only these containers/)).toBeInTheDocument();
+    expect(await screen.findByText(/sees only its perimeter: these containers/)).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('checkbox', { name: /disp-a/ }));
     expect(screen.getByTestId('scope-state')).toHaveTextContent('Full access');
     await userEvent.click(screen.getByRole('button', { name: 'Save the perimeter' }));
@@ -97,7 +97,7 @@ describe('ScopeSection — VIEWER / OPERATOR perimeter', () => {
     expect(screen.getByTestId('scope-counter')).toHaveTextContent('1 / 2 selected');
     await userEvent.click(screen.getByTestId('scope-all'));
     expect(screen.getByTestId('scope-counter')).toHaveTextContent('2 / 2 selected');
-    expect(screen.getByTestId('scope-state')).toHaveTextContent('Scoped to 2 containers');
+    expect(screen.getByTestId('scope-state')).toHaveTextContent('Perimeter: 2 containers');
     await userEvent.click(screen.getByTestId('scope-none'));
     expect(screen.getByTestId('scope-state')).toHaveTextContent('Full access');
     expect(screen.getByTestId('scope-none')).toHaveAttribute('title', '« None » = full access');

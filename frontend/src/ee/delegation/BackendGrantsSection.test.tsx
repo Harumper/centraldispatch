@@ -51,7 +51,10 @@ describe('BackendGrantsSection', () => {
   it('adds a backend LOCKED by default (no range field); saving sends the whole set and the flag', async () => {
     await renderIt();
     await userEvent.selectOptions(screen.getByTestId('grant-add-select'), 'b3');
-    await userEvent.click(screen.getByRole('button', { name: 'Grant' }));
+    expect(screen.queryByTestId('grant-unsaved')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Add a backend' }));
+    expect(screen.getByTestId('grant-unsaved')).toHaveTextContent('Unsaved changes'); // staged, not granted yet
+    expect(api.set).not.toHaveBeenCalled();
     const added = screen.getAllByTestId('backend-grant-row')[2];
     expect(within(added).getByRole('combobox', { name: 'Mode' })).toHaveValue('LOCKED');
     expect(within(added).queryByRole('spinbutton')).toBeNull();
@@ -60,6 +63,13 @@ describe('BackendGrantsSection', () => {
     await waitFor(() => expect(api.set).toHaveBeenCalledWith('op1', { canCreateBackends: true, grants: [
       { backendId: 'b1', mode: 'PORT_SCOPED', portStart: 9000, portEnd: 9009 }, { backendId: 'b2', mode: 'FULL' }, { backendId: 'b3', mode: 'LOCKED' },
     ] }));
+  });
+
+  it('H: the modes read as one vocabulary — no « shared » derived from a mode (that word belongs to the proposals)', async () => {
+    await renderIt();
+    const select = within(screen.getAllByTestId('backend-grant-row')[0]).getByRole('combobox', { name: 'Mode' });
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Admin-managed', 'Port-limited', 'Full control']);
+    expect(screen.getByTestId('backend-grants')).not.toHaveTextContent(/shared backend/i);
   });
 
   it('v2-d: a FULL grant of a host other accounts hold gets the « consider a port range » aid; a port-scoped one does not', async () => {

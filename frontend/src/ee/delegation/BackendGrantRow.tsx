@@ -26,11 +26,13 @@ export default function BackendGrantRow({ row, onChange, onRemove, sharedWith = 
         <select value={row.mode} onChange={(e) => onChange({ mode: e.target.value as GrantRow['mode'] })} className={input} aria-label={t('backendGrants.modeLabel')}>
           {MODES.map((m) => <option key={m} value={m}>{t(`backendGrants.mode.${m}`)}</option>)}
         </select>
-        {row.mode !== 'LOCKED' && (<>
-          <input type="number" min={1} max={65535} value={row.portStart} onChange={(e) => onChange({ portStart: e.target.value })} placeholder={t('backendGrants.portStart')} aria-label={t('backendGrants.portStart')} className={`${input} w-28`} />
-          <span className="text-content-muted">–</span>
-          <input type="number" min={1} max={65535} value={row.portEnd} onChange={(e) => onChange({ portEnd: e.target.value })} placeholder={t('backendGrants.portEnd')} aria-label={t('backendGrants.portEnd')} className={`${input} w-28`} />
-        </>)}
+        {row.mode !== 'LOCKED' && (
+          <div className="flex w-full sm:w-auto items-center gap-2 min-w-0">
+            <input type="number" min={1} max={65535} value={row.portStart} onChange={(e) => onChange({ portStart: e.target.value })} placeholder={t('backendGrants.portStart')} aria-label={t('backendGrants.portStart')} className={`${input} min-w-0 flex-1 sm:flex-none sm:w-40`} />
+            <span className="text-content-muted">–</span>
+            <input type="number" min={1} max={65535} value={row.portEnd} onChange={(e) => onChange({ portEnd: e.target.value })} placeholder={t('backendGrants.portEnd')} aria-label={t('backendGrants.portEnd')} className={`${input} min-w-0 flex-1 sm:flex-none sm:w-40`} />
+          </div>
+        )}
       </div>
       <p className="text-xs text-content-muted">{t(`backendGrants.modeHint.${row.mode}`)}</p>
       {sharedWith > 0 && row.mode === 'FULL' && (
