@@ -27,8 +27,10 @@ import {
   Bars3Icon,
   UserCircleIcon,
   XMarkIcon,
+  CpuChipIcon,
 } from '@heroicons/react/24/outline';
-import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath, SCOPED_HOME, SCOPED_NAV_KEYS, isScopedPath } from '../lib/clientNav';
+import { CLIENT_HOME, CLIENT_NAV_KEYS, isClientPath, SCOPED_HOME, SCOPED_NAV_KEYS, isScopedPath, agentsNavVisible } from '../lib/clientNav';
+import { useFeatures } from '../hooks/useFeatures';
 
 interface NavItem {
   key: string;
@@ -52,6 +54,7 @@ const navigation: NavItem[] = [
   { key: 'backends', href: '/backends', icon: CircleStackIcon },
   { key: 'notifications', href: '/notifications', icon: BellIcon },
   { key: 'users', href: '/users', icon: UsersIcon },
+  { key: 'agents', href: '/agents', icon: CpuChipIcon }, // Pro: agents + broker consumers — ADMIN, module on (agentsNavVisible)
   { key: 'settings', href: '/settings', icon: Cog6ToothIcon },
   { key: 'documentation', href: '/docs', icon: BookOpenIcon },
   { key: 'perimeter', href: '/perimeter', icon: BuildingStorefrontIcon }, // delegation: CLIENT accounts only
@@ -63,6 +66,8 @@ export default function Layout() {
   const isClient = useAuthStore((s) => s.user?.role === 'CLIENT');
   const isScoped = useAuthStore((s) => !!s.user?.scoped && s.user?.role !== 'CLIENT');
   useTopologyEvents(!isClient && !isScoped); // the topology stream is not open to client / scoped accounts
+  const features = useFeatures();
+  const showAgents = agentsNavVisible(useAuthStore((s) => s.user?.role), features); // lot agent-2
   const { t } = useTranslation('nav');
   const { pathname, search } = useLocation();
   // Settings refonte lot 1: inside /settings the single sidebar shows the settings sections (contextual).
@@ -101,7 +106,7 @@ export default function Layout() {
         {/* Navigation — the settings sections inside /settings, the main navigation elsewhere */}
         {settingsMode ? <SettingsSidebarNav /> : (
         <nav className="flex-1 px-4 py-3 space-y-0.5 overflow-y-auto">
-          {navigation.filter((item) => (isClient ? CLIENT_NAV_KEYS.includes(item.key) : isScoped ? SCOPED_NAV_KEYS.includes(item.key) : item.key !== 'perimeter')).map((item) => (
+          {navigation.filter((item) => (isClient ? CLIENT_NAV_KEYS.includes(item.key) : isScoped ? SCOPED_NAV_KEYS.includes(item.key) : item.key !== 'perimeter' && (item.key !== 'agents' || showAgents))).map((item) => (
             <NavLink
               key={item.key}
               to={item.href}

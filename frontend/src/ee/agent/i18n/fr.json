@@ -104,5 +104,24 @@
     "servedBy": "servi par",
     "pathCentral": "{{challenge}} · clé →",
     "pathIsolated": "{{challenge}} · sans clé"
+  },
+  "list": {
+    "title": "Agents",
+    "subtitle": "Agents de certificats des backends et consommateurs du brokeur.",
+    "adminOnly": "Réservé aux administrateurs.",
+    "agents": "Agents de certificats",
+    "howToAdd": "Un agent s'enregistre depuis la fiche de son backend (onglet « Agent de certificats »).",
+    "loading": "Chargement…",
+    "empty": "Aucun agent enregistré.",
+    "custody": {
+      "ISOLATED": "Isolé",
+      "CENTRAL": "Centralisé"
+    },
+    "deployments_one": "{{count}} déploiement",
+    "deployments_other": "{{count}} déploiements",
+    "failing_one": "{{count}} en échec",
+    "failing_other": "{{count}} en échec",
+    "outside_one": "{{count}} hors périmètre",
+    "outside_other": "{{count}} hors périmètre"
   }
 }

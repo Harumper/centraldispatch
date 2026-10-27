@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard';
 const Canvas = lazy(() => import('./pages/Canvas').then(m => ({ default: m.CanvasPage })));
 const ClientPerimeter = eeLazy('delegation', 'ClientPerimeter'); // delegation: CLIENT accounts (Pro module)
 const AgentPage = eeLazy('agent', 'AgentPage'); // backend certificate agents (Pro module)
+const AgentsPage = eeLazy('agent', 'AgentsPage'); // lot agent-2: the agents space (Pro module, admin)
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import Services from './pages/Services';
@@ -111,6 +112,7 @@ function App() {
         <Route path="backends" element={<Backends />} />
         <Route path="backends/new" element={<BackendNew />} />
         <Route path="backends/:id" element={<BackendDetail />} />
+        <Route path="agents" element={<Suspense fallback={null}><AgentsPage /></Suspense>} />
         <Route path="agents/:id" element={<Suspense fallback={null}><AgentPage /></Suspense>} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="notifications/new" element={<ChannelNew />} />

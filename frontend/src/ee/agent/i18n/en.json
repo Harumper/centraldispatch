@@ -104,5 +104,24 @@
     "servedBy": "served by",
     "pathCentral": "{{challenge}} · key →",
     "pathIsolated": "{{challenge}} · no key"
+  },
+  "list": {
+    "title": "Agents",
+    "subtitle": "Backend certificate agents and the broker's consumers.",
+    "adminOnly": "Administrators only.",
+    "agents": "Certificate agents",
+    "howToAdd": "An agent registers from its backend's page (« Certificate agent » tab).",
+    "loading": "Loading…",
+    "empty": "No agent registered.",
+    "custody": {
+      "ISOLATED": "Isolated",
+      "CENTRAL": "Centralized"
+    },
+    "deployments_one": "{{count}} deployment",
+    "deployments_other": "{{count}} deployments",
+    "failing_one": "{{count}} failing",
+    "failing_other": "{{count}} failing",
+    "outside_one": "{{count}} out of perimeter",
+    "outside_other": "{{count}} out of perimeter"
   }
 }

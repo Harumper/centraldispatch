@@ -19,3 +19,10 @@ export const SCOPED_PATHS = ['/containers', '/domains', '/waf', '/services', '/b
 export const SCOPED_NAV_KEYS = ['containers', 'domains', 'waf', 'services', 'backends', 'documentation'];
 
 export const isScopedPath = (path: string) => SCOPED_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+
+/**
+ * Lot agent-2 — the Pro « Agents » entry (/agents: backend certificate agents + the broker's consumers): an ADMIN
+ * only (its API needs settings:read and is refused to every delegated account), when one of its modules is on.
+ */
+export const agentsNavVisible = (role: string | undefined, features: { agent: boolean; delegation: boolean }): boolean =>
+  role === 'ADMIN' && (features.agent || features.delegation);
