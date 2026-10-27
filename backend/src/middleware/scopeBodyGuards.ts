@@ -15,7 +15,8 @@
  *    a host under the rules above;
  *  - P1 v2, a scoped OPERATOR: a backend it uses must be GRANTED to it, in a mode that allows it (utils/backendGrants.ts —
  *    LOCKED: never attached / never a route URL / its junctions kept as they are; ports within the range), and a NEW host
- *    needs its canCreateBackends flag (403 BACKEND_CREATE_FORBIDDEN) — on top of the host floor above, which is unchanged.
+ *    needs its canCreateBackends flag (403 BACKEND_CREATE_FORBIDDEN), re-pointing a backend's host included (G3) — on top
+ *    of the host floor above, which is unchanged.
  */
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import prisma from '../config/database.js';
@@ -254,5 +255,13 @@ export const scopedServiceBackends: RequestHandler = bodyGuard(async (scope, bod
 export const scopedBackendAttach: RequestHandler = bodyGuard(async (scope, body) => backendsRefusal(scope, [body]));
 /** Creating a backend (idempotent on host): never hands back a backend of another perimeter. */
 export const scopedBackendCreate: RequestHandler = bodyGuard(async (scope, body) => hostRefusal(scope, str(body.host), { create: true }));
-/** Editing an own backend (scopedBackend checked the row): a new host obeys the same rules as a created one. */
-export const scopedBackendUpdate: RequestHandler = bodyGuard(async (scope, body) => ('host' in body ? hostRefusal(scope, str(body.host)) : null));
+/**
+ * Editing an own backend (scopedBackend checked the row): a new host obeys the same rules as a created one — and, G3,
+ * re-pointing it IS adding a host: a scoped operator needs its creation flag, FULL access or not. The host the UI re-sends
+ * unchanged with every edit is no re-pointing (name, description, tags stay editable).
+ */
+export const scopedBackendUpdate: RequestHandler = bodyGuard(async (scope, body, req) => {
+  if (!('host' in body)) return null;
+  const current = await prisma.backend.findUnique({ where: { id: String(req.params.id) }, select: { host: true } });
+  return hostRefusal(scope, str(body.host), { create: str(body.host)?.toLowerCase() !== current?.host.toLowerCase() });
+});

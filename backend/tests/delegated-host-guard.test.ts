@@ -13,7 +13,7 @@ const st = { scoped: true, dockerFails: false, findFirst: [] as Row[] };
 const BACKENDS: Record<string, { id: string; inScope: boolean }> = { '10.88.0.9': { id: 'b-other-vpn', inScope: false }, '10.88.0.6': { id: 'b-own-vpn', inScope: true }, '192.168.1.60': { id: 'b-other-lan', inScope: false } };
 const MESH: Record<string, string> = { '10.88.0.9': 'b-other-vpn', '10.88.0.6': 'b-own-vpn' };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
-  backend: { findFirst: async (a: Row) => { st.findFirst.push(a.where); const h = String(a.where.host.equals).toLowerCase(); const b = BACKENDS[h]; return b ? { id: b.id } : null; } },
+  backend: { findUnique: async () => null, findFirst: async (a: Row) => { st.findFirst.push(a.where); const h = String(a.where.host.equals).toLowerCase(); const b = BACKENDS[h]; return b ? { id: b.id } : null; } },
   vpnSettings: { findUnique: async () => ({ cidr: '10.88.0.0/16' }) },
   meshNode: { findUnique: async (a: Row) => (MESH[a.where.meshIp] ? { revokedAt: null, backend: { id: MESH[a.where.meshIp] } } : null) },
   appSettings: { findUnique: async () => ({ localDnsTargetIp: '192.168.1.10' }) },

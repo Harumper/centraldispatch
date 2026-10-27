@@ -9,6 +9,8 @@
  *    floor, other perimeters, grants and the flag apply (it was unchecked: 127.0.0.1 passed); a NEW target becomes a
  *    backend row granted FULL to its creator (flag ON). The URL the UI derives (a junction of the route's service, a
  *    LOCKED one included) and an unchanged URL are not a new target; an invisible junction is no exemption (no oracle).
+ *  - G3 (T4): re-pointing a backend's host IS adding a host — the creation flag, FULL access or not; the unchanged host
+ *    the UI re-sends with every edit is no re-pointing; FULL without the flag still edits, attaches and uses its ports.
  * Run with DELEGATION_DB_URL=postgresql://… (throwaway DB).
  */
 import { describe, it, expect, jest, beforeAll, afterAll } from '@jest/globals';
@@ -46,6 +48,10 @@ describeRealDb('lot G — the creation flag stops at other perimeters (real data
     await prisma.backendAccessGrant.createMany({ data: [{ userId: id.opA, backendId: id.bOpA, mode: 'FULL' }, { userId: id.opB, backendId: id.bLk, mode: 'LOCKED' }] });
     await prisma.serviceBackend.createMany({ data: [{ serviceId: id.sB, backendId: id.bLk, port: 80 }, { serviceId: id.sB, backendId: id.bHid, port: 7777 }] });
     id.tLegacy = (await tcp('tLegacy', 'dB', 'sB', `tcp://${h.legacy}:6000`)).id;
+    // G3: a backend granted FULL to opB (flag OFF); sB load-balanced (several backends)
+    h.fb = ip(74); await be('bFb', h.fb);
+    await prisma.backendAccessGrant.create({ data: { userId: id.opB, backendId: id.bFb, mode: 'FULL' } });
+    await prisma.service.update({ where: { id: id.sB }, data: { loadBalancer: true } });
   }, 30_000);
   afterAll(async () => { if (s) await (await import('./helpers/scopedSeed.js')).cleanupScoped(s); });
 
@@ -130,6 +136,33 @@ describeRealDb('lot G — the creation flag stops at other perimeters (real data
     it('an administrator is not concerned: its route URL makes no row', async () => {
       await expectCode(route('admin', 'adm', { domainId: s.id.dB, serviceId: s.id.sB, type: 'TCP', serviceUrl: `${s.ip(72)}:5432` }), 201);
       expect(await rows(s.ip(72))).toBe(0);
+    });
+  });
+
+  describe('G3 — re-pointing a backend needs the creation flag', () => {
+    const edit = (who: string, k: string, body: object) => call(who, 'put', `/api/backends/${s.id[k]}`, body);
+
+    it('FULL without the flag (opB): a new host is 403 BACKEND_CREATE_FORBIDDEN, the row unchanged', async () => {
+      await expectCode(edit('opB', 'bFb', { host: s.ip(75) }), 403, 'BACKEND_CREATE_FORBIDDEN');
+      await expectCode(edit('opB', 'bFb', { host: '127.0.0.1' }), 403, 'BACKEND_HOST_RESERVED'); // the floor first, unchanged
+      expect((await s.prisma.backend.findUnique({ where: { id: s.id.bFb } }))!.host).toBe(h.fb);
+    });
+
+    it('FULL without the flag still manages: the UI edit (host re-sent unchanged), attach on its service, any port', async () => {
+      await expectCode(edit('opB', 'bFb', { name: `${s.T}-bFb2`, host: h.fb, description: 'mine', tags: ['x'] }), 200);
+      await expectCode(call('opB', 'post', `/api/services/${s.id.sB}/backends`, { backendId: s.id.bFb, port: 8443 }), 201);
+      expect((await s.prisma.backend.findUnique({ where: { id: s.id.bFb } }))!.description).toBe('mine');
+    });
+
+    it('with the flag (opA): re-points under the floor and the other-perimeter rules (G1)', async () => {
+      await expectCode(edit('opA', 'bOpA', { host: h.tcpB }), 409, 'BACKEND_HOST_UNAVAILABLE');
+      await expectCode(edit('opA', 'bOpA', { host: '169.254.169.254' }), 403, 'BACKEND_HOST_RESERVED');
+      await expectCode(edit('opA', 'bOpA', { host: s.ip(76) }), 200);
+      expect((await s.prisma.backend.findUnique({ where: { id: s.id.bOpA } }))!.host).toBe(s.ip(76));
+    });
+
+    it('an administrator re-points any backend', async () => {
+      await expectCode(edit('admin', 'bFb', { host: s.ip(77) }), 200);
     });
   });
 });
