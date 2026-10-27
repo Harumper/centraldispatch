@@ -111,6 +111,8 @@ type Agent struct {
 	obtained  map[string]obtained                                                          // reconcile goroutine only
 	issue     func(ctx context.Context, cfg *Config, d Deployment) ([]byte, []byte, error) // acmeiso.Obtain; a fake in tests
 	pushFail  map[string]pushFailure                                                       // under mu
+	out       outbox                                                                       // lot agent-3: status / report not delivered yet
+	send      func(ctx context.Context, m channel.Message) (channel.Message, error)        // Channel.Request; a fake in tests
 	ups       atomic.Int64
 	rotating  atomic.Bool
 	updating  atomic.Bool
@@ -127,6 +129,7 @@ func New(o Options, ch *channel.Client) *Agent {
 	ch.OnUp = a.onUp
 	ch.OnMirror = a.onMirror
 	a.pending.Store(o.Pending)
+	a.loadObtained()
 	return a
 }
 
@@ -231,14 +234,17 @@ func (a *Agent) renew(ctx context.Context, cfg *Config, d Deployment) {
 		b.next = time.Now().Add(min(wait, 6*time.Hour) + spread(d.ID+time.Now().String(), wait/4+1))
 		a.backoff[d.ID] = b
 		log.Printf("[agent] %s: failed (%v) — next attempt %s", d.ID, err, b.next.Format(time.RFC3339))
-		_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "error": err.Error()})
+		a.deliver(ctx, "status:"+d.ID, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "error": err.Error()})
 		return
 	}
 	delete(a.backoff, d.ID)
-	delete(a.obtained, d.ID)
+	if _, kept := a.obtained[d.ID]; kept {
+		delete(a.obtained, d.ID)
+		a.saveObtained()
+	}
 	log.Printf("[agent] %s: installed %s (until %s)", d.ID, res.Fingerprint[:12], res.NotAfter.Format(time.RFC3339))
-	_, _ = a.Channel.Request(ctx, channel.Message{"type": "report", "certPem": string(certPEM)})
-	_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": res.Fingerprint, "notAfter": res.NotAfter.Format(time.RFC3339)})
+	a.deliver(ctx, "report:"+d.ID, channel.Message{"type": "report", "certPem": string(certPEM)})
+	a.deliver(ctx, "status:"+d.ID, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": res.Fingerprint, "notAfter": res.NotAfter.Format(time.RFC3339)})
 }
 
 // obtain returns the certificate already issued for d when its install failed and it is still good for
@@ -248,7 +254,10 @@ func (a *Agent) obtain(ctx context.Context, cfg *Config, d Deployment) ([]byte, 
 		log.Printf("[agent] %s: retrying the install of the certificate already obtained (no new ACME order)", d.ID)
 		return o.cert, o.key, nil
 	}
-	delete(a.obtained, d.ID)
+	if _, kept := a.obtained[d.ID]; kept {
+		delete(a.obtained, d.ID) // stale (names changed, or too close to its expiry): a new order
+		a.saveObtained()
+	}
 	issue := a.issue
 	if issue == nil {
 		issue = func(ctx context.Context, cfg *Config, d Deployment) ([]byte, []byte, error) {
@@ -264,6 +273,7 @@ func (a *Agent) obtain(ctx context.Context, cfg *Config, d Deployment) ([]byte, 
 	}
 	if leaf := leafOf(certPEM); leaf != nil {
 		a.obtained[d.ID] = obtained{names: slices.Clone(d.Names), cert: certPEM, key: keyPEM, notAfter: leaf.NotAfter}
+		a.saveObtained() // lot agent-3: survives a restart until it is installed
 	}
 	return certPEM, keyPEM, nil
 }
@@ -279,16 +289,4 @@ func leafOf(certPEM []byte) *x509.Certificate {
 		return nil
 	}
 	return leaf
-}
-
-type broker struct{ ch *channel.Client }
-
-func (b broker) Present(ctx context.Context, domain, keyAuth string) error {
-	_, err := b.ch.Request(ctx, channel.Message{"type": "present", "domain": domain, "keyAuth": keyAuth})
-	return err
-}
-
-func (b broker) Cleanup(ctx context.Context, domain, keyAuth string) error {
-	_, err := b.ch.Request(ctx, channel.Message{"type": "cleanup", "domain": domain, "keyAuth": keyAuth})
-	return err
 }

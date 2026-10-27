@@ -48,18 +48,83 @@ func (h *Holder) Set(c *tls.Certificate) {
 	h.mu.Unlock()
 }
 
-// Due reports whether the certificate at path expires within before.
-func Due(path string, before time.Duration, now time.Time) bool {
+func (h *Holder) current() *tls.Certificate {
+	if h == nil {
+		return nil
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.cert
+}
+
+func leafAt(path string) (*x509.Certificate, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
-		return false
+		return nil, err
 	}
 	b, _ := pem.Decode(raw)
 	if b == nil {
-		return false
+		return nil, errors.New("no PEM certificate")
 	}
-	c, err := x509.ParseCertificate(b.Bytes)
+	return x509.ParseCertificate(b.Bytes)
+}
+
+func leafOfPair(c *tls.Certificate) *x509.Certificate {
+	if c == nil || len(c.Certificate) == 0 {
+		return nil
+	}
+	if c.Leaf != nil {
+		return c.Leaf
+	}
+	l, err := x509.ParseCertificate(c.Certificate[0])
+	if err != nil {
+		return nil
+	}
+	return l
+}
+
+// Due reports whether the certificate at path expires within before (false when it cannot be read — see Check).
+func Due(path string, before time.Duration, now time.Time) bool {
+	c, err := leafAt(path)
 	return err == nil && !now.Before(c.NotAfter.Add(-before))
+}
+
+// Check (lot agent-3) reports whether the client certificate must be rotated: agent.crt decides; when it cannot
+// be read, the certificate IN USE (the holder's) decides instead of silently never rotating — the error says
+// why the file was not used, for the caller to log.
+func Check(path string, h *Holder, before time.Duration, now time.Time) (bool, error) {
+	c, err := leafAt(path)
+	if err == nil {
+		return !now.Before(c.NotAfter.Add(-before)), nil
+	}
+	if l := leafOfPair(h.current()); l != nil {
+		return !now.Before(l.NotAfter.Add(-before)), err
+	}
+	return false, err
+}
+
+// previous: the pair to fall back to — the files, or (unreadable) the certificate in use, re-encoded.
+func previous(dir state.Dir, h *Holder) (tls.Certificate, []byte, []byte, error) {
+	oldKey, _ := os.ReadFile(dir.Path(state.KeyFile))
+	oldCert, _ := os.ReadFile(dir.Path(state.CertFile))
+	pair, err := tls.X509KeyPair(oldCert, oldKey)
+	if err == nil {
+		return pair, oldCert, oldKey, nil
+	}
+	cur := h.current()
+	var ecKey *ecdsa.PrivateKey
+	if cur != nil {
+		ecKey, _ = cur.PrivateKey.(*ecdsa.PrivateKey)
+	}
+	if ecKey == nil || len(cur.Certificate) == 0 {
+		return tls.Certificate{}, nil, nil, fmt.Errorf("no certificate to fall back to (files: %v)", err)
+	}
+	log.Printf("[rotate] %s / %s unreadable (%v) — rotating from the certificate in use", state.CertFile, state.KeyFile, err)
+	var chain []byte
+	for _, der := range cur.Certificate {
+		chain = append(chain, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})...)
+	}
+	return *cur, chain, keyPEM(ecKey), nil
 }
 
 // Ops are what the rotation needs from the running agent.
@@ -96,9 +161,7 @@ func Run(ctx context.Context, dir state.Dir, h *Holder, hostname string, o Ops) 
 	if err != nil {
 		return err
 	}
-	oldKey, _ := os.ReadFile(dir.Path(state.KeyFile))
-	oldCert, _ := os.ReadFile(dir.Path(state.CertFile))
-	oldPair, err := tls.X509KeyPair(oldCert, oldKey)
+	oldPair, oldCert, oldKey, err := previous(dir, h)
 	if err != nil {
 		return err
 	}

@@ -46,7 +46,7 @@ func (a *Agent) onCertificate(m channel.Message) {
 	}
 	if raw, err := os.ReadFile(d.CertPath); err == nil && fp != "" {
 		if leaf := leafOf(raw); leaf != nil && install.Fingerprint(leaf) == fp {
-			_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": fp, "notAfter": leaf.NotAfter.Format(time.RFC3339)})
+			a.deliver(ctx, "status:"+d.ID, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": fp, "notAfter": leaf.NotAfter.Format(time.RFC3339)})
 			return
 		}
 	}
@@ -54,7 +54,7 @@ func (a *Agent) onCertificate(m channel.Message) {
 	f := a.pushFail[d.ID]
 	a.mu.Unlock()
 	if fp != "" && f.fingerprint == fp && time.Now().Before(f.until) {
-		_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "fingerprint": fp, "error": fmt.Sprintf("this certificate failed to install; not retried before %s", f.until.Format(time.RFC3339))})
+		a.deliver(ctx, "status:"+d.ID, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "fingerprint": fp, "error": fmt.Sprintf("this certificate failed to install; not retried before %s", f.until.Format(time.RFC3339))})
 		return
 	}
 	res, err := install.Apply(ctx, a.Opts.Roots, install.Target{
@@ -71,17 +71,17 @@ func (a *Agent) onCertificate(m channel.Message) {
 		a.pushFail[d.ID] = f
 		a.mu.Unlock()
 		log.Printf("[agent] %s: pushed certificate not installed (%v) — not retried before %s", d.ID, err, f.until.Format(time.RFC3339))
-		_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "fingerprint": fp, "error": err.Error()})
+		a.deliver(ctx, "status:"+d.ID, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "fingerprint": fp, "error": err.Error()})
 		return
 	}
 	a.mu.Lock()
 	delete(a.pushFail, d.ID)
 	a.mu.Unlock()
 	log.Printf("[agent] %s: pushed certificate installed %s (until %s)", d.ID, res.Fingerprint[:12], res.NotAfter.Format(time.RFC3339))
-	_, _ = a.Channel.Request(ctx, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": res.Fingerprint, "notAfter": res.NotAfter.Format(time.RFC3339)})
+	a.deliver(ctx, "status:"+d.ID, channel.Message{"type": "status", "deploymentId": d.ID, "ok": true, "fingerprint": res.Fingerprint, "notAfter": res.NotAfter.Format(time.RFC3339)})
 }
 
-// onUp: every (re)connection confirms a pending update and reports a rolled-back one.
+// onUp: every (re)connection confirms a pending update, reports a rolled-back one and re-sends what waits.
 func (a *Agent) onUp() {
 	a.ups.Add(1)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -98,13 +98,19 @@ func (a *Agent) onUp() {
 	if r := update.TakeResult(a.Opts.Dir); r != "" {
 		_, _ = a.Channel.Request(ctx, channel.Message{"type": "update-status", "ok": false, "error": r})
 	}
+	a.flush(ctx) // lot agent-3: the status / report the previous connection could not carry
 }
 
 // Confirmed reports whether no update is waiting for confirmation (the watchdog's test).
 func (a *Agent) Confirmed() bool { return a.pending.Load() == nil }
 
 func (a *Agent) maybeRotate(ctx context.Context) {
-	if !rotate.Due(a.Opts.Dir.Path("agent.crt"), a.Opts.RotateBefore, time.Now()) || !a.rotating.CompareAndSwap(false, true) {
+	path := a.Opts.Dir.Path("agent.crt")
+	due, unreadable := rotate.Check(path, a.Opts.Holder, a.Opts.RotateBefore, time.Now())
+	if unreadable != nil { // lot agent-3: never a silent « no rotation »
+		log.Printf("[rotate] %s unreadable (%v) — deciding on the certificate in use (due: %v)", path, unreadable, due)
+	}
+	if !due || !a.rotating.CompareAndSwap(false, true) {
 		return
 	}
 	defer a.rotating.Store(false)

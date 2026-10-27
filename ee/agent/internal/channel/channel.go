@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 
 // Package channel keeps the agent's outbound WebSocket to CentralDispatch over mTLS (its client
-// certificate, the pinned CA): a JSON ping every 30 s, reconnection with exponential backoff and
-// jitter, requests correlated by id. It does not depend on the VPN.
+// certificate, the pinned CA): a JSON ping every 30 s answered by a pong — a channel with no pong for
+// 75 s is dropped and redialed (lot agent-3: a half-open connection is not believed alive) —,
+// reconnection with exponential backoff and jitter, requests correlated by id. It does not depend on the VPN.
 package channel
 
 import (
@@ -17,6 +18,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -39,11 +41,14 @@ type Client struct {
 	OnMirror func(Message)
 	// OnUp runs after each successful (re)connection.
 	OnUp func()
+	// PingEvery / PongWithin: the heartbeat (0 = 30 s / 75 s).
+	PingEvery, PongWithin time.Duration
 
-	mu      sync.Mutex
-	conn    *websocket.Conn
-	pending map[string]chan Message
-	quick   bool
+	mu       sync.Mutex
+	conn     *websocket.Conn
+	pending  map[string]chan Message
+	quick    bool
+	lastPong atomic.Int64 // unix nanoseconds of the last pong (or of the connection)
 }
 
 // Reconnect drops the current connection; the next one is dialed at once (e.g. with a rotated certificate).
@@ -110,6 +115,7 @@ func (c *Client) session(ctx context.Context) error {
 	c.conn, c.pending = conn, map[string]chan Message{}
 	c.mu.Unlock()
 	defer c.drop(conn)
+	c.lastPong.Store(time.Now().UnixNano())
 	log.Printf("[channel] up (%s)", wsURL)
 	sctx, stop := context.WithCancel(ctx)
 	defer stop()
@@ -131,14 +137,28 @@ func (c *Client) session(ctx context.Context) error {
 	}
 }
 
+func orDefault(d, def time.Duration) time.Duration {
+	if d > 0 {
+		return d
+	}
+	return def
+}
+
+// heartbeat pings; a failed write, or no pong within PongWithin, ends the session (it is redialed).
 func (c *Client) heartbeat(ctx context.Context, stop context.CancelFunc) {
-	t := time.NewTicker(30 * time.Second)
+	every, within := orDefault(c.PingEvery, 30*time.Second), orDefault(c.PongWithin, 75*time.Second)
+	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
+			if silent := time.Since(time.Unix(0, c.lastPong.Load())); silent > within {
+				log.Printf("[channel] no pong for %s — dropping the connection", silent.Round(time.Second))
+				stop()
+				return
+			}
 			if c.send(ctx, Message{"type": "ping"}) != nil {
 				stop()
 				return
@@ -165,6 +185,8 @@ func (c *Client) dispatch(m Message) {
 		if c.OnMirror != nil {
 			go c.OnMirror(m)
 		}
+	case "pong":
+		c.lastPong.Store(time.Now().UnixNano())
 	case "result":
 		id, _ := m["id"].(string)
 		c.mu.Lock()
@@ -232,11 +254,4 @@ func (c *Client) Request(ctx context.Context, m Message) (Message, error) {
 		}
 		return res, fmt.Errorf("refused by CentralDispatch: %v", res["error"])
 	}
-}
-
-// Connected reports whether the channel is up.
-func (c *Client) Connected() bool {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.conn != nil
 }
