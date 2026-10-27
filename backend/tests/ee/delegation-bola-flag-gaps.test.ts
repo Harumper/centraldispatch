@@ -11,6 +11,8 @@
  *    LOCKED one included) and an unchanged URL are not a new target; an invisible junction is no exemption (no oracle).
  *  - G3 (T4): re-pointing a backend's host IS adding a host — the creation flag, FULL access or not; the unchanged host
  *    the UI re-sends with every edit is no re-pointing; FULL without the flag still edits, attaches and uses its ports.
+ *  - G3b: an edit that makes a route's URL LIVE (HTTP → TCP, linking a TCP route to a service) re-validates it, unchanged
+ *    or not — an administrator's fallback URL to a restricted target is never switched on; a legitimate one is.
  * Run with DELEGATION_DB_URL=postgresql://… (throwaway DB).
  */
 import { describe, it, expect, jest, beforeAll, afterAll } from '@jest/globals';
@@ -52,6 +54,12 @@ describeRealDb('lot G — the creation flag stops at other perimeters (real data
     h.fb = ip(74); await be('bFb', h.fb);
     await prisma.backendAccessGrant.create({ data: { userId: id.opB, backendId: id.bFb, mode: 'FULL' } });
     await prisma.service.update({ where: { id: id.sB }, data: { loadBalancer: true } });
+    // G3b: an administrator's HTTP routes on sB (it has junctions: their URL is only a fallback) and an unlinked TCP route
+    const http = async (k: string, url: string, extra: object = {}) => {
+      id[k] = (await prisma.route.create({ data: { name: `${T}-${k}`, domainId: id.dB, serviceId: id.sB, serviceUrl: url, subdomain: k.toLowerCase(), ...extra } })).id;
+    };
+    await http('hLo', 'http://127.0.0.1:8080'); await http('hOpA', `http://${h.rowShared}:80`); await http('hOwn', `http://${h.fb}:80`);
+    await http('tUnl', 'tcp://127.0.0.1:22', { type: 'TCP', serviceId: null });
   }, 30_000);
   afterAll(async () => { if (s) await (await import('./helpers/scopedSeed.js')).cleanupScoped(s); });
 
@@ -162,7 +170,27 @@ describeRealDb('lot G — the creation flag stops at other perimeters (real data
     });
 
     it('an administrator re-points any backend', async () => {
-      await expectCode(edit('admin', 'bFb', { host: s.ip(77) }), 200);
+      await expectCode(edit('admin', 'bHid', { host: s.ip(77) }), 200);
+    });
+  });
+
+  describe('G3b — an edit that makes the URL live is a rewrite', () => {
+    const put = (k: string, body: object) => call('opB', 'put', `/api/routes/${s.id[k]}`, body);
+    const typeOf = async (k: string) => (await s.prisma.route.findUnique({ where: { id: s.id[k] }, select: { type: true, serviceId: true } }));
+
+    it('an administrator\'s fallback URL to a restricted target is never switched on — unchanged URL or not; nothing changes', async () => {
+      await expectCode(put('hLo', { type: 'TCP' }), 403, 'BACKEND_HOST_RESERVED');
+      await expectCode(put('hLo', { type: 'TCP', serviceUrl: 'http://127.0.0.1:8080' }), 403, 'BACKEND_HOST_RESERVED');
+      await expectCode(put('hOpA', { type: 'UDP' }), 409, 'BACKEND_HOST_UNAVAILABLE');
+      await expectCode(put('tUnl', { serviceId: s.id.sB }), 403, 'BACKEND_HOST_RESERVED'); // linking a TCP route: it goes live too
+      expect([await typeOf('hLo'), await typeOf('hOpA'), await typeOf('tUnl')]).toEqual([
+        { type: 'HTTP', serviceId: s.id.sB }, { type: 'HTTP', serviceId: s.id.sB }, { type: 'TCP', serviceId: null }]);
+    });
+
+    it('an edit that leaves the URL a fallback is not concerned; a legitimate target is switched on', async () => {
+      await expectCode(put('hLo', { enabled: false }), 200);
+      await expectCode(put('hOwn', { type: 'TCP' }), 200); // its own FULL backend
+      expect((await typeOf('hOwn'))!.type).toBe('TCP');
     });
   });
 });

@@ -216,7 +216,8 @@ router.put('/:id', scopedRoute, requirePermission('routes:write'), validateBody(
     const validatedServiceUrl = updates.serviceUrl
       ? validateServiceUrl(updates.serviceUrl, routeType)
       : updates.serviceUrl;
-    if (validatedServiceUrl && newRouteTarget(req)) await grantRouteTarget(req, validatedServiceUrl);
+    const liveTarget = validatedServiceUrl || previous?.serviceUrl; // G3b: a URL made live unchanged is a new target too
+    if (liveTarget && newRouteTarget(req)) await grantRouteTarget(req, liveTarget);
 
     const route = await prisma.route.update({
       where: { id },

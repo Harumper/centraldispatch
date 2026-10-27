@@ -222,13 +222,26 @@ export const scopedRouteUpdate: RequestHandler = bodyGuard(async (scope, body, r
   if ('domainId' in body && !(await isInScope(scope, 'domain', String(body.domainId)))) return notFound('Domain');
   const serviceId = str(body.serviceId);
   if (serviceId && !(await isInScope(scope, 'service', serviceId))) return notFound('Service');
-  // a TCP / UDP route (and a service-less HTTP one) targets its serviceUrl DIRECTLY: an edited one obeys the host rules —
-  // unless it names the same target as now (the UI re-sends it with every edit) or a junction of the route's service (G2)
-  if (!('serviceUrl' in body)) return null;
-  const current = await prisma.route.findUnique({ where: { id: String(req.params.id) }, select: { serviceUrl: true, serviceId: true } });
-  if (sameTarget(body.serviceUrl, current?.serviceUrl)) return null;
-  return routeUrlRefusal(scope, 'serviceId' in body ? serviceId : current?.serviceId ?? null, body.serviceUrl, req);
+  // a TCP / UDP route (and an HTTP one over a junction-less service) targets its serviceUrl DIRECTLY: an edited one obeys
+  // the host rules — unless it names the same target as now (the UI re-sends it with every edit) or a junction of the
+  // route's service (G2). G3b: an edit that makes the URL live (HTTP → TCP / UDP…) is a rewrite, unchanged URL or not.
+  const current = await prisma.route.findUnique({ where: { id: String(req.params.id) }, select: { serviceUrl: true, serviceId: true, type: true } });
+  const linked = 'serviceId' in body ? serviceId : current?.serviceId ?? null;
+  const goesLive = !!current && !(await urlIsLive(current.type, current.serviceId)) && (await urlIsLive(str(body.type) ?? current.type, linked));
+  if (!('serviceUrl' in body) && !goesLive) return null;
+  const url = 'serviceUrl' in body ? body.serviceUrl : current?.serviceUrl;
+  if (!goesLive && sameTarget(url, current?.serviceUrl)) return null;
+  return routeUrlRefusal(scope, linked, url, req);
 });
+
+/**
+ * G3b — a route's serviceUrl is its LIVE target when the route is routed by it: linked to a service (a route without one
+ * is never routed) and TCP / UDP, or HTTP over a service with no junction (the fallback).
+ */
+async function urlIsLive(type: string, serviceId: string | null): Promise<boolean> {
+  if (!serviceId) return false;
+  return type !== 'HTTP' || (await prisma.serviceBackend.count({ where: { serviceId } })) === 0;
+}
 
 export const scopedRouteBulk: RequestHandler = bodyGuard(async (scope, body) => {
   if (!(await isInScope(scope, 'domain', String(body.domainId)))) return notFound('Domain');
