@@ -13,6 +13,8 @@
  *    the UI re-sends with every edit is no re-pointing; FULL without the flag still edits, attaches and uses its ports.
  *  - G3b: an edit that makes a route's URL LIVE (HTTP → TCP, linking a TCP route to a service) re-validates it, unchanged
  *    or not — an administrator's fallback URL to a restricted target is never switched on; a legitimate one is.
+ *  - G-dns: the stored host re-sent EXACTLY is no host write — a grandfathered DNS-named backend stays editable; any other
+ *    host (another name, a restricted or new address) is judged in full; a case variant is the stored host (one spelling).
  * Run with DELEGATION_DB_URL=postgresql://… (throwaway DB).
  */
 import { describe, it, expect, jest, beforeAll, afterAll } from '@jest/globals';
@@ -60,6 +62,9 @@ describeRealDb('lot G — the creation flag stops at other perimeters (real data
     };
     await http('hLo', 'http://127.0.0.1:8080'); await http('hOpA', `http://${h.rowShared}:80`); await http('hOwn', `http://${h.fb}:80`);
     await http('tUnl', 'tcp://127.0.0.1:22', { type: 'TCP', serviceId: null });
+    // G-dns: a backend named by DNS, granted FULL to opB before the IPv4-only rule
+    h.dns = `${T}-bdns.lan`; await be('bDns', h.dns);
+    await prisma.backendAccessGrant.create({ data: { userId: id.opB, backendId: id.bDns, mode: 'FULL' } });
   }, 30_000);
   afterAll(async () => { if (s) await (await import('./helpers/scopedSeed.js')).cleanupScoped(s); });
 
@@ -191,6 +196,24 @@ describeRealDb('lot G — the creation flag stops at other perimeters (real data
       await expectCode(put('hLo', { enabled: false }), 200);
       await expectCode(put('hOwn', { type: 'TCP' }), 200); // its own FULL backend
       expect((await typeOf('hOwn'))!.type).toBe('TCP');
+    });
+  });
+
+  describe('G-dns — an unchanged host is not re-judged', () => {
+    const edit = (who: string, body: object) => call(who, 'put', `/api/backends/${s.id.bDns}`, body);
+    const row = async () => (await s.prisma.backend.findUnique({ where: { id: s.id.bDns }, select: { host: true, description: true } }));
+
+    it('a DNS-named backend: the UI edit (host re-sent as stored) saves; nothing else does', async () => {
+      await expectCode(edit('opB', { name: `${s.T}-bDns`, host: h.dns, description: 'kept', tags: [] }), 200);
+      await expectCode(edit('opB', { host: `${s.T}-other.lan` }), 400, 'BACKEND_HOST_IP_REQUIRED');
+      await expectCode(edit('opB', { host: h.dns.toUpperCase() }), 200); // a case variant IS the stored host: the schema keeps one spelling
+      await expectCode(edit('opB', { host: '127.0.0.1' }), 403, 'BACKEND_HOST_RESERVED');
+      await expectCode(edit('opB', { host: s.ip(78) }), 403, 'BACKEND_CREATE_FORBIDDEN'); // a valid address: the flag (G3)
+      expect(await row()).toEqual({ host: h.dns, description: 'kept' });
+    });
+
+    it('an administrator is not concerned', async () => {
+      await expectCode(edit('admin', { host: `${s.T}-adm.lan` }), 200);
     });
   });
 });

@@ -271,10 +271,13 @@ export const scopedBackendCreate: RequestHandler = bodyGuard(async (scope, body)
 /**
  * Editing an own backend (scopedBackend checked the row): a new host obeys the same rules as a created one — and, G3,
  * re-pointing it IS adding a host: a scoped operator needs its creation flag, FULL access or not. The host the UI re-sends
- * unchanged with every edit is no re-pointing (name, description, tags stay editable).
+ * unchanged with every edit is no re-pointing (name, description, tags stay editable) — nor a host write at all (G-dns).
  */
 export const scopedBackendUpdate: RequestHandler = bodyGuard(async (scope, body, req) => {
   if (!('host' in body)) return null;
   const current = await prisma.backend.findUnique({ where: { id: String(req.params.id) }, select: { host: true } });
+  // G-dns: the stored host re-sent EXACTLY is no host write — never re-judged by the floor (a grandfathered DNS name stays
+  // editable); any other value is judged in full (the schema has already folded the case: one spelling)
+  if (current && body.host === current.host) return null;
   return hostRefusal(scope, str(body.host), { create: str(body.host)?.toLowerCase() !== current?.host.toLowerCase() });
 });
