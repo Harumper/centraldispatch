@@ -149,7 +149,7 @@ func cmdRun(ctx context.Context, args []string) error {
 	host, _ := os.Hostname()
 	ch := &channel.Client{URL: id.URL, HTTP: client, Hello: channel.Message{"type": "hello", "version": version, "host": host, "platform": platform()}}
 	a := agent.New(agent.Options{
-		Dir: d, Roots: strings.Split(*roots, ","), Reload: reload.Options{DockerSocket: *dockerSocket, AllowCommand: *allowCommand, AllowContainers: list(*allowContainers), AllowUnits: list(*allowUnits)},
+		Dir: d, ConsumerID: id.ConsumerID, Roots: strings.Split(*roots, ","), Reload: reload.Options{DockerSocket: *dockerSocket, AllowCommand: *allowCommand, AllowContainers: list(*allowContainers), AllowUnits: list(*allowUnits)},
 		CheckInterval: *interval,
 		RotateBefore:  *rotateBefore, AllowRemoteUpdate: *allowUpdate, Version: version, Platform: platform(), Hostname: host,
 		ReleaseKey: pub, HTTP: client, Holder: holder, Exe: exe, Pending: pending,

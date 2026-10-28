@@ -10,6 +10,7 @@ package rotate
 
 import (
 	"context"
+	"crypto"
 	"crypto/ecdsa"
 	"crypto/tls"
 	"crypto/x509"
@@ -25,10 +26,12 @@ import (
 	"centraldispatch/cd-agent/internal/state"
 )
 
-// Holder is the client certificate presented at each handshake.
+// Holder is the client certificate presented at each handshake — and, lot E2, the previous one kept after a swap:
+// a CENTRAL key push sealed to the previous key during a rotation overlap still opens.
 type Holder struct {
 	mu   sync.RWMutex
 	cert *tls.Certificate
+	prev *tls.Certificate
 }
 
 // NewHolder starts with cert.
@@ -41,11 +44,30 @@ func (h *Holder) Get(*tls.CertificateRequestInfo) (*tls.Certificate, error) {
 	return h.cert, nil
 }
 
-// Set swaps the certificate.
+// Set swaps the certificate (the replaced one is kept as the previous).
 func (h *Holder) Set(c *tls.Certificate) {
 	h.mu.Lock()
+	if h.cert != c {
+		h.prev = h.cert
+	}
 	h.cert = c
 	h.mu.Unlock()
+}
+
+// Keys are the private keys a sealed push may be addressed to: the current certificate's, then the previous one's.
+func (h *Holder) Keys() []crypto.PrivateKey {
+	if h == nil {
+		return nil
+	}
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	var keys []crypto.PrivateKey
+	for _, c := range []*tls.Certificate{h.cert, h.prev} {
+		if c != nil && c.PrivateKey != nil {
+			keys = append(keys, c.PrivateKey)
+		}
+	}
+	return keys
 }
 
 func (h *Holder) current() *tls.Certificate {

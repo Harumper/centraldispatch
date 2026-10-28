@@ -39,7 +39,8 @@ func countingReload(t *testing.T) (reload.Spec, reload.Options, func() int) {
 }
 
 func newAgent(roots []string, ro reload.Options) *Agent {
-	return New(Options{Roots: roots, Reload: ro}, &channel.Client{}) // offline channel: statuses are kept (outbox)
+	// offline channel: statuses are kept (outbox); its client key receives the sealed pushes (lot E2)
+	return New(Options{Roots: roots, Reload: ro, ConsumerID: "agent-test", Holder: testHolder()}, &channel.Client{})
 }
 
 // Lot C3: a CENTRAL push of the certificate already installed restarts nothing; a failed one is not
@@ -51,7 +52,7 @@ func TestCentralPushDedupAndBackoff(t *testing.T) {
 	d := Deployment{ID: "c1", Custody: "CENTRAL", Names: []string{"app.example.test"}, CertPath: filepath.Join(root, "app.crt"), KeyPath: filepath.Join(root, "app.key"), Reload: spec}
 	a.cfg = &Config{Deployments: []Deployment{d}}
 	push := func(c, k []byte) {
-		a.onCertificate(channel.Message{"deploymentId": "c1", "certPem": string(c), "keyPem": string(k), "fingerprint": fingerprint(t, c)})
+		a.onCertificate(sealedPush(t, a, "c1", c, k))
 	}
 
 	good, goodKey := ca.Pair([]string{"app.example.test"}, time.Now().Add(60*24*time.Hour))

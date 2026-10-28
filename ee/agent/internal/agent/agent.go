@@ -46,6 +46,7 @@ type Config struct {
 // Options are the local settings of this agent.
 type Options struct {
 	Dir           state.Dir
+	ConsumerID    string // this agent's identity (agent.json) — a sealed push is bound to it (lot E2)
 	Roots         []string
 	Reload        reload.Options
 	CheckInterval time.Duration // how often the client certificate's rotation is checked

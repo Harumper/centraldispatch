@@ -32,10 +32,11 @@ func (a *Agent) deployment(id string) (Deployment, bool) {
 // onCertificate installs a CENTRAL certificate + key pushed by CentralDispatch (the clock is CD's).
 // Lot C3: the certificate already installed is not installed again (no reload: a duplicate push restarts
 // nothing), and one that failed is not retried before its backoff — CD backs off too.
+// Lot E2: the key arrives SEALED to this agent's client key (seal.go) — a key in clear is refused, as is a frame
+// whose fingerprint does not name its certificate, or a certificate older than the installed one.
 func (a *Agent) onCertificate(m channel.Message) {
 	id, _ := m["deploymentId"].(string)
 	certPEM, _ := m["certPem"].(string)
-	keyPEM, _ := m["keyPem"].(string)
 	fp, _ := m["fingerprint"].(string)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -57,10 +58,16 @@ func (a *Agent) onCertificate(m channel.Message) {
 		a.deliver(ctx, "status:"+d.ID, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "fingerprint": fp, "error": fmt.Sprintf("this certificate failed to install; not retried before %s", f.until.Format(time.RFC3339))})
 		return
 	}
+	keyPEM, err := a.unseal(m, d, certPEM, fp)
+	if err != nil {
+		log.Printf("[agent] %s: pushed certificate refused (%v)", d.ID, err)
+		a.deliver(ctx, "status:"+d.ID, channel.Message{"type": "status", "deploymentId": d.ID, "ok": false, "fingerprint": fp, "error": err.Error()})
+		return
+	}
 	res, err := install.Apply(ctx, a.Opts.Roots, install.Target{
 		Names: d.Names, CertPath: d.CertPath, KeyPath: d.KeyPath, CheckAddress: d.CheckAddress,
 		Reload: func(c context.Context) error { return reload.Do(c, d.Reload, a.Opts.Reload) },
-	}, []byte(certPEM), []byte(keyPEM))
+	}, []byte(certPEM), keyPEM)
 	if err != nil {
 		if f.fingerprint != fp {
 			f = pushFailure{fingerprint: fp}

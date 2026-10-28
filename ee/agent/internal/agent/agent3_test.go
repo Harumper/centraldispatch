@@ -65,7 +65,7 @@ func TestUndeliveredStatusIsResentAfterReconnection(t *testing.T) {
 	d := Deployment{ID: "d1", Custody: "CENTRAL", Names: []string{"app.example.test"}, CertPath: filepath.Join(root, "app.crt"), KeyPath: filepath.Join(root, "app.key")}
 	a.cfg = &Config{Deployments: []Deployment{d}}
 	c, k := ca.Pair([]string{"app.example.test"}, time.Now().Add(60*24*time.Hour))
-	a.onCertificate(channel.Message{"deploymentId": "d1", "certPem": string(c), "keyPem": string(k), "fingerprint": fingerprint(t, c)}) // installed while the channel is down
+	a.onCertificate(sealedPush(t, a, "d1", c, k)) // installed while the channel is down
 	if a.Pending() != 1 || len(cd.types()) != 0 {
 		t.Fatalf("the status kept while offline: pending=%d received=%v", a.Pending(), cd.types())
 	}
