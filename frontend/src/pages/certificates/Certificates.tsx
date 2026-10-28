@@ -4,25 +4,38 @@
  * at a glance and opens its read-only TLS view; « Certificates » is the inventory as it was (lifecycle actions,
  * filters, the failing banner). `?state=` (dashboard deep links) opens the inventory. The GLOBAL TLS settings live in
  * Settings › Certificates: a « Global settings » link here (for whoever sees the settings); the former
- * `?view=settings[&sub=]` redirects there (no dead link).
+ * `?view=settings[&sub=]` redirects there (no dead link). Lot NAV-1: « Machine identities » (Pro: the certificate
+ * agents and the DNS-01 broker's identities — TLS operations, not a setting) is the third view, offered to an ADMIN
+ * when its module is on (agentsNavVisible); asked by anyone else (or in the core edition) it falls back to « By domain ».
  */
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { LockClosedIcon, Cog6ToothIcon, GlobeAltIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
+import { LockClosedIcon, Cog6ToothIcon, GlobeAltIcon, DocumentTextIcon, FingerPrintIcon } from '@heroicons/react/24/outline';
 import { DataViewHeader, ListPage } from '../../components/DataView';
 import { useAuthStore } from '../../stores/authStore';
 import TlsDomains from './TlsDomains';
 import CertInventory from './CertInventory';
 import { certSettingsPath } from '../../lib/settingsSections';
+import { agentsNavVisible } from '../../lib/clientNav';
+import { useFeatures } from '../../hooks/useFeatures';
+import { eeLazy, isEeAvailable } from '../../eeModules';
 
-type View = 'domains' | 'certificates';
-const VIEWS: Array<{ key: View; icon: typeof GlobeAltIcon }> = [{ key: 'domains', icon: GlobeAltIcon }, { key: 'certificates', icon: DocumentTextIcon }];
+const IdentitiesView = eeLazy('agent', 'IdentitiesView');
+
+type View = 'domains' | 'certificates' | 'identities';
+const ALL_VIEWS: Array<{ key: View; icon: typeof GlobeAltIcon }> = [
+  { key: 'domains', icon: GlobeAltIcon }, { key: 'certificates', icon: DocumentTextIcon }, { key: 'identities', icon: FingerPrintIcon },
+];
 
 export default function Certificates() {
   const { t } = useTranslation(['certificates', 'common']);
   const [params, setParams] = useSearchParams();
   // The global settings link for whoever sees Settings (not a client nor a scoped account — the same rule as the menu).
   const canSettings = useAuthStore((s) => s.user?.role !== 'CLIENT' && !s.user?.scoped);
+  // Lot NAV-1: the identities tab — an admin, its module on, the Pro code present (never in the core edition)
+  const identities = agentsNavVisible(useAuthStore((s) => s.user?.role), useFeatures()) && isEeAvailable('agent');
+  const VIEWS = ALL_VIEWS.filter((v) => v.key !== 'identities' || identities);
   const asked = params.get('view');
   // The former « Settings » view: now Settings › Certificates — its sub-view kept (no dead link)
   if (asked === 'settings') return <Navigate to={certSettingsPath(params.get('sub'))} replace />;
@@ -48,6 +61,7 @@ export default function Certificates() {
       </div>
       {view === 'domains' && <TlsDomains />}
       {view === 'certificates' && <CertInventory />}
+      {view === 'identities' && <Suspense fallback={null}><IdentitiesView /></Suspense>}
     </ListPage>
   );
 }

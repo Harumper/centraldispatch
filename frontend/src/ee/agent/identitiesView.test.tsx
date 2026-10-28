@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Lot agent-2 — the agents space (/agents): an admin sees every agent (health, mode, version, deployments, what fails
+ * Lot agent-2, NAV-1 — the « Machine identities » view (the TLS page's tab): an admin sees every agent (health, mode, version, deployments, what fails
  * or fell out of its perimeter), each row a link to /agents/:id, and the broker's consumers section when delegation is
  * on; another role is told it is the administrators' and nothing is fetched.
  */
@@ -16,7 +16,7 @@ vi.mock('../../stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => u
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, masterHa: false, ...st.features }) }));
 vi.mock('../../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <div data-testid={`ee-${name}`} /> }));
 vi.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t: (k: string, o?: { count?: number }) => (o?.count !== undefined ? `${k}:${o.count}` : k) }) }));
-const { default: AgentsPage } = await import('./AgentsPage');
+const { default: AgentsPage } = await import('./IdentitiesView');
 
 const agent = (id: string, over: Partial<Agent> = {}): Agent => ({
   id, name: `agent:${id}`, backendId: 'b', revokedAt: null, lastUsedAt: null, agentVersion: '0.3.0', agentHost: `${id}.lan`, agentPlatform: 'linux-amd64',

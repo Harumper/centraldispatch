@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({ inventory: vi.fn(), getStatus: vi.fn(async (): P
 vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
 const doms = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock('../../services/api', () => ({ certManagerApi: { inventory: api.inventory, getStatus: api.getStatus }, domainApi: { getDomains: async () => ({ data: doms.list }) } }));
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, agent: false, masterHa: false }) })); // lot NAV-1: the TLS page reads the modules (identities tab)
 
 // Maison TLS: the inventory is the « Certificates » view of the TLS / SSL page (« By domain » is the default).
 const renderIt = (url = '/certificates?view=certificates') => render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);

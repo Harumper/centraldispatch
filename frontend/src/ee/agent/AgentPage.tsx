@@ -21,6 +21,7 @@ import { agentApi, updatableTo, HEALTH_STYLE, type Agent } from './agentApi';
 import { useAuthStore } from '../../stores/authStore';
 import AgentPerimeter from './AgentPerimeter';
 import AgentDeployments from './AgentDeployments';
+import { IDENTITIES_PATH } from '../../lib/clientNav';
 
 const row = 'flex flex-wrap items-center justify-between gap-2 py-3';
 
@@ -87,7 +88,7 @@ export default function AgentPage() {
   const { data: agent, isLoading } = useQuery({ queryKey: ['agent', id], queryFn: () => agentApi.get(id), refetchInterval: 10_000 });
   const refresh = () => { queryClient.invalidateQueries({ queryKey: ['agent', id] }); queryClient.invalidateQueries({ queryKey: ['agents'] }); };
   const revoke = useMutation({ mutationFn: () => agentApi.revoke(id), onSuccess: refresh, onError: () => toast.error(t('agent:errors.generic')) });
-  const back = { label: t('common:back'), onClick: () => navigate(agent ? `/backends/${agent.backend.id}` : '/backends') };
+  const back = { label: t('common:back'), onClick: () => navigate(IDENTITIES_PATH) }; // lot NAV-1: back to the identities tab
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
   if (!agent) return <DetailLayout back={back} icon={null} title="" notFound={{ label: t('common:errors.notFound') }} />;
   const askRevoke = async () => {

@@ -2,7 +2,8 @@
 /**
  * Lot IA-1 — « Machine identities »: ONE umbrella (the broker's machine identities, CertConsumer in the code), the agent
  * is ONE kind; « consumer » left the UI (it stays the code's word — and OVH's « consumer key », another thing). Real
- * FR / EN texts: the page title, the section titles in order, the empty states per module set, the only creation button.
+ * FR / EN texts: the title (the TLS tab's since NAV-1), the section titles in order, the empty states per module set,
+ * the only creation button.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -20,7 +21,7 @@ vi.mock('../../eeModules', async () => {
   const consumers = (await import('../delegation/CertConsumersSection')).default;
   return { eeLazy: (_m: string, name: string) => (name === 'CertConsumersSection' ? consumers : () => null) };
 });
-const { default: AgentsPage } = await import('./AgentsPage');
+const { default: AgentsPage } = await import('./IdentitiesView');
 
 const JSONS = import.meta.glob(['/src/i18n/*/*.json', '/src/ee/*/i18n/*.json', '!/src/i18n/*/ovh.json'], { import: 'default', eager: true }) as Record<string, unknown>;
 const values = (o: unknown): string[] => (typeof o === 'string' ? [o] : o && typeof o === 'object' ? Object.values(o).flatMap(values) : []);
@@ -45,7 +46,8 @@ describe('machine identities — one umbrella, the agent is one kind', () => {
       renderIt();
       expect(await screen.findByText(T.none)).toBeInTheDocument();
       expect(screen.getByText(new RegExp(`^${T.noAgent.replace('.', '\\.')}`))).toBeInTheDocument();
-      expect(headings().filter((h) => [T.title, T.agents, T.broker].includes(h!))).toEqual([T.title, T.agents, T.broker]);
+      expect(headings().filter((h) => [T.agents, T.broker].includes(h!))).toEqual([T.agents, T.broker]); // the title is the TLS tab's (NAV-1)
+      expect(i18n.t('certificates:house.view.identities')).toBe(T.title);
       expect(screen.getByRole('button', { name: T.create })).toBeInTheDocument();
     });
 
@@ -55,7 +57,7 @@ describe('machine identities — one umbrella, the agent is one kind', () => {
       const { unmount } = renderIt();
       expect(await screen.findByText(T.none)).toBeInTheDocument();
       expect(headings()).not.toContain(T.agents);
-      expect(headings()[0]).toBe(T.title);
+      expect(headings()[0]).toBe(T.broker);
       unmount();
       st.features = { agent: true, delegation: false };
       renderIt();

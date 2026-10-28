@@ -128,6 +128,12 @@ describe('settings deep links', () => {
     landsOn(tls('consumers'), 'certificates', 'consumers');
   });
 
+  it('NAV-1 — the former top-level « Machine identities » page (/agents) lands on the TLS page\'s tab (no dead link)', () => {
+    follow('/agents');
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/certificates\?view=identities$/);
+    expect(screen.getByTestId('tls-home-probe')).toBeInTheDocument();
+  });
+
   it('global TLS settings back home — the legacy ?tab=certificates lands on Settings › Certificates (its first view)', () => {
     follow('/settings?tab=certificates');
     landsOn(tls('emission'), 'certificates', 'emission');

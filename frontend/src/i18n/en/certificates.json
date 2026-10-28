@@ -219,7 +219,8 @@
     "view": {
       "domains": "By domain",
       "certificates": "Certificates",
-      "settings": "Settings"
+      "settings": "Settings",
+      "identities": "Machine identities"
     },
     "search": "Search a domain…",
     "col": {

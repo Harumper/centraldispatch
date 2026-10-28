@@ -219,7 +219,8 @@
     "view": {
       "domains": "Par domaine",
       "certificates": "Certificats",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "identities": "Identités machine"
     },
     "search": "Rechercher un domaine…",
     "col": {

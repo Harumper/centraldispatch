@@ -21,8 +21,12 @@ export const SCOPED_NAV_KEYS = ['containers', 'domains', 'waf', 'services', 'bac
 export const isScopedPath = (path: string) => SCOPED_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
 /**
- * Lot agent-2 — the Pro « Agents » entry (/agents: backend certificate agents + the broker's consumers): an ADMIN
- * only (its API needs settings:read and is refused to every delegated account), when one of its modules is on.
+ * Lot agent-2, then NAV-1 — who is offered the « Machine identities » (certificate agents + DNS-01 broker identities,
+ * a tab of the TLS page since NAV-1): an ADMIN only (its API needs settings:read and is refused to every delegated
+ * account), when one of its modules is on.
  */
 export const agentsNavVisible = (role: string | undefined, features: { agent: boolean; delegation: boolean }): boolean =>
   role === 'ADMIN' && (features.agent || features.delegation);
+
+/** Lot NAV-1 — the home of the machine identities: the TLS / SSL page's tab (/agents and the settings' former Consumers redirect here). */
+export const IDENTITIES_PATH = '/certificates?view=identities';

@@ -1,47 +1,64 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Lot agent-2 — the Pro « Agents » entry of the main navigation: an ADMIN with the agent or delegation module on sees
- * it (→ /agents); an operator, a viewer, a scoped or client account never does; no module on → no entry.
+ * Lot NAV-1 — the machine identities are TLS operations: no top-level menu entry any more, a TLS / SSL tab instead
+ * (`?view=identities`), offered to an ADMIN when the agent or delegation module is on and the Pro code is present;
+ * an operator, a viewer — or the core edition — never get it, and asking for it falls back to « By domain ».
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import Layout from './Layout';
-import { agentsNavVisible } from '../lib/clientNav';
+import Layout from '../../components/Layout';
+import { agentsNavVisible } from '../../lib/clientNav';
 
-const st = vi.hoisted(() => ({ role: 'ADMIN', scoped: false, features: { agent: true, delegation: false } }));
-vi.mock('../stores/authStore', () => ({
+const st = vi.hoisted(() => ({ role: 'ADMIN', features: { agent: true, delegation: false }, ee: true }));
+vi.mock('../../stores/authStore', () => ({
   useAuthStore: (sel?: (s: unknown) => unknown) => {
-    const s = { user: { role: st.role, scoped: st.scoped, name: 'Ada', email: 'ada@example.test' }, logout: () => {} };
+    const s = { user: { role: st.role, scoped: false, name: 'Ada', email: 'ada@example.test' }, logout: () => {} };
     return sel ? sel(s) : s;
   },
 }));
-vi.mock('../hooks/useTopologyEvents', () => ({ useTopologyEvents: () => {} }));
-vi.mock('../onboarding/TourController', () => ({ default: () => null }));
-vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, masterHa: false, ...st.features }) }));
+vi.mock('../../hooks/useTopologyEvents', () => ({ useTopologyEvents: () => {} }));
+vi.mock('../../onboarding/TourController', () => ({ default: () => null }));
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, masterHa: false, ...st.features }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
+vi.mock('../../eeModules', () => ({ isEeAvailable: () => st.ee, eeLazy: (_m: string, name: string) => () => <div data-testid={`ee-${name}`} /> }));
+vi.mock('./TlsDomains', () => ({ default: () => <div data-testid="tls-domains" /> }));
+vi.mock('./CertInventory', () => ({ default: () => <div data-testid="tls-inventory" /> }));
+const { default: Certificates } = await import('./Certificates');
 
-const entry = () => {
-  render(<MemoryRouter initialEntries={['/domains']}><Routes><Route path="/" element={<Layout />}><Route path="*" element={null} /></Route></Routes></MemoryRouter>);
-  return document.querySelector('[data-tour="nav-agents"]');
-};
+const tls = (url = '/certificates') => render(<MemoryRouter initialEntries={[url]}><Routes><Route path="/certificates" element={<Certificates />} /></Routes></MemoryRouter>);
 
-describe('main navigation — the agents entry', () => {
-  beforeEach(() => { st.role = 'ADMIN'; st.scoped = false; st.features = { agent: true, delegation: false }; });
+describe('machine identities — a TLS / SSL tab, no menu entry', () => {
+  beforeEach(() => { st.role = 'ADMIN'; st.features = { agent: true, delegation: false }; st.ee = true; });
 
-  it('an admin with the agent module: the entry, to /agents', () => {
-    expect(entry()).toHaveAttribute('href', '/agents');
+  it('the main navigation has no « Machine identities » entry any more', () => {
+    render(<MemoryRouter initialEntries={['/domains']}><Routes><Route path="/" element={<Layout />}><Route path="*" element={null} /></Route></Routes></MemoryRouter>);
+    expect(document.querySelector('[data-tour="nav-agents"]')).toBeNull();
+    expect(document.querySelector('[data-tour="nav-certificates"]')).not.toBeNull();
   });
 
-  it('an admin with delegation only (the broker consumers live there): the entry too', () => {
+  it('an admin with the agent (or delegation) module: the third tab, opened by ?view=identities', async () => {
+    tls('/certificates?view=identities');
+    expect(screen.getByTestId('tls-view-identities')).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByTestId('ee-IdentitiesView')).toBeInTheDocument();
     st.features = { agent: false, delegation: true };
-    expect(entry()).not.toBeNull();
+    tls();
+    expect(screen.getAllByTestId('tls-view-identities').length).toBeGreaterThan(0);
   });
 
-  it('never for an operator, a viewer, a scoped or client account; never without a module', () => {
-    for (const role of ['OPERATOR', 'VIEWER', 'CLIENT']) { st.role = role; expect(entry()).toBeNull(); document.body.innerHTML = ''; }
-    st.role = 'OPERATOR'; st.scoped = true; expect(entry()).toBeNull(); document.body.innerHTML = '';
-    st.role = 'ADMIN'; st.scoped = false; st.features = { agent: false, delegation: false }; expect(entry()).toBeNull();
+  it('an operator, a viewer, no module, the core edition: no tab — and ?view=identities falls back to « By domain »', () => {
+    const cases: Array<() => void> = [
+      () => { st.role = 'OPERATOR'; }, () => { st.role = 'VIEWER'; },
+      () => { st.features = { agent: false, delegation: false }; }, () => { st.ee = false; },
+    ];
+    for (const set of cases) {
+      st.role = 'ADMIN'; st.features = { agent: true, delegation: false }; st.ee = true; set();
+      const { unmount } = tls('/certificates?view=identities');
+      expect(screen.queryByTestId('tls-view-identities')).toBeNull();
+      expect(screen.getByTestId('tls-domains')).toBeInTheDocument();
+      expect(screen.queryByTestId('ee-IdentitiesView')).toBeNull();
+      unmount();
+    }
   });
 
   it('the rule itself', () => {
