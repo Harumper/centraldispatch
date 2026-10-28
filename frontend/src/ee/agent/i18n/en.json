@@ -17,10 +17,10 @@
     "servedBy": "Served by the agent"
   },
   "panel": {
-    "none": "No certificate agent on this backend yet. Generate a registration command and run it on the backend: the agent creates its key there, the token is single-use and expires after 15 minutes.",
-    "reRegister": "Registering again replaces the agent's identity (a new key, made on the backend).",
-    "register": "Generate the registration command",
-    "reRegisterButton": "Register again",
+    "none": "No certificate agent on this backend yet. Generate the enrollment command (cd-agent register) and run it on the backend: the agent creates its key there, the token is single-use and expires after 15 minutes.",
+    "reRegister": "Enrolling again replaces the agent's identity (a new key, made on the backend).",
+    "register": "Generate the enrollment command",
+    "reRegisterButton": "Enroll again",
     "open": "Open the agent",
     "commandHint": "Run on the backend (shown once):"
   },
@@ -61,7 +61,7 @@
   },
   "revoke": {
     "title": "Revoke this agent?",
-    "message": "Its certificate is refused from now on and its channel is cut. Installed certificates stay in place; registering again creates a new identity.",
+    "message": "Its certificate is refused from now on and its channel is cut. Installed certificates stay in place; enrolling again creates a new identity.",
     "button": "Revoke"
   },
   "errors": {
@@ -106,13 +106,13 @@
     "pathIsolated": "{{challenge}} · no key"
   },
   "list": {
-    "title": "Agents",
-    "subtitle": "Backend certificate agents and the broker's consumers.",
+    "title": "Machine identities",
+    "subtitle": "The machine identities of the DNS-01 broker — backend agents, Dispatchers, standby hosts, DNS-01 clients — each get certificates for their perimeter; the agent is the one that installs certificates on a backend.",
     "adminOnly": "Administrators only.",
     "agents": "Certificate agents",
-    "howToAdd": "An agent registers from its backend's page (« Certificate agent » tab).",
+    "howToAdd": "The identity that installs certificates on a backend; it enrolls with the cd-agent register command shown on the backend's page.",
     "loading": "Loading…",
-    "empty": "No agent registered.",
+    "empty": "No agent enrolled. An agent enrolls from its backend's page (« Certificate agent » tab).",
     "custody": {
       "ISOLATED": "Isolated",
       "CENTRAL": "Centralized"

@@ -32,7 +32,7 @@
       "engine": "Moteur",
       "masterTls": "Source TLS du Master",
       "monitoring": "Surveillance",
-      "consumers": "Consommateurs"
+      "consumers": "Identités machine"
     },
     "dns": {
       "server": "Serveur DNS",
@@ -581,7 +581,7 @@
       "engine": "Le moteur de certificats (cd-certs) : son état et sa recréation.",
       "masterTls": "D'où le Master tire ses certificats — opération sensible.",
       "monitoring": "La vérification planifiée des certificats servis et la sonde TLS des backends.",
-      "consumers": "Les agents et clients qui reçoivent des certificats (Pro)."
+      "consumers": "Les identités machine du brokeur : agents, Dispatchers, hôtes de secours, clients DNS-01 (Pro)."
     },
     "dns": {
       "server": "La résolution interne et le split-DNS du réseau local.",

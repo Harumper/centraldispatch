@@ -48,7 +48,7 @@ describe('CertConsumersSection (lot UI-4a)', () => {
   it('create → the secret shown ONCE, gone once dismissed', async () => {
     api.create.mockResolvedValue({ consumer: { ...base, id: 'k3' }, username: 'k3', password: 'S3cr3t-shown-once-ABCDEFGHIJ' });
     renderIt();
-    await userEvent.click(await screen.findByRole('button', { name: 'New consumer…' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'New DNS-01 client…' }));
     const form = screen.getByTestId('create-consumer');
     await userEvent.type(within(form).getByLabelText('Name'), 'ci-runner');
     await userEvent.click(await within(form).findByLabelText('shop.example.net'));

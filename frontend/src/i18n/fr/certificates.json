@@ -17,7 +17,7 @@
     "owner": "Propriétaire",
     "anyOwner": "Tous les propriétaires",
     "ownerCD": "CentralDispatch",
-    "ownerCONSUMER": "Consommateurs",
+    "ownerCONSUMER": "Identités machine",
     "ownerAGENT": "Agents backend",
     "sort": "Tri",
     "sort_expiry": "Par expiration",
@@ -44,7 +44,7 @@
     "AGENT": "Backend (agent)",
     "DISPATCHER": "Dispatcher",
     "STANDBY": "Hôte de secours",
-    "CONSUMER": "Consommateur {{name}}"
+    "CONSUMER": "Identité machine {{name}}"
   },
   "key": {
     "central": "Clé chez CentralDispatch (chiffrée)",
@@ -85,7 +85,7 @@
     "rateLimit": "Limites de débit restantes",
     "quotaDomainWeek": "Certificats cette semaine ({{domain}})",
     "quotaFailedHour": "Échecs de validation cette heure",
-    "quotaConsumerDay": "Émissions du consommateur aujourd'hui",
+    "quotaConsumerDay": "Émissions de l'identité aujourd'hui",
     "blocked": "Émission bloquée : {{reason}}",
     "revoke": "Révoquer",
     "revokeUnsupported": "Révocation non prise en charge par le socle."
@@ -96,7 +96,7 @@
     "blocked": {
       "down": "Le cert-manager (cd-certs) ne répond pas : aucune émission ne partirait.",
       "inert": "Le cert-manager est inerte (émetteur coupé) : il n'émet rien.",
-      "isolated": "Clé isolée chez le consommateur : il renouvelle lui-même."
+      "isolated": "Clé isolée sur la machine : elle renouvelle elle-même."
     }
   },
   "jobs": {

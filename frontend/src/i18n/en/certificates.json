@@ -17,7 +17,7 @@
     "owner": "Owner",
     "anyOwner": "Any owner",
     "ownerCD": "CentralDispatch",
-    "ownerCONSUMER": "Consumers",
+    "ownerCONSUMER": "Machine identities",
     "ownerAGENT": "Backend agents",
     "sort": "Sort",
     "sort_expiry": "By expiry",
@@ -44,7 +44,7 @@
     "AGENT": "Backend (agent)",
     "DISPATCHER": "Dispatcher",
     "STANDBY": "Standby host",
-    "CONSUMER": "Consumer {{name}}"
+    "CONSUMER": "Machine identity {{name}}"
   },
   "key": {
     "central": "Key held by CentralDispatch (encrypted)",
@@ -85,7 +85,7 @@
     "rateLimit": "Remaining rate limits",
     "quotaDomainWeek": "Certificates this week ({{domain}})",
     "quotaFailedHour": "Failed validations this hour",
-    "quotaConsumerDay": "Consumer issuances today",
+    "quotaConsumerDay": "Identity issuances today",
     "blocked": "Issuance blocked: {{reason}}",
     "revoke": "Revoke",
     "revokeUnsupported": "Revocation is not supported by the socle."
@@ -96,7 +96,7 @@
     "blocked": {
       "down": "The cert-manager (cd-certs) is not responding: nothing would be issued.",
       "inert": "The cert-manager is inert (issuer off): it issues nothing.",
-      "isolated": "Key isolated on the consumer: it renews itself."
+      "isolated": "Key isolated on the machine: it renews itself."
     }
   },
   "jobs": {

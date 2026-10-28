@@ -94,7 +94,7 @@ describe('CertificateDetail (lot UI-1)', () => {
     api.certificate.mockResolvedValue(aDetail({ custody: 'ISOLATED' }));
     const first = renderIt();
     expect(await screen.findByTestId('cert-renew')).toBeDisabled();
-    expect(screen.getByTestId('renew-blocked')).toHaveTextContent('Key isolated on the consumer');
+    expect(screen.getByTestId('renew-blocked')).toHaveTextContent('Key isolated on the machine');
     first.unmount();
     api.certificate.mockResolvedValue(aDetail());
     as('VIEWER', ['settings:read']);

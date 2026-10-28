@@ -17,10 +17,10 @@
     "servedBy": "Servi par l'agent"
   },
   "panel": {
-    "none": "Aucun agent de certificats sur ce backend. Générez une commande d'enregistrement et lancez-la sur le backend : l'agent y crée sa clé, le jeton est à usage unique et expire au bout de 15 minutes.",
-    "reRegister": "Un nouvel enregistrement remplace l'identité de l'agent (nouvelle clé, créée sur le backend).",
-    "register": "Générer la commande d'enregistrement",
-    "reRegisterButton": "Enregistrer à nouveau",
+    "none": "Aucun agent de certificats sur ce backend. Générez la commande d'enrôlement (cd-agent register) et lancez-la sur le backend : l'agent y crée sa clé, le jeton est à usage unique et expire au bout de 15 minutes.",
+    "reRegister": "Un nouvel enrôlement remplace l'identité de l'agent (nouvelle clé, créée sur le backend).",
+    "register": "Générer la commande d'enrôlement",
+    "reRegisterButton": "Enrôler à nouveau",
     "open": "Ouvrir l'agent",
     "commandHint": "À lancer sur le backend (affichée une seule fois) :"
   },
@@ -61,7 +61,7 @@
   },
   "revoke": {
     "title": "Révoquer cet agent ?",
-    "message": "Son certificat est refusé dès maintenant et son canal est coupé. Les certificats installés restent en place ; un nouvel enregistrement crée une nouvelle identité.",
+    "message": "Son certificat est refusé dès maintenant et son canal est coupé. Les certificats installés restent en place ; un nouvel enrôlement crée une nouvelle identité.",
     "button": "Révoquer"
   },
   "errors": {
@@ -106,13 +106,13 @@
     "pathIsolated": "{{challenge}} · sans clé"
   },
   "list": {
-    "title": "Agents",
-    "subtitle": "Agents de certificats des backends et consommateurs du brokeur.",
+    "title": "Identités machine",
+    "subtitle": "Les identités machine du brokeur DNS-01 — agents backend, Dispatchers, hôtes de secours, clients DNS-01 — obtiennent chacune des certificats pour son périmètre ; l'agent est celle qui installe les certificats sur un backend.",
     "adminOnly": "Réservé aux administrateurs.",
     "agents": "Agents de certificats",
-    "howToAdd": "Un agent s'enregistre depuis la fiche de son backend (onglet « Agent de certificats »).",
+    "howToAdd": "L'identité qui installe les certificats sur un backend ; elle s'enrôle par la commande cd-agent register affichée sur la fiche du backend.",
     "loading": "Chargement…",
-    "empty": "Aucun agent enregistré.",
+    "empty": "Aucun agent enrôlé. Un agent s'enrôle depuis la fiche de son backend (onglet « Agent de certificats »).",
     "custody": {
       "ISOLATED": "Isolé",
       "CENTRAL": "Centralisé"

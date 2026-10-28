@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Agents space (lot agent-2, /agents) — the Pro « agents » entry of the main navigation, ADMIN only (the API it reads,
- * GET /api/agent/agents, needs settings:read — the ADMIN role's — and is refused to every delegated account):
- *  - the backend certificate agents (AGENT_ENABLED): health, mode, version, what each serves → its page /agents/:id;
- *  - the cert broker's consumers (DELEGATION_ENABLED), the section that was routable but out of the settings menu.
- * An agent registers from its backend's page (tab « Certificate agent »): no « add » button here.
+ * « Machine identities » (lot agent-2, IA reworked by lot IA-1, /agents) — the Pro entry of the main navigation, ADMIN
+ * only (the API it reads, GET /api/agent/agents, needs settings:read — the ADMIN role's — and is refused to every
+ * delegated account). ONE umbrella, the broker's machine identities (CertConsumer in the code); the agent is ONE kind:
+ *  1. the certificate agents (AGENT_ENABLED) — the kind that installs certificates on a backend: health, mode, version,
+ *     what each serves → its page /agents/:id;
+ *  2. every DNS-01 broker identity (DELEGATION_ENABLED) — agents, Dispatchers, standby hosts, DNS-01 clients — with the
+ *     broker's refusals: CertConsumersSection, as is.
+ * An agent enrolls from its backend's page (tab « Certificate agent », command `cd-agent register`): no « add » here.
  */
 import { Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { CpuChipIcon } from '@heroicons/react/24/outline';
+import { CpuChipIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { DataViewHeader } from '../../components/DataView';
 import { useAuthStore } from '../../stores/authStore';
 import { useFeatures } from '../../hooks/useFeatures';
@@ -18,7 +21,6 @@ import { agentApi } from './agentApi';
 import AgentListItem from './AgentListItem';
 
 const CertConsumersSection = eeLazy('delegation', 'CertConsumersSection');
-const title = 'text-sm font-semibold text-content-secondary uppercase tracking-wider';
 
 function AgentList() {
   const { t } = useTranslation('agent');
@@ -40,7 +42,8 @@ export default function AgentsPage() {
         <div className="space-y-10">
           {features.agent && (
             <section className="space-y-3" data-testid="agents-section">
-              <h2 className={title}>{t('list.agents')}</h2>
+              {/* the same heading as the broker identities' section below: two sections of one page */}
+              <h2 className="text-lg font-semibold text-content-primary flex items-center gap-2"><ShieldCheckIcon className="h-5 w-5 text-cat-agent" />{t('list.agents')}</h2>
               <p className="text-sm text-content-muted">{t('list.howToAdd')}</p>
               <AgentList />
             </section>

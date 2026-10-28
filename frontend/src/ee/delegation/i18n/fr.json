@@ -59,17 +59,17 @@
     "noneMeansFull": "« Aucun » = accès complet"
   },
   "consumers": {
-    "title": "Consommateurs de certificats",
-    "help": "Identités machine du brokeur DNS-01 : agents backend, Dispatchers, hôtes de secours, autres clients ACME. Chacune n'obtient des certificats que pour son périmètre.",
+    "title": "Identités du brokeur DNS-01",
+    "help": "Les identités machine du brokeur DNS-01 : agents backend, Dispatchers, hôtes de secours, clients DNS-01. Chacune n'obtient des certificats que pour son périmètre.",
     "adminOnly": "La gestion des identités machine et de leurs périmètres est réservée aux administrateurs.",
-    "new": "Nouveau consommateur…",
-    "none": "Aucun consommateur.",
+    "new": "Nouveau client DNS-01…",
+    "none": "Aucune identité machine.",
     "name": "Nom",
     "perimeter": "Périmètre",
     "noDomain": "Aucun domaine.",
     "custodyLabel": "Garde de la clé",
     "custody": {
-      "ISOLATED": "Clé isolée (chez le consommateur)",
+      "ISOLATED": "Clé isolée (sur la machine)",
       "CENTRAL": "Clé centralisée (chez CentralDispatch)"
     },
     "kind": {
@@ -92,9 +92,9 @@
     "rotate": "Renouveler le secret",
     "rotated": "Secret renouvelé",
     "revoke": "Révoquer",
-    "revokeTitle": "Révoquer ce consommateur",
-    "revokeText": "Le consommateur est révoqué et son canal en direct coupé : il n'obtient plus aucun certificat.",
-    "revoked": "Consommateur révoqué",
+    "revokeTitle": "Révoquer cette identité",
+    "revokeText": "L'identité est révoquée et son canal en direct coupé : elle n'obtient plus aucun certificat.",
+    "revoked": "Identité révoquée",
     "create": "Créer",
     "failed": "L'opération a échoué",
     "secretOnce": "Copiez ce secret maintenant : il ne sera plus jamais affiché (il est stocké haché).",

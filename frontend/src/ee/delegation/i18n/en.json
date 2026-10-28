@@ -59,17 +59,17 @@
     "noneMeansFull": "« None » = full access"
   },
   "consumers": {
-    "title": "Certificate consumers",
-    "help": "Machine identities of the DNS-01 broker: backend agents, Dispatchers, standby hosts, other ACME clients. Each gets certificates for its perimeter only.",
+    "title": "DNS-01 broker identities",
+    "help": "The machine identities of the DNS-01 broker: backend agents, Dispatchers, standby hosts, DNS-01 clients. Each gets certificates for its perimeter only.",
     "adminOnly": "Managing machine identities and their perimeters is reserved to administrators.",
-    "new": "New consumer…",
-    "none": "No consumer.",
+    "new": "New DNS-01 client…",
+    "none": "No machine identity.",
     "name": "Name",
     "perimeter": "Perimeter",
     "noDomain": "No domain.",
     "custodyLabel": "Key custody",
     "custody": {
-      "ISOLATED": "Isolated key (on the consumer)",
+      "ISOLATED": "Isolated key (on the machine)",
       "CENTRAL": "Central key (held by CentralDispatch)"
     },
     "kind": {
@@ -92,9 +92,9 @@
     "rotate": "Rotate the secret",
     "rotated": "Secret rotated",
     "revoke": "Revoke",
-    "revokeTitle": "Revoke this consumer",
-    "revokeText": "The consumer is revoked and its live channel cut: it gets no certificate any more.",
-    "revoked": "Consumer revoked",
+    "revokeTitle": "Revoke this identity",
+    "revokeText": "The identity is revoked and its live channel cut: it gets no certificate any more.",
+    "revoked": "Identity revoked",
     "create": "Create",
     "failed": "The operation failed",
     "secretOnce": "Copy this secret now: it will never be shown again (it is stored hashed).",
