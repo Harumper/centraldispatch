@@ -17,9 +17,8 @@ import { useAuthStore } from '../../stores/authStore';
 import TlsDomains from './TlsDomains';
 import CertInventory from './CertInventory';
 import { certSettingsPath } from '../../lib/settingsSections';
-import { agentsNavVisible } from '../../lib/clientNav';
-import { useFeatures } from '../../hooks/useFeatures';
-import { eeLazy, isEeAvailable } from '../../eeModules';
+import { eeLazy } from '../../eeModules';
+import { useIdentitiesTab } from './useIdentitiesTab';
 
 const IdentitiesView = eeLazy('agent', 'IdentitiesView');
 
@@ -33,8 +32,7 @@ export default function Certificates() {
   const [params, setParams] = useSearchParams();
   // The global settings link for whoever sees Settings (not a client nor a scoped account — the same rule as the menu).
   const canSettings = useAuthStore((s) => s.user?.role !== 'CLIENT' && !s.user?.scoped);
-  // Lot NAV-1: the identities tab — an admin, its module on, the Pro code present (never in the core edition)
-  const identities = agentsNavVisible(useAuthStore((s) => s.user?.role), useFeatures()) && isEeAvailable('agent');
+  const identities = useIdentitiesTab(); // lot NAV-1: an admin, its module on, the Pro code present (never in the core edition)
   const VIEWS = ALL_VIEWS.filter((v) => v.key !== 'identities' || identities);
   const asked = params.get('view');
   // The former « Settings » view: now Settings › Certificates — its sub-view kept (no dead link)
