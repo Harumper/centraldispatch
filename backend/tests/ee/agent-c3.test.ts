@@ -3,7 +3,7 @@
  * Lot C3-séc — the backend agent made safe to enable, REAL database (DELEGATION_DB_URL; skipped otherwise):
  *  - every frame re-checks the connection's certificate: after a rotation is used, or a re-registration,
  *    an old certificate's live channel is cut; a rotation is refused from the previous certificate;
- *  - the broker on the channel needs DELEGATION_ENABLED (AGENT_ENABLED alone never opens it);
+ *  - the channel carries no broker request any more (agents are CENTRAL only) — delegation on or off;
  *  - an agent's CENTRAL key is its own row: never materialized for the Master, never shared, and a
  *    narrowed perimeter stops the push;
  *  - the generic consumer routes: rotate never lifts a revocation; revoke cuts the live channel.
@@ -105,11 +105,15 @@ describeRealDb('backend agent C3-séc (real database)', dbUrl, () => {
     expect((await prisma.certConsumer.findUniqueOrThrow({ where: { id: consumerId } })).agentPrevFingerprint).toBeNull();
     expect((await open(creds.cert, creds.key)).ws).toBeDefined();
   });
-  it('the broker on the channel needs DELEGATION_ENABLED — AGENT_ENABLED alone never opens it', async () => {
-    delete process.env.DELEGATION_ENABLED;
-    const c = await open(creds.cert, creds.key);
-    expect(await request(c.ws!, c.frames, { type: 'present', domain: `${T}-mine.example.com`, keyAuth: `${'t'.repeat(20)}.${'p'.repeat(20)}` })).toMatchObject({ ok: false, error: expect.stringMatching(/DELEGATION_ENABLED/) });
-    c.ws!.close();
+  it('agents are CENTRAL only: the channel carries no broker request (present / cleanup / report) — even with delegation on', async () => {
+    process.env.DELEGATION_ENABLED = 'true';
+    try {
+      const c = await open(creds.cert, creds.key);
+      for (const type of ['present', 'cleanup', 'report']) {
+        expect(await request(c.ws!, c.frames, { type, domain: `${T}-mine.example.com`, keyAuth: `${'t'.repeat(20)}.${'p'.repeat(20)}`, certPem: 'x' })).toMatchObject({ ok: false, error: 'unknown request' });
+      }
+      c.ws!.close();
+    } finally { delete process.env.DELEGATION_ENABLED; }
   });
   it('an agent\'s CENTRAL key is its own row: never materialized for the Master, never shared; a narrowed perimeter stops the push', async () => {
     const { saveIssued } = await import('../../src/services/certSocle/certStore.js');
@@ -123,9 +127,8 @@ describeRealDb('backend agent C3-séc (real database)', dbUrl, () => {
     expect(cd.id).not.toBe(agent.id); // two rows for the same names: never shared
     const served = (await servedRows()).filter((r) => r.nameKey.includes(T));
     expect(served.map((r) => r.id)).toEqual([cd.id]); // the Master (and its standby hosts) never get the agent's key
-    const { setCustody, pushCertificates } = await import('../../src/ee/agent/centralService.js');
+    const { pushCertificates } = await import('../../src/ee/agent/centralService.js');
     const { createDeployment } = await import('../../src/ee/agent/deploymentService.js');
-    await setCustody(consumerId, 'CENTRAL');
     const dep = await createDeployment(consumerId, { names, certPath: '/certs/app.crt', keyPath: '/certs/app.key', reloadKind: 'NONE' });
     const c = await open(creds.cert, creds.key);
     const pushedFrame = await new Promise<Record<string, unknown> | undefined>((r) => { const t = setInterval(() => { const f = c.frames.find((x) => x.type === 'certificate'); if (f) { clearInterval(t); r(f); } }, 20); setTimeout(() => { clearInterval(t); r(undefined); }, 5000); });

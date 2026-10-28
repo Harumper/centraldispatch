@@ -50,11 +50,12 @@ describeRealDb('lot UI-4b — agent edition (real database)', dbUrl, () => {
     const r = supertest(app); const a = `/api/agent/agents/${id.agent}`;
     for (const res of [await r.put(`${a}/domains`).send({ domainIds: [id.a] }), await r.post(`${a}/deployments`).send(dep([`${T}-a.example.com`])),
       await r.put(`${a}/deployments/x`).send(dep([`${T}-a.example.com`])), await r.delete(`${a}/deployments/x`), await r.post(`${a}/revoke`),
-      await r.put(`${a}/custody`).send({ custody: 'CENTRAL' }), await r.post(`${a}/update`).send({ version: '1.0.0' })]) {
+      await r.post(`${a}/update`).send({ version: '1.0.0' })]) {
       expect([res.status, res.body.code]).toEqual([403, 'ADMIN_ONLY']);
     }
     expect((await r.get(a)).status).toBe(200);
     role = 'ADMIN';
+    expect((await r.put(`${a}/custody`).send({ custody: 'ISOLATED' })).status).toBe(404); // agents are CENTRAL only: no such route
   });
 
   it('deployments: created, updated, a name outside the perimeter refused, deleted — each pushed', async () => {

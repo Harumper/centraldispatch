@@ -122,12 +122,11 @@ describeRealDb('backend cert agent 6b — rotation, central push, releases (real
   });
 
   it('CENTRAL push: certificate + key on connect; not pushed again once the agent holds it', async () => {
-    const { setCustody } = await import('../../src/ee/agent/centralService.js');
     const { createDeployment } = await import('../../src/ee/agent/deploymentService.js');
     const { saveIssued } = await import('../../src/services/certSocle/certStore.js');
     const { acmeDirectory } = await import('../../src/services/certSocle/certDirectory.js');
     const names = [`app.${T}-mine.example.com`];
-    await setCustody(consumerId, 'CENTRAL');
+    expect((await prisma.certConsumer.findUniqueOrThrow({ where: { id: consumerId }, select: { custody: true } })).custody).toBe('CENTRAL'); // from its registration
     const dep = await createDeployment(consumerId, { names, certPath: '/certs/app.crt', keyPath: '/certs/app.key', reloadKind: 'NONE' });
     expect(dep.custody).toBe('CENTRAL');
     const pair = await servingPair(names);

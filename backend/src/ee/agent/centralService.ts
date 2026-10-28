@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Backend cert agent (lot 6b) — CENTRAL custody, opted in per agent (`CertConsumer.custody`). CD
+ * Backend cert agent (lot 6b) — CENTRAL custody, every agent's (the ISOLATED mode of agents was removed). CD
  * issues through its certificate socle (key AES-GCM encrypted with ENCRYPTION_KEY, `consumerId` =
  * the agent) and PUSHES certificate + key on the agent's mTLS channel — the only path the key ever
  * travels; the agent installs with its atomic install (pair check, swap, rollback). The clock is the
@@ -15,11 +15,10 @@ import { acmeDirectory, issuerEnabled } from '../../services/certSocle/certDirec
 import { nameKeyOf, normalizeNames } from '../../services/certSocle/certNames.js';
 import { centralKey } from '../../services/certSocle/certStore.js';
 import { issueAndStore } from '../../services/certSocle/certIssuance.js';
-import { isOnline, send, pushConfig } from './agentRegistry.js';
+import { isOnline, send } from './agentRegistry.js';
 import { inPerimeter } from '../delegation/certBroker/consumerService.js';
 import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
 
-type Custody = 'ISOLATED' | 'CENTRAL';
 
 /** The agent's OWN certificate for these names (lot C3: owner = the agent). */
 async function centralRow(names: string[], consumerId: string) {
@@ -95,16 +94,6 @@ export async function reconcileCentral(consumerId?: string): Promise<void> {
     }
   }
   for (const id of new Set(deployments.map((d) => d.consumerId))) await pushCertificates(id);
-}
-
-/** The agent's mode: every deployment follows it; the agent gets its new config, then (CENTRAL) its certificates. */
-export async function setCustody(consumerId: string, custody: Custody): Promise<void> {
-  await prisma.$transaction([
-    prisma.certConsumer.update({ where: { id: consumerId }, data: { custody } }),
-    prisma.agentDeployment.updateMany({ where: { consumerId }, data: { custody } }),
-  ]);
-  await pushConfig(consumerId);
-  if (custody === 'CENTRAL') reconcileCentral(consumerId).catch((e) => console.error('[Agent] central reconcile failed:', (e as Error).message));
 }
 
 export function startCentralTick(): void {

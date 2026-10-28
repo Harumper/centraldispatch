@@ -6,15 +6,13 @@
  * DOCKER_SIGNAL / DOCKER_RESTART (container), SYSTEMD_RELOAD / SYSTEMD_RESTART (unit), COMMAND (an
  * argv the agent runs only when started with --allow-command-reload), NONE. `checkAddress` (host:port)
  * = after the reload the agent must see the new certificate there, else it rolls back.
- * Custody follows the agent (CertConsumer.custody, lot 6b): ISOLATED = the agent obtains it itself,
- * CENTRAL = CD issues and pushes it (centralService.ts).
+ * Custody: CENTRAL, always — CD issues and pushes the certificate (centralService.ts); the ISOLATED mode of agents
+ * (the agent ordering its own certificate through the broker) was removed.
  */
-import { readFileSync } from 'node:fs';
 import prisma from '../../config/database.js';
 import { normalizeNames } from '../../services/certSocle/certNames.js';
 import { inPerimeter } from '../delegation/certBroker/consumerService.js';
 import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
-import { directoryFor } from '../../services/certSocle/directoryGuard.js'; // lot C2
 
 export class DeploymentError extends Error { constructor(public code: 'NOT_FOUND' | 'INVALID' | 'OUT_OF_PERIMETER', message: string) { super(message); } }
 
@@ -57,8 +55,7 @@ async function perimeterOf(consumerId: string): Promise<string[]> {
 
 export async function createDeployment(consumerId: string, input: DeploymentInput) {
   const v = validateDeployment(input, await perimeterOf(consumerId), await allDomainNames());
-  const { custody } = await prisma.certConsumer.findUniqueOrThrow({ where: { id: consumerId }, select: { custody: true } });
-  return prisma.agentDeployment.create({ data: { consumerId, custody, names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null } });
+  return prisma.agentDeployment.create({ data: { consumerId, custody: 'CENTRAL', names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null } });
 }
 
 export async function updateDeployment(consumerId: string, id: string, input: DeploymentInput) {
@@ -84,11 +81,8 @@ export function outsidePerimeter(deployments: Array<{ id: string; names: string[
 /** What the agent must hold — pushed on connect and after every change. */
 export async function desiredConfig(consumerId: string) {
   const rows = await prisma.agentDeployment.findMany({ where: { consumerId }, orderBy: { createdAt: 'asc' } });
-  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeEmail: true, acmeServer: true } });
-  const caFile = process.env.CERTS_ACME_CA_FILE;
   return {
     type: 'config' as const,
-    acme: { directory: directoryFor(settings), email: settings?.acmeEmail ?? null, caPem: caFile ? readFileSync(caFile, 'utf8') : null },
     deployments: rows.map((d) => ({ id: d.id, names: d.names, custody: d.custody, certPath: d.certPath, keyPath: d.keyPath, reload: { kind: d.reloadKind, target: d.reloadTarget, args: d.reloadArgs }, checkAddress: d.checkAddress })),
   };
 }

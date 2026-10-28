@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Backend cert agent (lot 6b) — operations, under /api/agent:
- *   PUT  /agents/:id/custody { custody }   ISOLATED (default) | CENTRAL — every deployment follows
  *   POST /agents/:id/update { version }    order a PRECISE, signed release (the agent applies it only
  *                                          if its operator started it with --allow-remote-update)
  *   GET  /releases                         the verified releases CD serves
@@ -14,12 +13,10 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { adminOnly } from '../../middleware/adminOnly.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
-import { setCustody } from './centralService.js';
 import { listReleases, findRelease, compareVersions, isValidVersion } from './releases.js';
 import { isOnline, send, agentHealth } from './agentRegistry.js';
 
 const router = Router();
-const Custody = z.object({ custody: z.enum(['ISOLATED', 'CENTRAL']) }).strict();
 const Update = z.object({ version: z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/) }).strict();
 const audit = (action: (typeof AuditAction)[keyof typeof AuditAction], id: string, userId?: string, name?: string) => logAudit({ action, category: AuditCategory.SYSTEM, resourceType: 'CertAgent', resourceId: id, resourceName: name ?? id, userId }).catch(() => {});
 function fail(res: Response, e: unknown, what: string) {
@@ -27,16 +24,6 @@ function fail(res: Response, e: unknown, what: string) {
   return res.status(500).json({ error: `${what} failed` });
 }
 const agentRow = (id: string) => prisma.certConsumer.findFirst({ where: { id, backendId: { not: null } }, select: { id: true, name: true, revokedAt: true, agentPlatform: true, agentVersion: true } });
-
-router.put('/agents/:id/custody', requirePermission('settings:write'), adminOnly('change who holds an agent\'s key'), validateBody(Custody), async (req, res) => {
-  try {
-    const agent = await agentRow(req.params.id);
-    if (!agent) return res.status(404).json({ error: 'agent not found' });
-    await setCustody(agent.id, (req.body as z.infer<typeof Custody>).custody);
-    await audit(AuditAction.UPDATE, agent.id, req.session?.user?.id, agent.name);
-    res.json({ ok: true });
-  } catch (e) { fail(res, e, 'Setting the custody'); }
-});
 
 router.post('/agents/:id/update', requirePermission('settings:write'), adminOnly('order an agent update'), validateBody(Update), async (req, res) => {
   try {

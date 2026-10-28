@@ -27,7 +27,7 @@ async function consumerFor(backend: { id: string; name: string }) {
   const existing = await prisma.certConsumer.findUnique({ where: { backendId: backend.id }, select: { id: true } });
   if (existing) return existing;
   // the broker Basic secret is never used by an agent (it is authenticated by its certificate): a random, discarded one
-  return prisma.certConsumer.create({ data: { name: `agent:${backend.name}`, tokenHash: hashSecret(newSecret()), custody: 'ISOLATED', backendId: backend.id }, select: { id: true } });
+  return prisma.certConsumer.create({ data: { name: `agent:${backend.name}`, tokenHash: hashSecret(newSecret()), custody: 'CENTRAL', backendId: backend.id }, select: { id: true } });
 }
 
 export interface MintedRegistration { consumerId: string; url: string; caPem: string; nonce: string; expiresAt: Date; command: string }

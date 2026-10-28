@@ -205,7 +205,6 @@
     "POST /api/vpn/reload",
     "POST /api/vpn/start",
     "POST /api/vpn/stop",
-    "PUT /api/agent/agents/:id/custody",
     "PUT /api/agent/agents/:id/deployments/:depId",
     "PUT /api/agent/agents/:id/domains",
     "PUT /api/canvas/connections/:edgeId",
