@@ -50,12 +50,10 @@ describe('Settings → Certificates sub-sections', () => {
     expect(within(zone).getByTestId('master-tls')).toBeInTheDocument();
   });
 
-  it('Consumers only with delegation (Pro)', async () => {
-    const a = render(<CertificatesSection subsection="consumers" />);
-    expect(screen.queryByTestId('ee-CertConsumersSection')).toBeNull();
-    a.unmount();
+  it('NAV-2: no Consumers sub-view any more — even with delegation, the settings render no machine identity (the TLS tab does)', () => {
     features.delegation = true;
-    render(<CertificatesSection subsection="consumers" />);
-    expect(await screen.findByTestId('ee-CertConsumersSection')).toBeInTheDocument();
+    const { container } = render(<CertificatesSection subsection="consumers" />);
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByTestId('ee-CertConsumersSection')).toBeNull();
   });
 });

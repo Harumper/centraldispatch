@@ -41,11 +41,11 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     { key: 'overview', i18n: 'overview' }, { key: 'updates', i18n: 'updates' },
     { key: 'traefik-image', i18n: 'traefikImage' }, { key: 'ha', i18n: 'ha', feature: 'masterHa' },
   ] },
-  // Global TLS settings live HERE (the TLS page keeps the per-domain / operational side, and links back). Consumers
-  // (Pro) is not a setting: out of the nav, deferred to the future agents / VPN Pro space — still reachable by URL.
+  // Global TLS settings live HERE (the TLS page keeps the per-domain / operational side, and links back). The machine
+  // identities (the former Consumers, Pro) are not a setting: the TLS page's tab (lot NAV-2: the old address redirects).
   { key: 'certificates', icon: ShieldCheckIcon, group: 'app', subsections: [
     { key: 'emission', i18n: 'emission' }, { key: 'dns-credentials', i18n: 'dnsCredentials' }, { key: 'engine', i18n: 'engine' },
-    { key: 'master-tls', i18n: 'masterTls' }, { key: 'monitoring', i18n: 'monitoring' }, { key: 'consumers', i18n: 'consumers', feature: 'delegation', navHidden: true },
+    { key: 'master-tls', i18n: 'masterTls' }, { key: 'monitoring', i18n: 'monitoring' },
   ] },
   { key: 'dns', icon: GlobeAltIcon, group: 'app', subsections: [{ key: 'server', i18n: 'server' }, { key: 'local-zones', i18n: 'localZones' }] },
   { key: 'vpn', icon: LockClosedIcon, group: 'app', feature: 'vpn' },
@@ -96,7 +96,8 @@ const MOVED: Record<string, string> = {
 
 /** Lot 3's in-page anchors (`/settings/certificates#cert-<key>`) → the sub-section that replaced them. */
 const LEGACY_ANCHORS: Record<string, string> = {
-  '#cert-emission': 'emission', '#cert-engine': 'engine', '#cert-masterTls': 'master-tls', '#cert-monitoring': 'monitoring', '#cert-consumers': 'consumers',
+  '#cert-emission': 'emission', '#cert-engine': 'engine', '#cert-masterTls': 'master-tls', '#cert-monitoring': 'monitoring',
+  '#cert-consumers': 'consumers', // lot NAV-2: no sub-view any more — /settings/certificates/consumers redirects to the identities tab
 };
 export const legacyAnchorSubsection = (key: SettingsSectionKey, hash: string): string | null =>
   key === 'certificates' && Object.prototype.hasOwnProperty.call(LEGACY_ANCHORS, hash) ? LEGACY_ANCHORS[hash] : null;

@@ -4,9 +4,9 @@
  * sidebar; it replaced lot 3's in-page anchors): Emission (ACME, hub, delegation; the DNS credentials are their own
  * sub-view, the list page /settings/certificates/dns-credentials), Engine
  * (cert-manager), the Master's TLS source (a SettingsSection marked as a sensitive operation — its preflight and explicit
- * confirmation unchanged), Monitoring (daily sweep), Consumers (Pro, delegation).
+ * confirmation unchanged), Monitoring (daily sweep). The machine identities (the former Consumers, Pro) are not a
+ * setting: they live in the TLS page's « Machine identities » tab (lot NAV-2: the old address redirects there).
  */
-import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import AcmeSection from './AcmeSection';
@@ -14,14 +14,10 @@ import CertManagerSection from './certManager/CertManagerSection';
 import MasterTlsPanel from './certManager/MasterTlsPanel';
 import MaintenanceSection from './MaintenanceSection';
 import SettingsSection from '../../components/settings/SettingsSection';
-import { useFeatures } from '../../hooks/useFeatures';
-import { eeLazy } from '../../eeModules';
 
-const CertConsumersSection = eeLazy('delegation', 'CertConsumersSection'); // lot UI-4a (Pro, DELEGATION_ENABLED)
 
 export default function CertificatesSection({ subsection }: { subsection?: string }) {
   const { t } = useTranslation(['settings', 'certificates']);
-  const features = useFeatures();
   switch (subsection) {
     case 'emission': return <div data-testid="cert-emission"><AcmeSection /></div>;
     case 'engine': return <div data-testid="cert-engine"><CertManagerSection /></div>;
@@ -35,8 +31,6 @@ export default function CertificatesSection({ subsection }: { subsection?: strin
       </SettingsSection>
     );
     case 'monitoring': return <div data-testid="cert-monitoring"><MaintenanceSection groups={['certs', 'backendProbe']} /></div>;
-    case 'consumers': return features.delegation
-      ? <div data-testid="cert-consumers"><Suspense fallback={null}><CertConsumersSection /></Suspense></div> : null;
     default: return null;
   }
 }

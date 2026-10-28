@@ -113,11 +113,8 @@ describe('Settings composition — one short view per sub-section', () => {
     expect(screen.getByTestId('access-methods')).toBeInTheDocument();
   });
 
-  it('gating per sub-section: Consumers (delegation) and HA (masterHa) only with their Pro module', async () => {
+  it('gating per sub-section: HA (masterHa) only with its Pro module', async () => {
     features.delegation = true; features.masterHa = true;
-    const a = render(<CertificatesSection subsection="consumers" />);
-    expect(await screen.findByTestId('ee-CertConsumersSection')).toBeInTheDocument();
-    a.unmount();
     renderAt('/settings/system/ha');
     expect(await screen.findByTestId('ee-HaStatusSection')).toBeInTheDocument();
     features.delegation = false; features.masterHa = false;

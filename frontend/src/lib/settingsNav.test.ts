@@ -5,7 +5,6 @@ import { legacyAnchorSubsection, legacySettingsTarget, visibleSections, visibleS
 import { isSettingsPath, rememberReturnPath, settingsReturnPath, RETURN_PATH_KEY } from './settingsReturn';
 
 const LABELS: Record<string, string> = {
-  'settings:subsections.certificates.consumers': 'Consumers',
   'settings:tabs.system': 'Système', 'settings:tabs.auth': 'Accès', 'settings:tabs.certificates': 'Certificats', 'settings:tabs.dns': 'DNS & réseau',
   'settings:tabs.monitoring': 'Supervision', 'settings:tabs.vpn': 'VPN', 'settings:tabs.data': 'Données',
   'settings:subsections.certificates.masterTls': 'Source TLS du Master', 'settings:subsections.system.traefikImage': 'Image Traefik',
@@ -25,13 +24,13 @@ describe('settings sections', () => {
     expect(search('').map(([k]) => k)).not.toContain('vpn');
     expect(search('', { vpn: true }).map(([k]) => k)).toContain('vpn');
   });
-  it('sub-sections per section, gated per sub-section (HA: masterHa, Consumers: delegation); the first is never gated', () => {
+  it('sub-sections per section, gated per sub-section (HA: masterHa); the first is never gated', () => {
     expect(visibleSubsections('system', {}).map((s) => s.key)).toEqual(['overview', 'updates', 'traefik-image']);
     expect(visibleSubsections('system', { masterHa: true }).map((s) => s.key)).toContain('ha');
     // global TLS settings are back home: Settings › Certificates, the DNS credentials their own view
     expect(visibleSubsections('certificates', {}).map((s) => s.key)).toEqual(['emission', 'dns-credentials', 'engine', 'master-tls', 'monitoring']);
-    expect(visibleSubsections('certificates', { delegation: true }).map((s) => s.key)).toContain('consumers');
-    // Consumers is not a setting: still routable with its module (above), but never in the sidebar nor the search
+    // NAV-2: the machine identities (the former Consumers) are not a setting — no sub-view, even with delegation
+    expect(visibleSubsections('certificates', { delegation: true }).map((s) => s.key)).not.toContain('consumers');
     expect(search('', { delegation: true }).find(([k]) => k === 'certificates')![1]).toEqual(['emission', 'dns-credentials', 'engine', 'master-tls', 'monitoring']);
     expect(search('consum', { delegation: true })).toEqual([]);
     expect(visibleSubsections('monitoring', {}).map((s) => s.key)).toEqual(['health', 'metrics', 'external']); // settings socle lot 3: the core setting first

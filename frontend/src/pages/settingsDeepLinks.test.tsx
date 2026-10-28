@@ -115,17 +115,21 @@ describe('settings deep links', () => {
   });
 
   it.each([
-    ['#cert-emission', 'emission'], ['#cert-engine', 'engine'], ['#cert-masterTls', 'master-tls'], ['#cert-monitoring', 'monitoring'], ['#cert-consumers', 'consumers'],
+    ['#cert-emission', 'emission'], ['#cert-engine', 'engine'], ['#cert-masterTls', 'master-tls'], ['#cert-monitoring', 'monitoring'],
   ])('lot 3 anchor /settings/certificates%s → its Settings › Certificates sub-view %s', (hash, sub) => {
     features.delegation = true;
     follow(`/settings/certificates${hash}`);
     landsOn(tls(sub), 'certificates', sub);
   });
 
-  it('Consumers is out of the nav but NOT gone: its direct URL still renders it with its module (no dead link)', () => {
-    features.delegation = true;
-    follow('/settings/certificates/consumers');
-    landsOn(tls('consumers'), 'certificates', 'consumers');
+  it('NAV-2 — the former Consumers sub-view is gone from the settings: its URL and its #cert-consumers anchor land on the TLS page\'s « Machine identities » tab (no dead link)', () => {
+    for (const from of ['/settings/certificates/consumers', '/settings/certificates#cert-consumers']) {
+      const r = follow(from);
+      expect(screen.getByTestId('where')).toHaveTextContent(/^\/certificates\?view=identities$/);
+      expect(screen.getByTestId('tls-home-probe')).toBeInTheDocument();
+      expect(screen.queryByTestId('content-certificates')).toBeNull();
+      r.unmount();
+    }
   });
 
   it('NAV-1 — the former top-level « Machine identities » page (/agents) lands on the TLS page\'s tab (no dead link)', () => {
@@ -156,10 +160,6 @@ describe('settings deep links', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/settings/system/ha');
     expect(screen.queryByTestId('content-system')).toBeNull();
     a.unmount();
-    const b = follow('/settings/certificates/consumers');
-    expect(screen.getByTestId('where')).toHaveTextContent('/settings/certificates/consumers'); // features unknown: no guess
-    expect(screen.queryByTestId('content-certificates')).toBeNull();
-    b.unmount();
     features.ready = true;
     follow('/settings/dns/nope');
     landsOn('/settings/dns/server', 'dns', 'server');

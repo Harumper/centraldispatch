@@ -31,8 +31,7 @@
       "dnsCredentials": "Identifiants DNS",
       "engine": "Moteur",
       "masterTls": "Source TLS du Master",
-      "monitoring": "Surveillance",
-      "consumers": "Identités machine"
+      "monitoring": "Surveillance"
     },
     "dns": {
       "server": "Serveur DNS",
@@ -580,8 +579,7 @@
       "dnsCredentials": "Les comptes DNS (OVH, Cloudflare) qui émettent les certificats DNS-01.",
       "engine": "Le moteur de certificats (cd-certs) : son état et sa recréation.",
       "masterTls": "D'où le Master tire ses certificats — opération sensible.",
-      "monitoring": "La vérification planifiée des certificats servis et la sonde TLS des backends.",
-      "consumers": "Les identités machine du brokeur : agents, Dispatchers, hôtes de secours, clients DNS-01 (Pro)."
+      "monitoring": "La vérification planifiée des certificats servis et la sonde TLS des backends."
     },
     "dns": {
       "server": "La résolution interne et le split-DNS du réseau local.",
