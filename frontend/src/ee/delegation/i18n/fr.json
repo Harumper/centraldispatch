@@ -60,7 +60,7 @@
   },
   "consumers": {
     "title": "Identités du brokeur DNS-01",
-    "help": "Les identités machine du brokeur DNS-01 : agents backend, Dispatchers, hôtes de secours, clients DNS-01. Chacune n'obtient des certificats que pour son périmètre.",
+    "help": "Seul un client DNS-01 se crée ici : agents, Dispatchers et hôtes de secours apparaissent d'eux-mêmes, à leur enrôlement.",
     "adminOnly": "La gestion des identités machine et de leurs périmètres est réservée aux administrateurs.",
     "new": "Nouveau client DNS-01…",
     "none": "Aucune identité machine.",

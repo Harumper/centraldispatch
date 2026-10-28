@@ -66,3 +66,17 @@ describe('machine identities — one umbrella, the agent is one kind', () => {
     });
   }
 });
+
+describe('NAV-3-bis — the tab intro and the broker section help no longer say the same thing', () => {
+  for (const lng of ['fr', 'en'] as const) {
+    it(`${lng}: the section help no longer repeats the intro's list of kinds nor its « perimeter » idea`, async () => {
+      await i18n.changeLanguage(lng);
+      const intro = i18n.t('agent:list.subtitle'); const help = i18n.t('delegation:consumers.help');
+      const kinds = lng === 'fr' ? 'agents backend, Dispatchers, hôtes de secours, clients DNS-01' : 'backend agents, Dispatchers, standby hosts, DNS-01 clients';
+      expect(intro).toContain(kinds); // the intro keeps the hierarchy (kept as is)
+      expect(help).not.toContain(kinds);
+      expect(help).not.toMatch(lng === 'fr' ? /périmètre/ : /perimeter/);
+      expect(help).not.toBe(intro);
+    });
+  }
+});

@@ -15,7 +15,8 @@ const doms = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock('../../services/api', () => ({ certManagerApi: { inventory: api.inventory, getStatus: api.getStatus }, domainApi: { getDomains: async () => ({ data: doms.list }) } }));
 const mods = vi.hoisted(() => ({ agent: false }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, agent: mods.agent, masterHa: false }) })); // lot NAV-1: the TLS page reads the modules (identities tab)
-vi.mock('../../eeModules', () => ({ isEeAvailable: () => true, eeLazy: () => () => null })); // NAV-3: the Pro code present (also in the core run)
+const ee = vi.hoisted(() => ({ available: true }));
+vi.mock('../../eeModules', () => ({ isEeAvailable: () => ee.available, eeLazy: () => () => null })); // NAV-3: the Pro code present or not (also in the core run)
 
 // Maison TLS: the inventory is the « Certificates » view of the TLS / SSL page (« By domain » is the default).
 const renderIt = (url = '/certificates?view=certificates') => render(<MemoryRouter initialEntries={[url]}><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Certificates /></QueryClientProvider></MemoryRouter>);
@@ -43,24 +44,35 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.queryByTestId('cran-handover')).toBeNull();
   });
 
-  it('NAV-3: an agent / a machine identity owner links to the « Machine identities » tab — for whoever is offered it; CD\'s never', async () => {
+  it('NAV-3 / 3-bis: every machine identity owner (agent, DNS-01 client, Dispatcher, standby host) links to the « Machine identities » tab — for whoever is offered it; CD\'s never', async () => {
     const { useAuthStore } = await import('../../stores/authStore');
     api.inventory.mockResolvedValue([
       aCert(),
       aCert({ id: 'c2', names: ['api.client.example'], owner: { kind: 'AGENT', consumerId: 'k1', name: 'web-01' } }),
       aCert({ id: 'c3', names: ['ci.client.example'], owner: { kind: 'CONSUMER', consumerId: 'k2', name: 'ci-runner' } }),
+      aCert({ id: 'c4', names: ['disp.client.example'], owner: { kind: 'DISPATCHER', consumerId: 'k3', name: 'dispatcher:disp-a' } }),
+      aCert({ id: 'c5', names: ['standby.client.example'], owner: { kind: 'STANDBY', consumerId: 'k4', name: 'standby:edge-2' } }),
     ]);
     mods.agent = true; useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'ADMIN' } } as never);
     try {
       const r = renderIt();
-      const [cd, agent, client] = await rows();
+      const [cd, ...identities] = await rows();
       expect(within(cd).queryByTestId('cert-owner-link')).toBeNull();
-      for (const row of [agent, client]) expect(within(row).getByTestId('cert-owner-link')).toHaveAttribute('href', '/certificates?view=identities');
+      expect(identities).toHaveLength(4);
+      for (const row of identities) expect(within(row).getByTestId('cert-owner-link')).toHaveAttribute('href', '/certificates?view=identities');
       r.unmount();
       useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'OPERATOR' } } as never); // not offered the tab: plain text
+      const o = renderIt();
+      expect(screen.queryAllByTestId('cert-owner-link')).toHaveLength(0);
+      await rows();
+      expect(screen.queryAllByTestId('cert-owner-link')).toHaveLength(0);
+      o.unmount();
+      useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'ADMIN' } } as never);
+      ee.available = false; // the core edition: no tab, plain text
       renderIt();
-      expect(within((await rows())[1]).queryByTestId('cert-owner-link')).toBeNull();
-    } finally { mods.agent = false; useAuthStore.setState({ user: null } as never); }
+      await rows();
+      expect(screen.queryAllByTestId('cert-owner-link')).toHaveLength(0);
+    } finally { mods.agent = false; ee.available = true; useAuthStore.setState({ user: null } as never); }
   });
 
   it('the global TLS settings: a « Global settings » link to Settings › Certificates (no settings view in the TLS page any more)', async () => {
