@@ -73,8 +73,9 @@ Couverts par le socle + jalon HA (**TLS au Master, centralisé**) :
 Crans ultérieurs (TLS plus profond) :
 5. **TLS au Dispatcher** : DNS-01 (brokeur `httpreq`) ou HTTP-01 (lui-même) ; Master en
    passthrough `:443`, L7 `:80`. Isolé ou centralisé.
-6. **TLS au backend** : cert émis par DNS-01 (clé au backend, isolé) ou par le Dispatcher en
-   HTTP-01 puis poussé via l'agent (clé transite, centralisé). Reload service. Bout en bout.
+6. **TLS au backend** : cert émis par CD (DNS-01) et poussé via l'agent (clé transite, centralisé —
+   seul mode d'un agent depuis le retrait de l'isolé, voir « Retrait du mode isolé des agents »).
+   Reload service. Bout en bout.
 
 ## 6. Feuille de route
 
@@ -88,7 +89,7 @@ Crans ultérieurs (TLS plus profond) :
 3. **HA une machine** — frontal L4 + réplique + mises à jour rolling. Le réplique lit les mêmes
    `/certs` : pas de cas « consommateur ».
 4. **Brokeur exposé + crans** — `CertConsumer` (jeton + périmètre), cran Dispatcher (`httpreq`),
-   relais brokeur VPN, agent backend (isolé défaut / centralisé option).
+   relais brokeur VPN, agent backend (centralisé seulement).
 5. **Multi-machine** — VIP keepalived ou bascule DNS, distribution de config distante, overlay.
 
 ## 7. Prérequis & discipline
@@ -212,7 +213,7 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
 
 - **Étape 4c (cran backend + agent) — lots 6a et 6b livrés, éprouvés en dev contre Pebble.** Tout en **ee** :
   `backend/src/ee/agent/` (flag `AGENT_ENABLED`, admin `/api/agent`) et l'agent Go `ee/agent/`
-  (`cd-agent`, dépendances : `golang.org/x/crypto`, `coder/websocket` ; job CI `agent-go`).
+  (`cd-agent`, dépendance : `coder/websocket` ; job CI `agent-go`).
   - **Canal** : port mTLS dédié `AGENT_PORT` (4245), **hors VPN et hors nginx** (le contrôle et les
     certificats passent VPN coupé). CA X.509 privée des agents dans CD (`agent_pki`, clé chiffrée
     `ENCRYPTION_KEY`) : certificat serveur (SAN = `AGENT_SERVER_NAMES`) et certificats clients.
@@ -223,11 +224,7 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
     le suivant remplace le précédent, refus uniforme). L'agent génère sa clé et sa CSR **sur le
     backend** ; CD signe (identité = CN + URI SAN = id du consommateur). L'agent se rattache au
     `Backend` existant (LAN ou VPN) : identité = `CertConsumer` étendu (`backendId`, empreinte,
-    version, hôte), son périmètre brokeur, sa révocation (canal coupé, 401 ensuite).
-  - **Isolé** : clé de compte ACME et clé du certificat nées sur le backend ; DNS-01 par le brokeur du
-    lot 4 **via le canal** (BOLA : périmètre relu à chaque requête) ; seule la chaîne publique remonte.
-    L'agent porte l'horloge : `--renew-before` (30 j) + jitter par déploiement (≤ 12 h), échecs en
-    backoff 5 min → 6 h.
+    version, hôte), son périmètre, sa révocation (canal coupé, 401 ensuite).
   - **Installation / reload** (`agent_deployments`) : chemins absolus que l'agent n'accepte que sous
     `--install-root` (local) ; paire vérifiée avant toute écriture ; échange atomique (temp + fsync +
     rename) ; reload par **stratégie sans shell** (`DOCKER_SIGNAL|DOCKER_RESTART` via l'API Docker,
@@ -235,12 +232,11 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
     `--allow-command-reload`, `NONE`) — lot C3 : la **cible** aussi est consentie localement
     (`--allow-container`, `--allow-unit` ; rien par défaut ; jamais un `*.target`) ; `checkAddress` optionnelle = le service doit présenter le
     nouveau certificat. Reload en échec ou contrôle négatif → anciens fichiers remis + reload dessus.
-  - Banc (dev, Pebble, nginx) : enregistrement (jeton réutilisé → 403), canal up ; émission isolée
-    `agenta.net` + wildcard servie par nginx, clé absente de la base, des journaux et des fichiers de
-    CD (contrôle = 1) ; renouvellement piloté par l'agent sur expiration simulée (et rien dans la
-    fenêtre normale) ; reload en échec → ancien certificat remis et toujours servi, `lastError`
-    remonté ; coupure de CD → reconnexion automatique ; révocation → 401, service intact.
-  - **Centralisé (6b)**, opt-in **par agent** (`PUT /api/agent/agents/:id/custody`) : CD émet par le socle
+  - Banc (dev, Pebble, nginx) : enregistrement (jeton réutilisé → 403), canal up ; reload en échec →
+    ancien certificat remis et toujours servi, `lastError` remonté ; coupure de CD → reconnexion
+    automatique ; révocation → 401, service intact.
+  - **Centralisé (6b)** — le seul mode d'un agent (l'option par agent et sa route ont été retirées avec
+    l'isolé) : CD émet par le socle
     (clé chiffrée, `consumerId` = l'agent) et **pousse** certificat + clé sur le canal mTLS — seul chemin
     de la clé ; l'agent installe avec l'install atomique (paire vérifiée, échange, rollback). Horloge =
     celle du socle : `renewDue` → crochet `certificateStored` → poussée immédiate ; un tick de 15 min et
@@ -371,8 +367,6 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
   opérateur, scopé ou non, reçoit un 403 `ADMIN_ONLY` explicite ; l'UI montre le réglage en lecture
   seule avec la raison). La garde centrale fait sortir une clé de CD ; la terminaison change la topologie
   de confiance — le sens sûr, relâchable plus tard.
-- **Isolé** : une installation ratée réessaie **le certificat déjà obtenu** (aucune nouvelle commande ACME
-  pour un échec local — la limite de doublons Let's Encrypt n'est plus consommée).
 - **Centralisé** : une poussée identique au certificat installé ne recharge rien ; un certificat en échec
   n'est ni réinstallé ni re-poussé avant un backoff (15 min doublé, ≤ 6 h — côté agent et côté CD) :
   **un** redémarrage par tentative au plus ; un nouveau certificat ou un succès le lève.
@@ -383,13 +377,34 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
   certificat d'apex ne suffit pas) ; limiteur d'enregistrement purgé — **il compte par adresse source :
   derrière un NAT, tout un site partage 10 enregistrements / 10 min**.
 
+### Retrait du mode isolé des agents (28 oct. 2026) — décision JS : centralisé seulement
+
+- **Ce qui disparaît** (agents seulement) : l'ACME propre de l'agent (`internal/acmeiso`, clé de compte
+  `acme-account.key` qui n'est plus lue), le brokeur sur le canal (`present` / `cleanup` / `report`), l'état
+  de réessai `isolated-pending.json`, la réconciliation à horloge d'agent, les drapeaux `--dns-resolver`,
+  `--propagation-timeout`, `--renew-before` (retrait sec, 0 agent déployé), la route `PUT
+  /api/agent/agents/:id/custody` et le sélecteur de garde de l'UI. Un agent est inscrit et ses déploiements
+  créés en `CENTRAL` ; migration `20261111000000_agents_central_only` (données : agents et déploiements
+  encore `ISOLATED` → `CENTRAL`, comptes prod 0/0/0). Lots S1, F1, migration, G1.
+- **Ce qui reste** : le brokeur et ses routes HTTP, l'énumération `CertCustody`, la garde `ISOLATED` des
+  Dispatchers, hôtes de secours et clients DNS-01 (et son choix dans « Nouveau client DNS-01 »). Côté agent :
+  canal, pong, file de renvoi des `status`, installation atomique, rotation, mises à jour, mirror.
+- **Compromis assumé** : pour un agent, la clé privée **ne reste plus sur le backend**. CD la génère, la
+  garde **chiffrée en base** (`IssuedCertificate.keyEnc`, `ENCRYPTION_KEY`) et la **pousse dans le canal
+  mTLS** (en clair dans la trame, protégée par le mTLS seul) ; elle n'est jamais écrite pour le Master. En
+  échange : une seule horloge (le socle), aucune sortie ACME depuis les backends, plus de dépendance de
+  l'agent à `DELEGATION_ENABLED`, un échec d'installation ne coûte jamais de commande ACME (le certificat
+  et sa clé restent en base, CD repousse au tick de 15 min et à chaque reconnexion).
+
 ### Backlog
 
 - **Cas d'usage 6 en garde centralisée + HTTP-01** (décision 2, JS) : `centralService` impose le DNS-01
   à l'émission centralisée d'un agent. Pour un backend joignable seulement en HTTP-01, il faudrait que CD
   réponde au défi pour un nom servi par le backend (relais du chemin `/.well-known/acme-challenge/` du
-  backend vers `cd-certs`, ou réponse par l'agent). Capacité manquante, pas un défaut, hors chemin
-  critique ; l'isolé (clé née sur le backend) couvre le besoin en attendant.
+  backend vers `cd-certs`, ou réponse par l'agent). Capacité manquante, pas un défaut : depuis le retrait
+  du mode isolé des agents, un backend qui n'est joignable qu'en HTTP-01 n'a **aucun** chemin d'agent —
+  ses noms doivent passer en DNS-01 (délégation `_acme-challenge` vers le hub). Toucherait l'émission et
+  le chemin des défis (chaîne interdite) : arbitrage JS.
 
 ### Lot C3-séc — l'agent backend sûr à activer (avant `AGENT_ENABLED`)
 
@@ -404,8 +419,9 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
   standby, et les Dispatchers) ne matérialisent que les certificats de CD (`servedRows` : `owner = ''`).
 - **Poussée centralisée** : le certificat de l'agent seulement, périmètre re-contrôlé à chaque émission
   et poussée ; le renouvellement quotidien saute (et signale) un agent révoqué ou hors périmètre.
-- **Brokeur sur le canal** : `present` / `cleanup` exigent `DELEGATION_ENABLED` — activer les agents
-  n'ouvre jamais le brokeur. `/api/agent/services/:id` derrière `services:read`.
+- **Brokeur sur le canal** : retiré avec le mode isolé — le canal agent ne porte plus aucune requête
+  brokeur (`present` / `cleanup` / `report` → « unknown request ») ; un agent n'a donc plus besoin de
+  `DELEGATION_ENABLED`. `/api/agent/services/:id` derrière `services:read`.
 
 ### Lot C2-fiab — le cran Dispatcher utilisable (avant `DELEGATION_ENABLED`)
 
