@@ -238,7 +238,7 @@ cloisonnement multi-tenant du brokeur relève de `ee/delegation`.
   - **Centralisé (6b)** — le seul mode d'un agent (l'option par agent et sa route ont été retirées avec
     l'isolé) : CD émet par le socle
     (clé chiffrée, `consumerId` = l'agent) et **pousse** certificat + clé sur le canal mTLS — seul chemin
-    de la clé ; l'agent installe avec l'install atomique (paire vérifiée, échange, rollback). Horloge =
+    de la clé, **scellée vers l'agent** depuis les lots E1-E2 (voir « Push CENTRAL scellé ») ; l'agent installe avec l'install atomique (paire vérifiée, échange, rollback). Horloge =
     celle du socle : `renewDue` → crochet `certificateStored` → poussée immédiate ; un tick de 15 min et
     chaque (re)connexion poussent ce que l'agent ne détient pas encore (empreinte rapportée). L'agent ne
     porte aucune horloge dans ce mode. Des noms identiques à un certificat CENTRAL existant le partagent
@@ -391,10 +391,37 @@ publié par défaut ; à décider et documenter dans le runbook de bascule, pas 
   canal, pong, file de renvoi des `status`, installation atomique, rotation, mises à jour, mirror.
 - **Compromis assumé** : pour un agent, la clé privée **ne reste plus sur le backend**. CD la génère, la
   garde **chiffrée en base** (`IssuedCertificate.keyEnc`, `ENCRYPTION_KEY`) et la **pousse dans le canal
-  mTLS** (en clair dans la trame, protégée par le mTLS seul) ; elle n'est jamais écrite pour le Master. En
+  mTLS, scellée vers l'agent** (lots E1-E2, ci-dessous) ; elle n'est jamais écrite pour le Master. En
   échange : une seule horloge (le socle), aucune sortie ACME depuis les backends, plus de dépendance de
   l'agent à `DELEGATION_ENABLED`, un échec d'installation ne coûte jamais de commande ACME (le certificat
   et sa clé restent en base, CD repousse au tick de 15 min et à chaque reconnexion).
+
+### Push CENTRAL scellé vers l'agent (lots E1-E2, 29 oct. 2026)
+
+- **Ce que c'est** : la clé privée du certificat de service n'est **plus jamais sérialisée en clair** dans la
+  trame `certificate`. CD la déchiffre de `keyEnc` (inchangé) puis la **scelle** (ECIES) vers la clé du certificat
+  client mTLS **de la connexion même** où il pousse — **option A** : P-256, usage `keyAgreement` déjà déclaré par la
+  CA des agents, clé née sur le backend ; lue à l'identification (`identify`), gardée par le registre, revérifiée à
+  chaque trame (lot C3). Sans clé utilisable : **rien n'est poussé** (jamais de repli en clair).
+- **Contrat v1** (`backend/src/ee/agent/agentSeal.ts` ↔ `ee/agent/internal/agent/seal.go`, bibliothèque standard des
+  deux côtés, pas de `x/crypto`) : ECDH éphémère → HKDF-SHA256 (sans sel, `info = centraldispatch/agent-seal/v1`,
+  32 octets) → AES-256-GCM (nonce 12 octets) ; AAD = `cd-agent-seal-v1\n<agentId>\n<deploymentId>\n<empreinte>\n<ts>` ;
+  trame : `sealed = { v: 1, rcpt, epk, nonce, ct, ts }` à la place de `keyPem`. Un **vecteur partagé**
+  (`agent-seal-v1.json`, produit par `sealForAgent`) est rejoué par les tests des deux côtés.
+- **Côté agent** : ouverture avec la clé courante ou la **précédente** (chevauchement de rotation, choisie par
+  `rcpt`) ; **refus** d'une clé en clair, d'une trame sans sceau, d'une empreinte qui ne nomme pas le certificat,
+  d'un certificat plus ancien que l'installé, d'une AAD incohérente — chaque refus signalé à CD ; l'installation
+  atomique (`install.Apply`) inchangée.
+- **Ce que ça couvre** : aucune clé en clair dans une trame, une capture, un tampon WebSocket ou un journal ; un
+  chiffré **lié à l'agent** et à son contexte — inutile à un autre agent ou à un intermédiaire, y compris si le port
+  4245 passe un jour par un relais (passthrough SNI au Master).
+- **Ce que ça ne couvre pas** : CD **génère** la clé à l'émission et la tient en mémoire le temps de la sceller —
+  intrinsèque au mode centralisé (voir le compromis ci-dessus). Le mTLS se terminant dans le processus de l'API, le
+  gain est une défense en profondeur, pas un secret retiré à CD. Le vrai bout-en-bout (clé née sur l'agent, CSR
+  émise par CD) toucherait l'émission — écarté (ce serait l'isolé retiré).
+- **Évolution possible (option B)** : une clé de chiffrement **dédiée** (séparée de la clé de signature TLS),
+  générée à l'enrôlement et remontée avec la CSR — demande une colonne (`CertConsumer`, migration `ee`) et l'extension
+  de l'enrôlement et de la rotation. À faire si un audit exige la séparation des usages.
 
 ### Backlog
 

@@ -71,7 +71,8 @@ rafraîchi 5 min + SSE ; sondes latence/stats/flux). On **pose une couche** dess
 - **Badge par nœud domaine** : `CertStateBadge` **existe déjà** → trivial.
 - **Marqueur de localisation de clé** : sur **CD** si central, **sur le consommateur** si isolé ; en
   isolé la ligne CD→consommateur **ne porte aucune clé** (brokerage + cert public seulement). Un **agent**
-  est toujours central depuis le retrait de son mode isolé (oct. 2026) : sa ligne porte toujours la clé.
+  est toujours central depuis le retrait de son mode isolé (oct. 2026) : sa ligne porte toujours la clé — scellée vers
+  l'agent (lots E1-E2), jamais en clair dans la trame.
   `tlsTermination` + `dispatcherCustody` **sont déjà dans `/domains`** mais **pas encore propagés**
   aux blocs domaine du canvas → à propager.
 - **Chemin d'émission surligné à la sélection** : origine **cd-certs** → **brokeur DNS-01** ou
