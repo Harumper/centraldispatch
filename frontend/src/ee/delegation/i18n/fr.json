@@ -104,7 +104,9 @@
     "copied": "Secret copié",
     "secretDone": "J'ai copié le secret",
     "refusals": "Refus du brokeur (hors périmètre)",
-    "noRefusal": "Aucun refus enregistré."
+    "noRefusal": "Aucun refus enregistré.",
+    "agentHome": "Agent de certificats : son périmètre, ses déploiements et sa révocation se gèrent sur sa page.",
+    "openAgent": "Ouvrir la page de l'agent"
   },
   "backendGrants": {
     "title": "Backends accordés",
