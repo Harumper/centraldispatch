@@ -98,7 +98,7 @@ func (a *Agent) onUp() {
 	if r := update.TakeResult(a.Opts.Dir); r != "" {
 		_, _ = a.Channel.Request(ctx, channel.Message{"type": "update-status", "ok": false, "error": r})
 	}
-	a.flush(ctx) // lot agent-3: the status / report the previous connection could not carry
+	a.flush(ctx) // lot agent-3: the status the previous connection could not carry
 }
 
 // Confirmed reports whether no update is waiting for confirmation (the watchdog's test).

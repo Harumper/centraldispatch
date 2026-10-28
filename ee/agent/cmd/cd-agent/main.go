@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 
 // cd-agent — CentralDispatch's backend certificate agent. Mono-purpose: it registers once, keeps an
-// outbound mTLS channel to CentralDispatch, obtains or receives the certificates of the services
+// outbound mTLS channel to CentralDispatch, receives the certificates of the services
 // this backend serves, installs them atomically and reloads the services. Nothing else.
 //
 //	cd-agent register --url https://cd:4245 --ca <base64> --token <one-time>
@@ -117,10 +117,7 @@ func cmdRun(ctx context.Context, args []string) error {
 	allowContainers := fs.String("allow-container", "", "comma-separated containers CentralDispatch may signal or restart (none by default)")
 	allowUnits := fs.String("allow-unit", "", "comma-separated systemd units CentralDispatch may reload or restart (none by default; never a *.target)")
 	allowUpdate := fs.Bool("allow-remote-update", false, "let CentralDispatch order updates of this agent (signed releases only)")
-	resolver := fs.String("dns-resolver", "", "host:port used to check DNS-01 propagation (default: system resolver)")
-	propagation := fs.Duration("propagation-timeout", 2*time.Minute, "how long to wait for the TXT record")
-	interval := fs.Duration("check-interval", time.Hour, "how often certificates are checked")
-	renewBefore := fs.Duration("renew-before", 30*24*time.Hour, "renew when a certificate expires within this window (isolated custody)")
+	interval := fs.Duration("check-interval", time.Hour, "how often the agent's own client certificate is checked for rotation")
 	rotateBefore := fs.Duration("rotate-before", 30*24*time.Hour, "rotate the agent's own client certificate within this window")
 	mirrorRoot := fs.String("mirror-root", "", "standby host: mirror the Master's data plane under this directory (étape 5)")
 	mirrorOwner := fs.String("mirror-owner", "2000:2000", "uid:gid of the mirrored files (the standby Traefik replicas' user)")
@@ -153,8 +150,8 @@ func cmdRun(ctx context.Context, args []string) error {
 	ch := &channel.Client{URL: id.URL, HTTP: client, Hello: channel.Message{"type": "hello", "version": version, "host": host, "platform": platform()}}
 	a := agent.New(agent.Options{
 		Dir: d, Roots: strings.Split(*roots, ","), Reload: reload.Options{DockerSocket: *dockerSocket, AllowCommand: *allowCommand, AllowContainers: list(*allowContainers), AllowUnits: list(*allowUnits)},
-		Resolver: *resolver, PropagationTimeout: *propagation, CheckInterval: *interval, RenewBefore: *renewBefore,
-		RotateBefore: *rotateBefore, AllowRemoteUpdate: *allowUpdate, Version: version, Platform: platform(), Hostname: host,
+		CheckInterval: *interval,
+		RotateBefore:  *rotateBefore, AllowRemoteUpdate: *allowUpdate, Version: version, Platform: platform(), Hostname: host,
 		ReleaseKey: pub, HTTP: client, Holder: holder, Exe: exe, Pending: pending,
 		Mirror: mirror.Options{Root: *mirrorRoot, UID: uid, GID: gid},
 	}, ch)

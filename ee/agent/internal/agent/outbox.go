@@ -10,11 +10,10 @@ import (
 	"centraldispatch/cd-agent/internal/channel"
 )
 
-// outbox (lot agent-3): the status / report requests that never reached CentralDispatch — the channel was
-// down, or cut while the answer was awaited — kept, the LATEST per key, and re-sent at the next connection.
-// An answer, even a refusal, is a delivery: never re-sent. Both are idempotent on CentralDispatch's side (a
-// status overwrites its deployment's row, a report upserts the certificate by names + owner): a request that
-// did arrive but whose answer was lost is harmless to send twice.
+// outbox (lot agent-3): the status requests that never reached CentralDispatch — the channel was down, or cut
+// while the answer was awaited — kept, the LATEST per key, and re-sent at the next connection. An answer, even a
+// refusal, is a delivery: never re-sent. Idempotent on CentralDispatch's side (a status overwrites its deployment's
+// row): a request that did arrive but whose answer was lost is harmless to send twice.
 type outbox struct {
 	mu    sync.Mutex
 	seq   uint64
@@ -88,7 +87,7 @@ func (a *Agent) request(ctx context.Context, m channel.Message) (channel.Message
 	return a.Channel.Request(ctx, m)
 }
 
-// deliver sends a status / report request; if it does not reach CentralDispatch it is kept for the next
+// deliver sends a status request; if it does not reach CentralDispatch it is kept for the next
 // connection (an answer — ok or refused — means it arrived).
 func (a *Agent) deliver(ctx context.Context, key string, m channel.Message) {
 	seq := a.out.current()

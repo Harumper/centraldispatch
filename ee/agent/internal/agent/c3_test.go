@@ -3,7 +3,6 @@
 package agent
 
 import (
-	"context"
 	"crypto/x509"
 	"encoding/pem"
 	"os"
@@ -40,34 +39,7 @@ func countingReload(t *testing.T) (reload.Spec, reload.Options, func() int) {
 }
 
 func newAgent(roots []string, ro reload.Options) *Agent {
-	return New(Options{Roots: roots, Reload: ro, RenewBefore: 30 * 24 * time.Hour}, &channel.Client{}) // offline channel: reports are dropped
-}
-
-// Lot C3: an isolated certificate whose install fails is retried AS IS — no second ACME order.
-func TestIsolatedInstallFailureNeverReissues(t *testing.T) {
-	root := t.TempDir()
-	a := newAgent([]string{root}, reload.Options{})
-	orders := 0
-	a.issue = func(context.Context, *Config, Deployment) ([]byte, []byte, error) {
-		orders++
-		c, k := ca.Pair([]string{"app.example.test"}, time.Now().Add(90*24*time.Hour))
-		return c, k, nil
-	}
-	d := Deployment{ID: "d1", Names: []string{"app.example.test"}, CertPath: "/outside/app.crt", KeyPath: "/outside/app.key"} // the install is refused (outside the root)
-	cfg := &Config{}
-	a.renew(context.Background(), cfg, d)
-	a.renew(context.Background(), cfg, d)
-	if orders != 1 {
-		t.Fatalf("ACME orders = %d, want 1 (a local install failure must not re-issue)", orders)
-	}
-	d.CertPath, d.KeyPath = filepath.Join(root, "app.crt"), filepath.Join(root, "app.key") // fixed locally
-	a.renew(context.Background(), cfg, d)
-	if orders != 1 {
-		t.Fatalf("the fixed install must use the certificate already obtained (orders = %d)", orders)
-	}
-	if _, err := os.Stat(d.CertPath); err != nil {
-		t.Fatal("installed with the kept certificate", err)
-	}
+	return New(Options{Roots: roots, Reload: ro}, &channel.Client{}) // offline channel: statuses are kept (outbox)
 }
 
 // Lot C3: a CENTRAL push of the certificate already installed restarts nothing; a failed one is not
