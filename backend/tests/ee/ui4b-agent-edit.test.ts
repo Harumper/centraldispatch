@@ -14,7 +14,7 @@ let role = 'ADMIN';
 const pushed: string[] = [];
 jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role, status: 'ACTIVE' }) }));
 jest.unstable_mockModule('../../src/ee/agent/agentRegistry.js', () => ({
-  isOnline: () => false, send: () => false, cut: () => {}, attach: () => {},
+  isOnline: () => false, send: () => false, cut: () => {}, attach: () => {}, sealRecipient: () => null, // lot E1: the push's sealing key (offline here)
   pushConfig: async (id: string) => { pushed.push(id); return false; },
   agentHealth: () => 'offline',
 }));

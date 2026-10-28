@@ -62,7 +62,7 @@ export function agentApp(): express.Express {
  * The agent behind an authenticated client certificate, or null. Rotation overlap (lot 6b): the
  * previous certificate still opens the channel until the new one is used once — then it is dropped.
  */
-export async function identify(socket: TLSSocket): Promise<{ consumerId: string; fingerprint: string; notAfter: Date } | null> {
+export async function identify(socket: TLSSocket): Promise<{ consumerId: string; fingerprint: string; notAfter: Date; certDer: Buffer } | null> {
   if (!socket.authorized) return null;
   const peer = socket.getPeerCertificate();
   const raw = peer?.fingerprint256;
@@ -75,7 +75,7 @@ export async function identify(socket: TLSSocket): Promise<{ consumerId: string;
     await prisma.certConsumer.update({ where: { id: row.id }, data: { agentPrevFingerprint: null } });
     console.log(`[Agent] consumer ${row.id}: rotated certificate in use, the previous one is retired`);
   }
-  return { consumerId: row.id, fingerprint, notAfter };
+  return { consumerId: row.id, fingerprint, notAfter, certDer: peer.raw }; // lot E1: its key seals the CENTRAL push
 }
 
 /** The TLS material of the agent port (server certificate + the CA its clients are checked against). */
@@ -114,7 +114,7 @@ export async function startAgentServer(port: number = agentPort()): Promise<http
     if (new URL(req.url ?? '/', 'https://agent').pathname !== '/ws') return deny();
     identify(socket as TLSSocket).then((who) => {
       if (!who) return deny();
-      wss.handleUpgrade(req, socket, head, (ws) => serveChannel(ws, who.consumerId, who.fingerprint, who.notAfter));
+      wss.handleUpgrade(req, socket, head, (ws) => serveChannel(ws, who.consumerId, who.fingerprint, who.notAfter, who.certDer));
     }).catch(() => deny());
   });
   await new Promise<void>((resolve) => server.listen(port, '0.0.0.0', resolve));

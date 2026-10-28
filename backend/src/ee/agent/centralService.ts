@@ -15,7 +15,8 @@ import { acmeDirectory, issuerEnabled } from '../../services/certSocle/certDirec
 import { nameKeyOf, normalizeNames } from '../../services/certSocle/certNames.js';
 import { centralKey } from '../../services/certSocle/certStore.js';
 import { issueAndStore } from '../../services/certSocle/certIssuance.js';
-import { isOnline, send } from './agentRegistry.js';
+import { isOnline, send, sealRecipient } from './agentRegistry.js';
+import { sealForAgent } from './agentSeal.js';
 import { inPerimeter } from '../delegation/certBroker/consumerService.js';
 import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
 
@@ -62,9 +63,17 @@ export const backedOff = (deploymentId: string, fingerprint: string, now: number
   return !!b && b.fingerprint === fingerprint && now < b.until;
 };
 
-/** Push the CENTRAL certificates the agent does not hold yet (its last reported fingerprint differs). */
+/**
+ * Push the CENTRAL certificates the agent does not hold yet (its last reported fingerprint differs). Lot E1: the key is
+ * SEALED to the agent's connection key (agentSeal.ts) — never `keyPem` in clear; no usable key → nothing pushed.
+ */
 export async function pushCertificates(consumerId: string): Promise<number> {
   if (!isOnline(consumerId)) return 0;
+  const recipient = sealRecipient(consumerId);
+  if (!recipient) {
+    console.warn(`[Agent] consumer ${consumerId}: its connection offers no P-256 key-agreement key — certificates not pushed (never in clear)`);
+    return 0;
+  }
   let pushed = 0;
   const all = await allDomainNames();
   for (const d of await centralDeployments(consumerId)) {
@@ -72,7 +81,8 @@ export async function pushCertificates(consumerId: string): Promise<number> {
     const row = await centralRow(d.names, d.consumerId);
     const key = row ? centralKey(row) : null;
     if (!row || !key || row.fingerprint === d.lastFingerprint || backedOff(d.id, row.fingerprint)) continue;
-    if (send(consumerId, { type: 'certificate', deploymentId: d.id, certPem: row.certPem, keyPem: key, fingerprint: row.fingerprint })) pushed++;
+    const sealed = sealForAgent(recipient, key, { agentId: consumerId, deploymentId: d.id, fingerprint: row.fingerprint, ts: Date.now() });
+    if (send(consumerId, { type: 'certificate', deploymentId: d.id, certPem: row.certPem, sealed, fingerprint: row.fingerprint })) pushed++;
   }
   return pushed;
 }

@@ -17,6 +17,8 @@ import WebSocket from 'ws';
 import express from 'express';
 import supertest from 'supertest';
 import { describeRealDb } from '../helpers/realDb.js';
+import { openSeal } from './helpers/openSeal.js';
+import type { Sealed } from '../../src/ee/agent/agentSeal.js';
 
 jest.unstable_mockModule('../../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, next: () => void) => next(), accessFor: async () => ({ role: 'ADMIN', status: 'ACTIVE' }) }));
 const dbUrl = process.env.DELEGATION_DB_URL;
@@ -132,7 +134,9 @@ describeRealDb('backend agent C3-séc (real database)', dbUrl, () => {
     const dep = await createDeployment(consumerId, { names, certPath: '/certs/app.crt', keyPath: '/certs/app.key', reloadKind: 'NONE' });
     const c = await open(creds.cert, creds.key);
     const pushedFrame = await new Promise<Record<string, unknown> | undefined>((r) => { const t = setInterval(() => { const f = c.frames.find((x) => x.type === 'certificate'); if (f) { clearInterval(t); r(f); } }, 20); setTimeout(() => { clearInterval(t); r(undefined); }, 5000); });
-    expect(pushedFrame).toMatchObject({ deploymentId: dep.id, keyPem: 'AGENT-KEY' }); // its own, not CD's
+    expect(pushedFrame).toMatchObject({ deploymentId: dep.id }); // its own key, not CD's — sealed to it (lot E1)
+    expect(pushedFrame).not.toHaveProperty('keyPem');
+    expect(openSeal(creds.key, pushedFrame!.sealed as Sealed, { agentId: consumerId, deploymentId: dep.id, fingerprint: pushedFrame!.fingerprint as string })).toBe('AGENT-KEY');
     await prisma.certConsumerDomain.deleteMany({ where: { consumerId } }); // the perimeter narrowed
     expect(await pushCertificates(consumerId)).toBe(0);
     expect((await prisma.agentDeployment.findUniqueOrThrow({ where: { id: dep.id } })).lastError).toMatch(/outside the agent's perimeter/);

@@ -1,0 +1,19 @@
+{
+  "comment": "Lot E1/E2 — the agent seal contract v1, produced by backend/src/ee/agent/agentSeal.ts (test key material only). Must stay byte-identical in backend/tests/ee/fixtures and ee/agent/internal/agent/testdata.",
+  "recipientKeyPem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg2HYTt/8zD2KANZ1V\nMounzPXcX3VRB1QH2k2Ap2tg1J6hRANCAAQKRd9ohapph8SuD4Ca9A4DxRTJqXjT\nTYepjLsnGnKKbsS5uv9BZnc0vnJc2G6aY1Yf2hEw11vhjpLlIXEfl6JR\n-----END PRIVATE KEY-----\n",
+  "recipientCertDer": "MIIBODCB36ADAgECAgEBMAoGCCqGSM49BAMCMBwxGjAYBgNVBAMTEXNlYWwtdmVjdG9yLWFnZW50MB4XDTI2MDEwMTAwMDAwMFoXDTM2MDEwMTAwMDAwMFowHDEaMBgGA1UEAxMRc2VhbC12ZWN0b3ItYWdlbnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQKRd9ohapph8SuD4Ca9A4DxRTJqXjTTYepjLsnGnKKbsS5uv9BZnc0vnJc2G6aY1Yf2hEw11vhjpLlIXEfl6JRoxIwEDAOBgNVHQ8BAf8EBAMCA4gwCgYIKoZIzj0EAwIDSAAwRQIhAIutd0kMteZWbAQqWK92dOD+xMkcvvJTexi5Tg9ZYLHIAiBXpV99fILnNglnlKOIcJ6Y8Wu0jsvPXCNyXXdM0AsG0A==",
+  "context": {
+    "agentId": "agent-vector-1",
+    "deploymentId": "deployment-vector-1",
+    "fingerprint": "abababababababababababababababababababababababababababababababab"
+  },
+  "sealed": {
+    "v": 1,
+    "rcpt": "XEqIcjuNKx03bJD9tLoucQXBwlQUSi99CXM-xJZL9Hw",
+    "epk": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE6ottdQBtNttdWNiH3y+t2BJ1XeCgWZ1INg1e6q4K2bhXTXuGA7p7e9Syc0p8mXG7KXzlhpGNTq6zybKdIsd98A==",
+    "nonce": "IuSbGleB8oY3J5NN",
+    "ct": "NHEIPXiuNO7gHXpunEAJdu2miTBmMl5pgm36cSZHgbot8ZkNqzV0KmHKTc/XsRFKg25jIVpvj04YF08scmeDSHwPw3XMoQmFRlY9fYENlnHMGkudmhtCVKmITRsrLmpnQetM4rQrTj4=",
+    "ts": 1793232000000
+  },
+  "plaintext": "-----BEGIN PRIVATE KEY-----\nVECTOR-SERVICE-KEY-NOT-A-REAL-KEY\n-----END PRIVATE KEY-----\n"
+}

@@ -24,6 +24,7 @@ import { syncAgentTransportSoon } from './agentTransport.js';
 import { attach, pushConfig } from './agentRegistry.js';
 import { pushCertificates, notePushResult } from './centralService.js';
 import { signAgentCsr } from './agentPki.js';
+import { recipientOf } from './agentSeal.js';
 import { mirrorFetch, mirrorStatus, StandbyError } from '../masterHa/standby/standbyService.js';
 
 type Msg = { id?: unknown; type?: unknown; [k: string]: unknown };
@@ -110,8 +111,8 @@ async function touch(consumerId: string, hello?: Msg): Promise<void> {
 }
 
 /** A freshly authenticated channel (its certificate matched an active agent). */
-export function serveChannel(ws: WebSocket, consumerId: string, fingerprint: string, notAfter: Date): void {
-  attach(consumerId, ws);
+export function serveChannel(ws: WebSocket, consumerId: string, fingerprint: string, notAfter: Date, certDer?: Buffer): void {
+  attach(consumerId, ws, recipientOf(certDer)); // lot E1: the CENTRAL key push is sealed to this connection's key
   const conn: ChannelAuth = { consumerId, fingerprint, notAfter };
   ws.on('message', (raw) => { onMessage(ws, conn, raw).catch((e) => console.error('[Agent] frame failed:', (e as Error).message)); });
   pushConfig(consumerId)

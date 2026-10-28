@@ -19,6 +19,8 @@ import path from 'node:path';
 import * as x509 from '@peculiar/x509';
 import WebSocket from 'ws';
 import { describeRealDb } from '../helpers/realDb.js';
+import { openSeal } from './helpers/openSeal.js';
+import type { Sealed } from '../../src/ee/agent/agentSeal.js';
 
 const dbUrl = process.env.DELEGATION_DB_URL;
 const T = `a6b${Date.now()}`;
@@ -134,7 +136,11 @@ describeRealDb('backend cert agent 6b — rotation, central push, releases (real
     const first = await open(creds.cert, creds.key);
     expect(await frame(first.frames, (f) => f.type === 'config')).toMatchObject({ deployments: [expect.objectContaining({ id: dep.id, custody: 'CENTRAL' })] });
     const pushed = await frame(first.frames, (f) => f.type === 'certificate');
-    expect(pushed).toMatchObject({ deploymentId: dep.id, certPem: pair.certPem, keyPem: pair.keyPem, fingerprint: row.fingerprint });
+    expect(pushed).toMatchObject({ deploymentId: dep.id, certPem: pair.certPem, fingerprint: row.fingerprint });
+    // lot E1: the key is SEALED to this agent's connection key — never in clear in the frame
+    expect(pushed).not.toHaveProperty('keyPem');
+    expect(JSON.stringify(pushed)).not.toContain(pair.keyPem.split('\n')[1]);
+    expect(openSeal(creds.key, pushed!.sealed as Sealed, { agentId: consumerId, deploymentId: dep.id, fingerprint: row.fingerprint })).toBe(pair.keyPem);
     expect(await request(first.ws!, first.frames, { type: 'status', deploymentId: dep.id, ok: true, fingerprint: row.fingerprint, notAfter: new Date().toISOString() })).toMatchObject({ ok: true });
     first.ws!.close();
     const second = await open(creds.cert, creds.key);
