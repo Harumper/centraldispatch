@@ -8,9 +8,7 @@
   },
   "custody": {
     "title": "Certificate custody",
-    "ISOLATED": "Isolated (key born on the backend)",
     "CENTRAL": "Centralized (issued and pushed by CentralDispatch)",
-    "ISOLATEDDesc": "The agent obtains its certificates itself (DNS-01 through the CentralDispatch broker). The private key never leaves the backend; CentralDispatch only sees the public certificate. The agent carries the renewal clock.",
     "CENTRALDesc": "CentralDispatch issues and renews the certificates, keeps their keys encrypted and pushes certificate + key over the agent's mTLS channel; the agent installs them atomically. The renewal clock is CentralDispatch's."
   },
   "service": {
@@ -100,10 +98,8 @@
   "canvas": {
     "agent": "agent {{name}}",
     "lockCentral": "TLS ends at the backend — CentralDispatch's key pushed",
-    "lockIsolated": "TLS ends at the backend — isolated key, issued on the spot",
     "servedBy": "served by",
-    "pathCentral": "{{challenge}} · key →",
-    "pathIsolated": "{{challenge}} · no key"
+    "pathCentral": "{{challenge}} · key →"
   },
   "list": {
     "title": "Machine identities",
@@ -113,10 +109,6 @@
     "howToAdd": "The identity that installs certificates on a backend; it enrolls with the cd-agent register command shown on the backend's page.",
     "loading": "Loading…",
     "empty": "No agent enrolled. An agent enrolls from its backend's page (« Certificate agent » tab).",
-    "custody": {
-      "ISOLATED": "Isolated",
-      "CENTRAL": "Centralized"
-    },
     "deployments_one": "{{count}} deployment",
     "deployments_other": "{{count}} deployments",
     "failing_one": "{{count}} failing",

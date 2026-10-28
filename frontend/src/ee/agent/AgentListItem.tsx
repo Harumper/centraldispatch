@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
-/** One agent in the agents list (lot agent-2): name → its page, backend / host, health, mode, version, what it serves. */
+/** One agent in the agents list (lot agent-2): name → its page, backend / host, health, version, what it serves. */
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronRightIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
@@ -21,7 +21,6 @@ export default function AgentListItem({ agent }: { agent: Agent }) {
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className={`text-xs px-2 py-0.5 rounded ${HEALTH_STYLE[agent.health]}`} data-testid="agent-row-health">{t(`health.${agent.health}`)}</span>
-            <span className="text-xs px-2 py-0.5 rounded badge-neutral" data-testid="agent-row-custody">{t(`list.custody.${agent.custody}`)}</span>
             <span className="text-xs text-content-secondary">{agent.agentVersion ? `v${agent.agentVersion}` : t('unknownVersion')}</span>
             <span className="text-xs text-content-secondary">{t('list.deployments', { count: agent.agentDeployments.length })}</span>
             {failing > 0 && <span className="text-xs text-danger">{t('list.failing', { count: failing })}</span>}

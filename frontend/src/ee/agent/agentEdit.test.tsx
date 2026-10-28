@@ -26,9 +26,9 @@ vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: v
 vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => async () => true }));
 const { default: AgentPage } = await import('./AgentPage');
 
-const dep = (id: string, names: string[], over = {}) => ({ id, names, custody: 'ISOLATED' as const, certPath: '/etc/ssl/app.crt', keyPath: '/etc/ssl/app.key', serviceId: null, reloadKind: 'DOCKER_RESTART', reloadTarget: 'app', lastFingerprint: null, lastNotAfter: null, lastInstalledAt: null, lastError: null, ...over });
+const dep = (id: string, names: string[], over = {}) => ({ id, names, certPath: '/etc/ssl/app.crt', keyPath: '/etc/ssl/app.key', serviceId: null, reloadKind: 'DOCKER_RESTART', reloadTarget: 'app', lastFingerprint: null, lastNotAfter: null, lastInstalledAt: null, lastError: null, ...over });
 const agent = (over: Partial<Agent> = {}): Agent => ({
-  id: 'a1', name: 'agent:web-1', custody: 'ISOLATED', backendId: 'b1', revokedAt: null, lastUsedAt: null, agentVersion: '0.2.0', agentHost: 'web-1', agentPlatform: 'linux-amd64',
+  id: 'a1', name: 'agent:web-1', backendId: 'b1', revokedAt: null, lastUsedAt: null, agentVersion: '0.2.0', agentHost: 'web-1', agentPlatform: 'linux-amd64',
   agentTargetVersion: null, agentUpdateError: null, agentCertExpiresAt: null, online: true, health: 'healthy', availableVersion: null, backend: { id: 'b1', name: 'web-1', host: '10.0.0.5' },
   domains: [{ id: 'da', name: 'a.example.net' }, { id: 'db', name: 'b.example.net' }], agentDeployments: [dep('d1', ['app.a.example.net']), dep('d2', ['app.b.example.net'])], ...over,
 });

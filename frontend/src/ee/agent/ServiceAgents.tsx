@@ -22,7 +22,7 @@ export default function ServiceAgents({ serviceId }: { serviceId: string }) {
           <Link to={`/agents/${d.agent.id}`} className="text-link hover:text-link-hover font-medium">{d.agent.name}</Link>
           <span className="text-content-muted">({d.agent.version ? `v${d.agent.version}` : t('agent:unknownVersion')})</span>
           <span className={`text-xs px-2 py-0.5 rounded ${HEALTH_STYLE[d.agent.health]}`}>{t(`agent:health.${d.agent.health}`)}</span>
-          <span className="text-xs text-content-muted">{t(`agent:custody.${d.agent.custody}`)} · {d.names.join(', ')}</span>
+          <span className="text-xs text-content-muted">{d.names.join(', ')}</span>
         </div>
       ))}
     </div>

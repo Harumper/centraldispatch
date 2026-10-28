@@ -3,10 +3,9 @@
 import api from '../../services/httpClient';
 
 export type AgentHealth = 'healthy' | 'degraded' | 'offline' | 'revoked';
-export type Custody = 'ISOLATED' | 'CENTRAL';
 
 export interface AgentDeployment {
-  id: string; names: string[]; custody: Custody; certPath: string; keyPath: string; serviceId: string | null;
+  id: string; names: string[]; certPath: string; keyPath: string; serviceId: string | null;
   reloadKind: string; reloadTarget: string | null; lastFingerprint: string | null; lastNotAfter: string | null; lastInstalledAt: string | null; lastError: string | null;
   reloadArgs?: string[]; checkAddress?: string | null;
   /** Lot UI-4b: a name fell outside the narrowed perimeter — nothing issued nor pushed for it any more. */
@@ -15,21 +14,20 @@ export interface AgentDeployment {
 export type ReloadKind = 'NONE' | 'DOCKER_SIGNAL' | 'DOCKER_RESTART' | 'SYSTEMD_RELOAD' | 'SYSTEMD_RESTART' | 'COMMAND';
 export interface DeploymentInput { names: string[]; certPath: string; keyPath: string; reloadKind: ReloadKind; reloadTarget?: string | null; reloadArgs?: string[]; checkAddress?: string | null; serviceId?: string | null }
 export interface Agent {
-  id: string; name: string; custody: Custody; backendId: string; revokedAt: string | null; lastUsedAt: string | null;
+  id: string; name: string; backendId: string; revokedAt: string | null; lastUsedAt: string | null;
   agentVersion: string | null; agentHost: string | null; agentPlatform: string | null; agentTargetVersion: string | null; agentUpdateError: string | null;
   agentCertExpiresAt: string | null; online: boolean; health: AgentHealth; availableVersion: string | null;
   backend: { id: string; name: string; host: string }; domains: Array<{ id: string; name: string }>; agentDeployments: AgentDeployment[];
 }
 export interface Release { version: string; platform: string; sha256: string; minVersion: string | null; size: number }
 export interface Registration { consumerId: string; url: string; command: string; expiresAt: string }
-export interface ServiceAgent { deploymentId: string; names: string[]; lastNotAfter: string | null; agent: { id: string; name: string; version: string | null; custody: Custody; health: AgentHealth } }
+export interface ServiceAgent { deploymentId: string; names: string[]; lastNotAfter: string | null; agent: { id: string; name: string; version: string | null; health: AgentHealth } }
 
 export const agentApi = {
   list: (): Promise<Agent[]> => api.get('/agent/agents').then((r) => r.data),
   get: (id: string): Promise<Agent> => api.get(`/agent/agents/${id}`).then((r) => r.data),
   releases: (): Promise<Release[]> => api.get('/agent/releases').then((r) => r.data),
   register: (backendId: string): Promise<Registration> => api.post(`/agent/backends/${backendId}/registration`).then((r) => r.data),
-  setCustody: (id: string, custody: Custody) => api.put(`/agent/agents/${id}/custody`, { custody }),
   update: (id: string, version: string) => api.post(`/agent/agents/${id}/update`, { version }),
   revoke: (id: string) => api.post(`/agent/agents/${id}/revoke`),
   // Lot UI-4b — the perimeter and the deployments (admin)

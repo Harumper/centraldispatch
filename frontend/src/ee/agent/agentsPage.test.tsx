@@ -19,27 +19,27 @@ vi.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: ()
 const { default: AgentsPage } = await import('./AgentsPage');
 
 const agent = (id: string, over: Partial<Agent> = {}): Agent => ({
-  id, name: `agent:${id}`, custody: 'ISOLATED', backendId: 'b', revokedAt: null, lastUsedAt: null, agentVersion: '0.3.0', agentHost: `${id}.lan`, agentPlatform: 'linux-amd64',
+  id, name: `agent:${id}`, backendId: 'b', revokedAt: null, lastUsedAt: null, agentVersion: '0.3.0', agentHost: `${id}.lan`, agentPlatform: 'linux-amd64',
   agentTargetVersion: null, agentUpdateError: null, agentCertExpiresAt: null, online: true, health: 'healthy', availableVersion: null,
   backend: { id: 'b', name: `web-${id}`, host: '10.0.0.5' }, domains: [], agentDeployments: [], ...over,
 });
-const dep = (over: object = {}) => ({ id: 'd', names: ['x'], custody: 'ISOLATED', certPath: '/c', keyPath: '/k', serviceId: null, reloadKind: 'NONE', reloadTarget: null, lastFingerprint: null, lastNotAfter: null, lastInstalledAt: null, lastError: null, ...over });
+const dep = (over: object = {}) => ({ id: 'd', names: ['x'], certPath: '/c', keyPath: '/k', serviceId: null, reloadKind: 'NONE', reloadTarget: null, lastFingerprint: null, lastNotAfter: null, lastInstalledAt: null, lastError: null, ...over });
 const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><AgentsPage /></MemoryRouter></QueryClientProvider>);
 
 beforeEach(() => { st.role = 'ADMIN'; st.features = { agent: true, delegation: true }; st.list.mockClear(); });
 
 describe('agents space', () => {
-  it('lists every agent: health, mode, version, deployments, failing / out of perimeter — each row links to its page', async () => {
+  it('lists every agent: health, version, deployments, failing / out of perimeter — each row links to its page', async () => {
     st.agents = [
       agent('a1', { agentDeployments: [dep(), dep({ id: 'd2', lastError: 'boom' })] as Agent['agentDeployments'] }),
-      agent('a2', { custody: 'CENTRAL', health: 'offline', agentVersion: null, agentDeployments: [dep({ outOfPerimeter: true })] as Agent['agentDeployments'] }),
+      agent('a2', { health: 'offline', agentVersion: null, agentDeployments: [dep({ outOfPerimeter: true })] as Agent['agentDeployments'] }),
     ];
     renderIt();
     const rows = await screen.findAllByTestId('agent-row');
     expect(rows.map((r) => r.getAttribute('href'))).toEqual(['/agents/a1', '/agents/a2']);
     expect(within(rows[0]).getByTestId('agent-row-health')).toHaveTextContent('health.healthy');
     expect(within(rows[0]).getByTestId('agent-row-health').className).toContain('badge-success');
-    expect(within(rows[1]).getByTestId('agent-row-custody')).toHaveTextContent('list.custody.CENTRAL');
+    expect(within(rows[1]).queryByTestId('agent-row-custody')).toBeNull(); // agents are CENTRAL only: no mode to show
     expect(rows[0]).toHaveTextContent('list.deployments:2');
     expect(rows[0]).toHaveTextContent('list.failing:1');
     expect(rows[1]).toHaveTextContent('list.outside:1');

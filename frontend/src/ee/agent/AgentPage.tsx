@@ -17,7 +17,7 @@ import DetailLayout from '../../components/DetailLayout';
 import { useConfirm } from '../../hooks/useConfirm';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
 import { getApiErrorMessage } from '../../lib/apiError';
-import { agentApi, updatableTo, HEALTH_STYLE, type Agent, type Custody } from './agentApi';
+import { agentApi, updatableTo, HEALTH_STYLE, type Agent } from './agentApi';
 import { useAuthStore } from '../../stores/authStore';
 import AgentPerimeter from './AgentPerimeter';
 import AgentDeployments from './AgentDeployments';
@@ -86,7 +86,6 @@ export default function AgentPage() {
   const isAdmin = useAuthStore((s) => s.isAdmin());
   const { data: agent, isLoading } = useQuery({ queryKey: ['agent', id], queryFn: () => agentApi.get(id), refetchInterval: 10_000 });
   const refresh = () => { queryClient.invalidateQueries({ queryKey: ['agent', id] }); queryClient.invalidateQueries({ queryKey: ['agents'] }); };
-  const custody = useMutation({ mutationFn: (c: Custody) => agentApi.setCustody(id, c), onSuccess: refresh, onError: () => toast.error(t('agent:errors.generic')) });
   const revoke = useMutation({ mutationFn: () => agentApi.revoke(id), onSuccess: refresh, onError: () => toast.error(t('agent:errors.generic')) });
   const back = { label: t('common:back'), onClick: () => navigate(agent ? `/backends/${agent.backend.id}` : '/backends') };
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
@@ -112,12 +111,9 @@ export default function AgentPage() {
         </section>
         <section className="space-y-3">
           <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('agent:custody.title')}</h3>
-          <select aria-label={t('agent:custody.title')} value={agent.custody} disabled={!isAdmin || !!agent.revokedAt || custody.isPending} onChange={(e) => custody.mutate(e.target.value as Custody)}
-            className="px-3 py-2 bg-surface-tertiary border border-border-secondary rounded-lg text-content-primary">
-            <option value="ISOLATED">{t('agent:custody.ISOLATED')}</option>
-            <option value="CENTRAL">{t('agent:custody.CENTRAL')}</option>
-          </select>
-          <p className="text-xs text-content-muted">{t(`agent:custody.${agent.custody}Desc`)}</p>
+          {/* agents are CENTRAL only (the ISOLATED mode was removed): stated, not chosen */}
+          <p className="text-sm text-content-primary" data-testid="agent-custody">{t('agent:custody.CENTRAL')}</p>
+          <p className="text-xs text-content-muted">{t('agent:custody.CENTRALDesc')}</p>
         </section>
         <section className="space-y-3">
           <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('agent:update.title')}</h3>

@@ -14,13 +14,13 @@ import type { Agent, Release } from './agentApi';
 const api = vi.hoisted(() => ({
   agent: null as unknown as Agent, releases: [] as Release[],
   update: vi.fn(async () => ({})), register: vi.fn(async () => ({ consumerId: 'a1', url: 'https://cd:4245', command: 'sudo cd-agent register --url https://cd:4245 --ca X --token T', expiresAt: '' })),
-  forService: vi.fn(async () => [{ deploymentId: 'd1', names: ['app.example.net'], lastNotAfter: null, agent: { id: 'a1', name: 'agent:web-1', version: '0.2.0', custody: 'ISOLATED', health: 'healthy' } }]),
+  forService: vi.fn(async () => [{ deploymentId: 'd1', names: ['app.example.net'], lastNotAfter: null, agent: { id: 'a1', name: 'agent:web-1', version: '0.2.0', health: 'healthy' } }]),
 }));
 vi.mock('./agentApi', async (orig) => ({
   ...(await orig<typeof import('./agentApi')>()),
   agentApi: {
     get: async () => api.agent, list: async () => [api.agent], releases: async () => api.releases, update: api.update, register: api.register,
-    setCustody: vi.fn(async () => ({})), revoke: vi.fn(async () => ({})), forService: api.forService,
+    revoke: vi.fn(async () => ({})), forService: api.forService,
   },
 }));
 vi.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t: (k: string, o?: Record<string, unknown>) => (o?.version ? `${k}:${o.version}` : k) }) }));
@@ -33,7 +33,7 @@ const { default: ServiceAgents } = await import('./ServiceAgents');
 const { default: AgentPanel } = await import('./AgentPanel');
 
 const agent = (over: Partial<Agent> = {}): Agent => ({
-  id: 'a1', name: 'agent:web-1', custody: 'ISOLATED', backendId: 'b1', revokedAt: null, lastUsedAt: new Date().toISOString(),
+  id: 'a1', name: 'agent:web-1', backendId: 'b1', revokedAt: null, lastUsedAt: new Date().toISOString(),
   agentVersion: '0.2.0', agentHost: 'web-1', agentPlatform: 'linux-amd64', agentTargetVersion: null, agentUpdateError: null, agentCertExpiresAt: null,
   online: true, health: 'healthy', availableVersion: '0.4.0', backend: { id: 'b1', name: 'web-1', host: '10.0.0.5' }, domains: [{ id: 'd', name: 'example.net' }], agentDeployments: [], ...over,
 });
@@ -73,6 +73,14 @@ describe('agent UI', () => {
     expect(screen.getByText('agent:update.upToDate')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /agent:update.button/ })).toBeNull();
     expect(screen.getByTestId('agent-update-error').textContent).toMatch(/not allowed/);
+  });
+
+  it('agent page: the custody is CENTRAL, stated — no choice, no ISOLATED option (the mode was removed)', () => {
+    api.agent = agent(); api.releases = [];
+    wrap(<AgentPage />, '/agents/a1', { agent: api.agent, releases: api.releases });
+    expect(screen.getByTestId('agent-custody').textContent).toBe('agent:custody.CENTRAL');
+    expect(screen.queryByRole('combobox', { name: 'agent:custody.title' })).toBeNull();
+    expect(screen.queryByText(/ISOLATED/)).toBeNull();
   });
 
   it('service page: read-only « served by » with a link to the agent, no update button', async () => {

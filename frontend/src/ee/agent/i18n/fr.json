@@ -8,9 +8,7 @@
   },
   "custody": {
     "title": "Garde des certificats",
-    "ISOLATED": "Isolée (clé née sur le backend)",
     "CENTRAL": "Centralisée (émis et poussés par CentralDispatch)",
-    "ISOLATEDDesc": "L'agent obtient lui-même ses certificats (DNS-01 via le brokeur CentralDispatch). La clé privée ne quitte jamais le backend ; CentralDispatch ne voit que le certificat public. L'agent porte l'horloge de renouvellement.",
     "CENTRALDesc": "CentralDispatch émet et renouvelle les certificats, garde leurs clés chiffrées et pousse certificat + clé sur le canal mTLS de l'agent, qui les installe de façon atomique. L'horloge de renouvellement est celle de CentralDispatch."
   },
   "service": {
@@ -100,10 +98,8 @@
   "canvas": {
     "agent": "agent {{name}}",
     "lockCentral": "Le TLS se termine sur le backend — clé de CentralDispatch poussée",
-    "lockIsolated": "Le TLS se termine sur le backend — clé isolée, émise sur place",
     "servedBy": "servi par",
-    "pathCentral": "{{challenge}} · clé →",
-    "pathIsolated": "{{challenge}} · sans clé"
+    "pathCentral": "{{challenge}} · clé →"
   },
   "list": {
     "title": "Identités machine",
@@ -113,10 +109,6 @@
     "howToAdd": "L'identité qui installe les certificats sur un backend ; elle s'enrôle par la commande cd-agent register affichée sur la fiche du backend.",
     "loading": "Chargement…",
     "empty": "Aucun agent enrôlé. Un agent s'enrôle depuis la fiche de son backend (onglet « Agent de certificats »).",
-    "custody": {
-      "ISOLATED": "Isolé",
-      "CENTRAL": "Centralisé"
-    },
     "deployments_one": "{{count}} déploiement",
     "deployments_other": "{{count}} déploiements",
     "failing_one": "{{count}} en échec",

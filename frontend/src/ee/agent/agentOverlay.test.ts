@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Lot UI-4c — the backend end of a selected domain's issuance path: its names served by an agent → the
- * agent under the domain with the lock; cd-certs → agent « key → » (CENTRAL) or dashed « no key »
- * (ISOLATED); no line from cd-certs when it is not on the canvas; nothing when no agent serves it.
+ * agent under the domain with the lock; cd-certs → agent « key → » (agents are CENTRAL only — a legacy row
+ * still marked isolated is drawn the same); no line from cd-certs when it is not on the canvas; nothing when no
+ * agent serves it.
  */
 import { describe, it, expect } from 'vitest';
 import type { Node } from 'reactflow';
@@ -23,11 +24,11 @@ describe('agentOverlay (lot UI-4c)', () => {
     const issuance = o.edges.find((e) => e.id.endsWith('-issuance'))!;
     expect([issuance.source, issuance.label, issuance.style?.strokeDasharray]).toEqual(['cert-manager', 'canvas.pathCentral:{"challenge":"DNS-01"}', undefined]);
   });
-  it('an ISOLATED agent: dashed « no key », the lock says the key is issued on the spot', () => {
+  it('agents are CENTRAL only: no « no key » branch any more — even a legacy row marked isolated is drawn as CENTRAL', () => {
     const o = agentOverlay(domain, [cert('k2', 'ISOLATED')], [], true, t)!;
-    expect(o.nodes[0].data.lock).toBe('canvas.lockIsolated');
+    expect(o.nodes[0].data.lock).toBe('canvas.lockCentral');
     const issuance = o.edges.find((e) => e.id.endsWith('-issuance'))!;
-    expect([issuance.label, issuance.style?.strokeDasharray]).toEqual(['canvas.pathIsolated:{"challenge":"DNS-01"}', '6 4']);
+    expect([issuance.label, issuance.style?.strokeDasharray]).toEqual(['canvas.pathCentral:{"challenge":"DNS-01"}', undefined]);
   });
   it('no cd-certs on the canvas → no issuance line (the agent still shown); no agent for the domain → nothing', () => {
     expect(agentOverlay(domain, [cert('k1', 'CENTRAL')], agents, false, t)!.edges.map((e) => e.id)).toEqual(['agent-overlay-k1-served']);

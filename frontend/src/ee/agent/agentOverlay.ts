@@ -19,12 +19,11 @@ export function agentOverlay(domainNode: Node, certs: ManagedCertificate[], agen
   const nodes: Node[] = []; const edges: Edge[] = [];
   [...byAgent.entries()].forEach(([consumerId, cert], i) => {
     const agent = agents.find((a) => a.id === consumerId);
-    const central = cert.custody === 'CENTRAL';
     const id = `agent-overlay-${consumerId}`;
     const data: OverlayNodeData = {
       tone: 'agent', title: agent?.backend.name ?? cert.owner.name ?? consumerId, subtitle: t('canvas.agent', { name: agent?.name ?? cert.owner.name ?? '' }),
       badges: agent ? [{ text: t(`health.${agent.health}`), tone: agent.health === 'healthy' ? 'ok' : agent.health === 'degraded' ? 'warn' : 'bad' }] : [],
-      lock: t(central ? 'canvas.lockCentral' : 'canvas.lockIsolated'),
+      lock: t('canvas.lockCentral'), // agents are CENTRAL only: CD's key, pushed
     };
     nodes.push({ id, type: 'overlayNode', position: { x: domainNode.position.x + i * (NODE_W + 40), y: domainNode.position.y + 260 }, data, selectable: false, draggable: false, connectable: false });
     edges.push({ id: `${id}-served`, source: domainNode.id, target: id, sourceHandle: 'bottom', targetHandle: 'top', type: 'smoothstep', focusable: false, deletable: false, label: t('canvas.servedBy'), style: { stroke: '#10b981', strokeDasharray: '2 4', strokeWidth: 2 }, labelStyle: { fill: '#e5e7eb', fontSize: '0.7rem' }, labelBgStyle: { fill: '#111827' } });
@@ -32,8 +31,8 @@ export function agentOverlay(domainNode: Node, certs: ManagedCertificate[], agen
       const challenge = cert.challenge === 'HTTP01' ? 'HTTP-01' : 'DNS-01';
       edges.push({
         id: `${id}-issuance`, source: CERT_MANAGER_NODE_ID, target: id, sourceHandle: 'bottom', targetHandle: 'top', type: 'smoothstep', animated: true, focusable: false, deletable: false, zIndex: 10,
-        label: t(central ? 'canvas.pathCentral' : 'canvas.pathIsolated', { challenge }),
-        style: { stroke: central ? '#22d3ee' : '#c084fc', strokeWidth: 2.5, ...(central ? {} : { strokeDasharray: '6 4' }) }, labelStyle: { fill: '#e5e7eb', fontSize: '0.7rem' }, labelBgStyle: { fill: '#111827' },
+        label: t('canvas.pathCentral', { challenge }),
+        style: { stroke: '#22d3ee', strokeWidth: 2.5 }, labelStyle: { fill: '#e5e7eb', fontSize: '0.7rem' }, labelBgStyle: { fill: '#111827' },
       });
     }
   });

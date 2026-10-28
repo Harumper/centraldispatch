@@ -2,8 +2,8 @@
 /**
  * Lot UI-4c — the backend end of a selected domain's issuance path (certificate layer on): its names
  * served by a backend agent → the agent drawn under the domain, the lock on it (TLS ends at the
- * backend), and the line from cd-certs: « key → » when CD holds the key and pushes it (CENTRAL), dashed
- * « no key » when the agent issues for itself (ISOLATED: brokered DNS-01, the public certificate only).
+ * backend), and the line from cd-certs: « key → » — CD holds the key and pushes it (agents are CENTRAL only;
+ * the ISOLATED mode, the agent issuing for itself, was removed).
  * Ephemeral and clean (UI-3b's discipline): outside the store and the layout, gone with the selection;
  * read from the certificate inventory and the agents' API — no probe added. A controller: renders nothing.
  */
