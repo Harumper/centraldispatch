@@ -2,14 +2,24 @@
 /**
  * Lot T1 — whether the TLS views show « an agent covers this domain » (the Pro agent module's read-only marks, reached
  * through eeModules): an ADMIN (the coverage route is admin only), the agent module on, the Pro code present — never in
- * the core edition. The marks are DERIVED: a domain's termination stays MASTER | DISPATCHER.
+ * the core edition. The marks are DERIVED: a domain's termination stays MASTER | DISPATCHER. Lot T3.2: the same gate
+ * offers the attachment (attach / edit / detach an agent deployment from the domain), admin only.
  */
 import { useAuthStore } from '../../stores/authStore';
 import { useFeatures } from '../../hooks/useFeatures';
 import { isEeAvailable, eeLazy } from '../../eeModules';
+import type { DomainTls } from '../../lib/tlsHouse';
 
 export const AgentCoverageMark = eeLazy<{ domainId: string }>('agent', 'AgentCoverageMark');
-export const DomainAgentCoverage = eeLazy<{ domainId: string }>('agent', 'DomainAgentCoverage');
+/** Lot T3.2: the domain's name (prefilled names) and the backends its services reach (the agents it may attach). */
+export const DomainAgentCoverage = eeLazy<{ domainId: string; domainName: string; backends: Array<{ id: string; name: string }> }>('agent', 'DomainAgentCoverage');
+
+/** The backends a domain's services reach (their junctions), once each. */
+export function domainBackends(v: DomainTls): Array<{ id: string; name: string }> {
+  const out = new Map<string, string>();
+  for (const s of v.backend.services) for (const j of s.service.backends ?? []) if (!out.has(j.backendId)) out.set(j.backendId, j.backend?.name ?? j.backendId);
+  return [...out].map(([id, name]) => ({ id, name }));
+}
 
 export function useAgentCoverageShown(): boolean {
   const role = useAuthStore((s) => s.user?.role);

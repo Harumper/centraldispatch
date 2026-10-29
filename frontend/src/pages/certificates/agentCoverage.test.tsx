@@ -16,7 +16,7 @@ import type { DomainTls } from '../../lib/tlsHouse';
 const st = vi.hoisted(() => ({ ee: true, agent: true }));
 vi.mock('../../eeModules', () => ({
   isEeAvailable: () => st.ee,
-  eeLazy: (_m: string, name: string) => ({ domainId }: { domainId: string }) => <span data-testid={`ee-${name}`} data-domain={domainId} />,
+  eeLazy: (_m: string, name: string) => ({ domainId, domainName, backends }: { domainId: string; domainName?: string; backends?: unknown }) => <span data-testid={`ee-${name}`} data-domain={domainId} data-name={domainName} data-backends={backends ? JSON.stringify(backends) : undefined} />,
 }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, masterHa: false, agent: st.agent }) }));
 vi.mock('../../services/api', () => ({
@@ -29,7 +29,9 @@ vi.mock('../../services/api', () => ({
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
 const d = { id: 'd1', name: 'shop.example.net', traefikId: 'disp', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], acmeCredentialId: null, tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER' };
-const v = { domain: d, cert: { tone: 'ok', status: 'OK', notAfter: null, managed: [] }, termination: { wish: 'MASTER', active: 'MASTER', handover: false }, waf: { on: false, mode: null, level: null }, backend: { head: null, services: [] } } as unknown as DomainTls;
+const junction = (backendId: string, name: string) => ({ backendId, backend: { id: backendId, name } });
+const services = [{ service: { id: 's1', backends: [junction('b1', 'web-1'), junction('b2', 'db-2')] } }, { service: { id: 's2', backends: [junction('b1', 'web-1')] } }];
+const v = { domain: d, cert: { tone: 'ok', status: 'OK', notAfter: null, managed: [] }, termination: { wish: 'MASTER', active: 'MASTER', handover: false }, waf: { on: false, mode: null, level: null }, backend: { head: null, services } } as unknown as DomainTls;
 const wrap = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 const asRole = (role: string) => useAuthStore.setState({ user: { id: 'u1', username: 'u', role, permissions: ['domains:write', 'settings:write'] } as never, isAuthenticated: true, isLoading: false });
 
@@ -42,11 +44,15 @@ describe('lot T1 — agent coverage marks (core side)', () => {
     expect(screen.getByTestId('tls-termination')).toHaveAttribute('data-active', 'MASTER');
   });
 
-  it('the Termination tab: the mark and the read-only list in the termination section, nothing else added', async () => {
+  it('the Termination tab: the mark and the coverage / attachment in the termination section, nothing to save', async () => {
     wrap(<TlsAxisA v={v} />);
     const section = await screen.findByTestId('axis-a-termination');
     expect(section.querySelector('[data-testid="ee-AgentCoverageMark"]')).toHaveAttribute('data-domain', 'd1');
     expect(section.querySelector('[data-testid="ee-DomainAgentCoverage"]')).toHaveAttribute('data-domain', 'd1');
+    // lot T3.2: the attachment gets the domain's name and the backends its services reach, once each
+    const attach = section.querySelector('[data-testid="ee-DomainAgentCoverage"]')!;
+    expect(attach).toHaveAttribute('data-name', 'shop.example.net');
+    expect(JSON.parse(attach.getAttribute('data-backends')!)).toEqual([{ id: 'b1', name: 'web-1' }, { id: 'b2', name: 'db-2' }]);
     expect(screen.queryByTestId('axis-a-bar')).toBeNull(); // nothing to save
   });
 

@@ -10,9 +10,11 @@ export interface AgentDeployment {
   reloadArgs?: string[]; checkAddress?: string | null;
   /** Lot UI-4b: a name fell outside the narrowed perimeter — nothing issued nor pushed for it any more. */
   outOfPerimeter?: boolean;
+  /** Lot T3.1: the domain it is attached to (null = a legacy row, covering by its names). */
+  domainId?: string | null;
 }
 export type ReloadKind = 'NONE' | 'DOCKER_SIGNAL' | 'DOCKER_RESTART' | 'SYSTEMD_RELOAD' | 'SYSTEMD_RESTART' | 'COMMAND';
-export interface DeploymentInput { names: string[]; certPath: string; keyPath: string; reloadKind: ReloadKind; reloadTarget?: string | null; reloadArgs?: string[]; checkAddress?: string | null; serviceId?: string | null }
+export interface DeploymentInput { names: string[]; certPath: string; keyPath: string; reloadKind: ReloadKind; reloadTarget?: string | null; reloadArgs?: string[]; checkAddress?: string | null; serviceId?: string | null; domainId?: string | null }
 export interface Agent {
   id: string; name: string; backendId: string; revokedAt: string | null; lastUsedAt: string | null;
   agentVersion: string | null; agentHost: string | null; agentPlatform: string | null; agentTargetVersion: string | null; agentUpdateError: string | null;

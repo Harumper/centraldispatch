@@ -120,9 +120,23 @@
     "mark": "agent",
     "markTitle": "A certificate agent covers this domain",
     "title": "Covered by a certificate agent",
-    "help": "Read-only: the agent(s) installing a certificate of this domain on a backend. This does not change where public TLS ends.",
+    "help": "The agent(s) installing a certificate of this domain on a backend. This does not change where public TLS ends.",
     "backend": "on backend {{name}}",
     "notInstalled": "not installed yet",
-    "installed": "installed"
+    "installed": "installed",
+    "attach": {
+      "add": "Attach an agent",
+      "agent": "Agent",
+      "choose": "Choose an agent…",
+      "outOfPerimeter": "{{name}} (domain outside its perimeter — extend it on its page)",
+      "noAgent": "No agent enrolled on this domain's backends. Enrollment is done from the backend's page, « Certificate agent » tab.",
+      "noBackend": "This domain serves no backend: no agent to attach.",
+      "openBackend": "Open the backend {{name}}",
+      "detach": "Detach",
+      "detachText": "Detach this agent from the domain? It no longer manages this certificate.",
+      "attached": "Agent attached to the domain",
+      "detached": "Agent detached from the domain",
+      "legacy": "attached by its names (earlier deployment)"
+    }
   }
 }

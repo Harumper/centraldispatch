@@ -4,8 +4,8 @@
  * issuance, as compact cards), Wildcards (DNS-01 only; « Synchronise » stays immediate), Termination (where TLS ends +
  * custody on a label / control grid, admin-only, refused under a WAF, framed as axis A only with its guide) — and a sticky
  * action bar: ONE save, ONE PUT /domains/:id (useAxisAForm). The same selectors as before, in their compact variant.
- * Lot T1: the termination section also says, read-only, which cert agent(s) cover the domain (admin, Pro) — derived,
- * never a termination value, nothing saved.
+ * Lot T1: the termination section also says which cert agent(s) cover the domain (admin, Pro) — derived, never a
+ * termination value; lot T3.2: attached / edited / detached there, by its own buttons (never by this form's save).
  */
 import { Suspense, useEffect, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -23,7 +23,7 @@ import TerminationSection from '../domains/TerminationSection';
 import TerminationGuide from './TerminationGuide';
 import { useAxisAForm } from './useAxisAForm';
 import { TerminationPill } from './tlsLook';
-import { AgentCoverageMark, DomainAgentCoverage, useAgentCoverageShown } from './useAgentCoverage';
+import { AgentCoverageMark, DomainAgentCoverage, domainBackends, useAgentCoverageShown } from './useAgentCoverage';
 import type { DomainTls } from '../../lib/tlsHouse';
 import type { AppSettings, CertificateType } from '../../types';
 
@@ -84,7 +84,7 @@ export default function TlsAxisA({ v, onDirtyChange, onOpenTab }: { v: DomainTls
       )}
 
       <Section id="termination" title={t('certificates:house.axisA.where')} help={t('certificates:house.axisA.terminationHelp')} extra={<><TerminationPill v={v} />{agentShown && <Suspense fallback={null}><AgentCoverageMark domainId={d.id} /></Suspense>}</>}>
-        {agentShown && <Suspense fallback={null}><DomainAgentCoverage domainId={d.id} /></Suspense>}
+        {agentShown && <Suspense fallback={null}><DomainAgentCoverage domainId={d.id} domainName={d.name} backends={domainBackends(v)} /></Suspense>}
         <TerminationGuide domainId={d.id} canMove={f.canMove} onOpenTab={onOpenTab} />
         {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
         {f.canMove
