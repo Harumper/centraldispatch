@@ -136,7 +136,11 @@
       "detachText": "Détacher cet agent du domaine ? Il ne gère plus ce certificat.",
       "attached": "Agent rattaché au domaine",
       "detached": "Agent détaché du domaine",
-      "legacy": "rattaché par ses noms (déploiement antérieur)"
+      "legacy": "rattaché par ses noms (déploiement antérieur)",
+      "held": "Ce domaine est encore tenu par un déploiement de l'agent révoqué {{name}} : aucun autre agent ne peut y être rattaché tant que cette ligne existe.",
+      "free": "Supprimer la ligne de l'agent révoqué",
+      "freeText": "Supprimer ce déploiement de l'agent révoqué ? Le domaine est libéré ; l'identité de l'agent reste (un réenrôlement ne retrouvera pas ce rattachement).",
+      "freed": "Domaine libéré"
     }
   }
 }

@@ -5,7 +5,9 @@
  *    requested one; names spread over two domains, or not belonging to the requested one → 400;
  *  - a domain already attached (an active agent, or a revoked one's leftover row) → 409 DOMAIN_TAKEN, never a crash;
  *  - coverage is read from domainId; a legacy row without one (pre-T3.1) still covers by its names;
- *  - admin only: any other role, a delegated account included → 403 ADMIN_ONLY.
+ *  - admin only: any other role, a delegated account included → 403 ADMIN_ONLY;
+ *  - lot T3.3a (option D): a revoked agent's row keeps its domain — no double after a re-enrollment; deleting that row
+ *    frees the domain, the agent's identity stays.
  */
 import { it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import express from 'express';
@@ -104,5 +106,30 @@ describeRealDb('lot T3.1 — deployment attached to its domain (real database)',
       for (const r of res) expect([who, r.status, r.body.code]).toEqual([who, 403, 'ADMIN_ONLY']);
     }
     role = 'ADMIN';
+  });
+
+  it('T3.3a: revoked G keeps X (H refused), re-enrolled G gets X back without conflict; deleting G\'s row frees X, G stays', async () => {
+    const x = (await prisma.domain.create({ data: { name: `${T}-x.example.com` } })).id;
+    const mk = async (k: string) => {
+      const b = await prisma.backend.create({ data: { name: `${T}-${k}`, host: `${T}.${k}.lan` } });
+      return (await prisma.certConsumer.create({ data: { name: `${T}-${k}`, tokenHash: k, backendId: b.id, domains: { create: [{ domainId: x }] } } })).id;
+    };
+    id.g = await mk('g'); id.h = await mk('h');
+    const xName = `${T}-x.example.com`;
+    const g = await post('g', dep([xName]));
+    expect(g.status).toBe(201);
+    expect((await supertest(app).post(`/api/agent/agents/${id.g}/revoke`)).status).toBe(200);
+    const refused = await post('h', dep([xName]));
+    expect([refused.status, refused.body.code]).toEqual([409, 'DOMAIN_TAKEN']);
+    // re-enrollment lifts the revocation (registrationService: revokedAt → null): G's row is X's again, no second holder
+    await prisma.certConsumer.update({ where: { id: id.g }, data: { revokedAt: null } });
+    const cov = (await supertest(app).get(`/api/agent/domain-coverage/${x}`)).body as Array<{ agent: { id: string } }>;
+    expect(cov.map((c) => c.agent.id)).toEqual([id.g]);
+    expect(await prisma.agentDeployment.count({ where: { domainId: x } })).toBe(1);
+    // revoked again, then its row deleted (the « free the domain » gesture = the existing DELETE): X is free, G stays
+    await supertest(app).post(`/api/agent/agents/${id.g}/revoke`);
+    expect((await supertest(app).delete(`/api/agent/agents/${id.g}/deployments/${g.body.id}`)).status).toBe(204);
+    expect((await post('h', dep([xName]))).status).toBe(201);
+    expect(await prisma.certConsumer.count({ where: { id: id.g } })).toBe(1);
   });
 });

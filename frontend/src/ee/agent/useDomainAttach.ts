@@ -11,7 +11,8 @@ import { getApiErrorMessage } from '../../lib/apiError';
 import { agentApi, type DeploymentInput } from './agentApi';
 import { COVERAGE_KEY } from './useDomainCoverage';
 
-export function useDomainAttach(domainId: string, onDone: () => void) {
+/** `detachedMsg`: the toast after a delete (lot T3.3a: « domain freed » for a revoked agent's row). */
+export function useDomainAttach(domainId: string, onDone: () => void, detachedMsg?: string) {
   const { t } = useTranslation('agent');
   const qc = useQueryClient();
   const refresh = (agentId: string, msg: string) => {
@@ -26,7 +27,7 @@ export function useDomainAttach(domainId: string, onDone: () => void) {
   });
   const detach = useMutation({
     mutationFn: ({ agentId, depId }: { agentId: string; depId: string }) => agentApi.deleteDeployment(agentId, depId),
-    onSuccess: (_r, v) => refresh(v.agentId, t('coverage.attach.detached')), onError: err,
+    onSuccess: (_r, v) => refresh(v.agentId, detachedMsg ?? t('coverage.attach.detached')), onError: err,
   });
   return { save, detach };
 }

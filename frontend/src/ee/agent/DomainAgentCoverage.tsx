@@ -2,7 +2,8 @@
 /**
  * Lot T1, T3.2 — in a domain's Termination tab (admin, Pro): the agent deployment(s) covering it (agent, backend, names
  * served, state) and, lot T3.2, the attachment managed HERE — attach an enrolled agent, edit or detach the deployment
- * attached to this domain (`domainId`). A legacy row (no domainId, covering by its names) stays read-only. No termination
+ * attached to this domain (`domainId`). A legacy row (no domainId, covering by its names) stays read-only; a revoked
+ * agent's row still holding the domain is said, with « delete it » (lot T3.3a, option D). No termination
  * change: the agent installs a certificate on a backend, the public TLS still ends where the section below says.
  */
 import { useState } from 'react';
@@ -15,6 +16,8 @@ import { useDomainCoverage } from './useDomainCoverage';
 import { useDomainAttach } from './useDomainAttach';
 import DeploymentForm from './DeploymentForm';
 import DomainAttachForm, { type DomainBackend } from './DomainAttachForm';
+import RevokedHolders from './RevokedHolders';
+import { revokedHolders } from './domainHolders';
 
 type Mode = { kind: 'idle' } | { kind: 'attach' } | { kind: 'edit' | 'detach'; depId: string };
 const BTN = 'px-2 py-1 text-xs rounded-lg';
@@ -27,6 +30,7 @@ export default function DomainAgentCoverage({ domainId, domainName, backends = [
   const { save, detach } = useDomainAttach(domainId, () => setMode({ kind: 'idle' }));
   const deploymentOf = (agentId: string, depId: string) => agents.find((a) => a.id === agentId)?.agentDeployments.find((d) => d.id === depId);
   const attachedHere = covering.some((c) => deploymentOf(c.agent.id, c.deploymentId)?.domainId === domainId);
+  const held = revokedHolders(agents, domainId); // lot T3.3a: a revoked agent's row still holding the domain
   return (
     <div className="space-y-2 rounded-lg border border-border bg-surface-tertiary/50 px-4 py-3" data-testid="tls-agent-attach">
       <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-content-primary">
@@ -69,7 +73,8 @@ export default function DomainAgentCoverage({ domainId, domainName, backends = [
           })}
         </ul>
       )}
-      {!attachedHere && mode.kind === 'idle' && (
+      <RevokedHolders domainId={domainId} holders={held} />
+      {!attachedHere && !held.length && mode.kind === 'idle' && (
         <button type="button" className="px-3 py-1.5 text-sm bg-primary-700 hover:bg-primary-800 text-white rounded-lg" onClick={() => setMode({ kind: 'attach' })} data-testid="tls-agent-attach-open">{t('coverage.attach.add')}</button>
       )}
       {mode.kind === 'attach' && (

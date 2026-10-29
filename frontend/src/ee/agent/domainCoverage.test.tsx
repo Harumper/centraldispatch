@@ -3,7 +3,8 @@
  * Lots T1, T3.2 — a domain's agent coverage, in its Termination tab (admin, Pro): the mark next to the termination and
  * the list (agent link, health, backend, names, installed or not) from ONE coverage request; lot T3.2 — the attachment
  * managed there: attach an enrolled agent of the domain's backends (names prefilled, domainId sent), edit or detach the
- * deployment attached HERE (a legacy row stays read-only), never a nested <form> inside the tab's own form.
+ * deployment attached HERE (a legacy row stays read-only), never a nested <form> inside the tab's own form; lot T3.3a —
+ * a revoked agent's row still holding the domain is said, with « delete it » (confirmed), and blocks « attach ».
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
@@ -120,5 +121,26 @@ describe('lot T3.2 — attach / edit / detach from the domain', () => {
     fireEvent.click(await screen.findByTestId('tls-agent-attach-open'));
     expect(await screen.findByTestId('attach-no-backend')).toBeInTheDocument();
     expect(screen.queryByTestId('deployment-form')).toBeNull();
+  });
+
+  it('T3.3a: a revoked agent\'s row holding the domain → said, « attach » hidden; delete it (confirmed) → the row deleted, the domain freed', async () => {
+    st.agents = [agent('g', { revokedAt: '2026-10-01T00:00:00Z', agentDeployments: [dep('depG', 'd1')] } as never), agent('h')];
+    renderIt(section());
+    const held = await screen.findByTestId('tls-agent-revoked-holder');
+    expect(held).toHaveTextContent('coverage.attach.held:agent-g');
+    expect(screen.queryByTestId('tls-agent-attach-open')).toBeNull();
+    fireEvent.click(screen.getByTestId('tls-agent-free'));
+    expect(st.remove).not.toHaveBeenCalled(); // asked first
+    fireEvent.click(screen.getByTestId('tls-agent-free-yes'));
+    await waitFor(() => expect(st.remove).toHaveBeenCalledWith('g', 'depG'));
+  });
+
+  it('T3.3a: never offered for an active agent\'s row, nor for a revoked agent holding ANOTHER domain', async () => {
+    st.coverage = { d1: [cov()] };
+    st.agents = [agent('a1', { agentDeployments: [dep('dep1', 'd1')] as never }), agent('g', { revokedAt: '2026-10-01T00:00:00Z', agentDeployments: [dep('depG', 'other')] } as never)];
+    renderIt(section());
+    await screen.findByTestId('tls-agent-detach');
+    expect(screen.queryByTestId('tls-agent-revoked-holder')).toBeNull();
+    expect(screen.queryByTestId('tls-agent-free')).toBeNull();
   });
 });
