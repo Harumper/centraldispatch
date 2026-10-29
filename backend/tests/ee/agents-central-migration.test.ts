@@ -21,12 +21,14 @@ describeRealDb('migration — agents CENTRAL only (real database)', dbUrl, () =>
     const backend = await prisma.backend.create({ data: { name: `${T}-web`, host: `${T}.lan` } });
     id.agent = (await prisma.certConsumer.create({ data: { name: `${T}-agent`, tokenHash: 'x', custody: 'ISOLATED', backendId: backend.id } })).id;
     id.client = (await prisma.certConsumer.create({ data: { name: `${T}-client`, tokenHash: 'x', custody: 'ISOLATED' } })).id;
-    id.dep = (await prisma.agentDeployment.create({ data: { consumerId: id.agent, names: [`app.${T}.example.net`], custody: 'ISOLATED', certPath: '/c', keyPath: '/k' } })).id;
+    const domain = await prisma.domain.create({ data: { name: `${T}.example.net` } }); // lot T3.3b: a deployment always has its domain
+    id.dep = (await prisma.agentDeployment.create({ data: { consumerId: id.agent, domainId: domain.id, names: [`app.${T}.example.net`], custody: 'ISOLATED', certPath: '/c', keyPath: '/k' } })).id;
   }, 30_000);
   afterAll(async () => {
     if (!prisma) return;
     await prisma.certConsumer.deleteMany({ where: { name: { startsWith: T } } });
     await prisma.backend.deleteMany({ where: { name: { startsWith: T } } });
+    await prisma.domain.deleteMany({ where: { name: { startsWith: T } } });
     await prisma.$disconnect();
   });
 

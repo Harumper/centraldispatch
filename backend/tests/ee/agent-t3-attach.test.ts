@@ -4,7 +4,7 @@
  *  - every write sets domainId by lot T1's rule (most specific domain; a wildcard counts as its base), or checks the
  *    requested one; names spread over two domains, or not belonging to the requested one → 400;
  *  - a domain already attached (an active agent, or a revoked one's leftover row) → 409 DOMAIN_TAKEN, never a crash;
- *  - coverage is read from domainId; a legacy row without one (pre-T3.1) still covers by its names;
+ *  - coverage is read from domainId (lot T3.3b: NOT NULL, no fallback by names);
  *  - admin only: any other role, a delegated account included → 403 ADMIN_ONLY;
  *  - lot T3.3a (option D): a revoked agent's row keeps its domain — no double after a re-enrollment; deleting that row
  *    frees the domain, the agent's identity stays.
@@ -87,15 +87,13 @@ describeRealDb('lot T3.1 — deployment attached to its domain (real database)',
     expect((await put(dep([`y.${T}-o.example.com`]))).status).toBe(200);
   });
 
-  it('coverage reads domainId; a legacy row without domainId still covers by its names', async () => {
-    await prisma.agentDeployment.create({ data: { consumerId: id.a2, names: [`l.${T}-old.example.com`], certPath: '/c', keyPath: '/k' } }); // legacy: no domainId
+  it('coverage reads domainId (the link wins over the names)', async () => {
     await prisma.agentDeployment.deleteMany({ where: { consumerId: id.rev } }); // frees the domain the revoked agent held
     await prisma.agentDeployment.update({ where: { id: id.simple }, data: { domainId: id.free } }); // the link wins over the names
     const cov = (await supertest(app).get('/api/agent/domain-coverage')).body;
     const deps = (k: string) => (cov[id[k]] ?? []).map((c: { names: string[] }) => [...c.names].sort()); // stored normalized (order not pinned)
     expect(deps('free')).toEqual([[`${T}.example.com`, `www.${T}.example.com`].sort()]);
     expect(deps('root')).toEqual([]);
-    expect(deps('old')).toEqual([[`l.${T}-old.example.com`]]);
   });
 
   it('any other role — a delegated account included — → 403 ADMIN_ONLY on every write', async () => {

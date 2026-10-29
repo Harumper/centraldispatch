@@ -893,10 +893,10 @@ model AgentDeployment {
   consumer        CertConsumer    @relation(fields: [consumerId], references: [id], onDelete: Cascade)
   serviceId       String?
   service         Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
-  /// Lot T2: the domain this deployment serves — ONE deployment per domain (unique). Nullable until lot T3 sets it on
-  /// every write (then NOT NULL); deleting the domain removes its attachment, never the agent identity (CertConsumer).
-  domainId        String?
-  domain          Domain?         @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  /// Lots T2, T3.3b: the domain this deployment serves — ONE deployment per domain (unique), always set (every write
+  /// since T3.1); deleting the domain removes its attachment, never the agent identity (CertConsumer).
+  domainId        String
+  domain          Domain          @relation(fields: [domainId], references: [id], onDelete: Cascade)
   names           String[]
   custody         CertCustody     @default(ISOLATED)
   certPath        String
