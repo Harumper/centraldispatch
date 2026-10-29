@@ -2,7 +2,7 @@
 /**
  * Lot T1 — in a domain's Termination tab: the deployment(s) covering it (agent, backend, names served, state). READ-ONLY:
  * no attach button (lot T3), no termination change — the agent installs a certificate on a backend, the public TLS
- * still ends where the section below says. Derived from the deployments' names — provisional until lot T2.
+ * still ends where the section below says. Lot T3.1: read from the deployment's attachment (domainId).
  */
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +31,6 @@ export default function DomainAgentCoverage({ domainId }: { domainId: string }) 
           </li>
         ))}
       </ul>
-      <p className="text-xs text-content-muted italic">{t('coverage.provisional')}</p>
     </div>
   );
 }

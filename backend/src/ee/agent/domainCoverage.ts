@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Lot T1 — which agent deployments COVER a domain: READ-ONLY, derived, never a termination state (Domain.tlsTermination
- * keeps MASTER | DISPATCHER; nothing here writes). A deployment covers a domain when one of its names belongs to it
- * — its MOST SPECIFIC domain (domainOwnership: `api.x` declared next to `x` is its own domain, never `x`'s).
- * PROVISIONAL: derived from the deployment's names until lot T2 links a deployment to its domain (domainId).
+ * Lot T1 — which agent deployments COVER a domain: READ-ONLY, never a termination state (Domain.tlsTermination keeps
+ * MASTER | DISPATCHER; nothing here writes). Lot T3.1: a deployment covers the domain it is ATTACHED to (`domainId`,
+ * set by every write since T3.1). Fallback, for the legacy rows still without one (written before T3.1, or left NULL
+ * by the T2 backfill) until lot T3.3 makes the column NOT NULL: by its names — a name belongs to its MOST SPECIFIC
+ * domain (domainOwnership: `api.x` declared next to `x` is its own domain, never `x`'s).
  * Revoked agents cover nothing (their certificate is refused, nothing is pushed to them any more).
  */
 import prisma from '../../config/database.js';
@@ -35,14 +36,15 @@ export async function coverageByDomain(): Promise<Record<string, DomainCoverage[
     prisma.agentDeployment.findMany({
       where: { consumer: { backendId: { not: null }, revokedAt: null } },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, names: true, lastInstalledAt: true, lastError: true, consumer: { select: { id: true, name: true, revokedAt: true, lastUsedAt: true, agentUpdateError: true, backend: { select: { id: true, name: true } } } } },
+      select: { id: true, domainId: true, names: true, lastInstalledAt: true, lastError: true, consumer: { select: { id: true, name: true, revokedAt: true, lastUsedAt: true, agentUpdateError: true, backend: { select: { id: true, name: true } } } } },
     }),
   ]);
   const all = domains.map((d) => clean(d.name));
   const out: Record<string, DomainCoverage[]> = {};
   for (const d of domains) {
     for (const r of rows) {
-      const names = namesOf(r.names, d.name, all);
+      // attached: this domain only, every name; legacy (domainId NULL, until T3.3): the names belonging to it
+      const names = r.domainId ? (r.domainId === d.id ? r.names : []) : namesOf(r.names, d.name, all);
       if (!names.length) continue;
       (out[d.id] ??= []).push({
         deploymentId: r.id, names, lastInstalledAt: r.lastInstalledAt, lastError: r.lastError,

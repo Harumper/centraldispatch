@@ -38,7 +38,7 @@ describe('lot T1 — agent coverage of a domain', () => {
     expect(rows[1]).toHaveTextContent('health.offline');
     expect(rows[1]).toHaveTextContent('coverage.notInstalled');
     expect(rows[1]).not.toHaveTextContent('coverage.backend');
-    expect(screen.getByTestId('tls-agent-coverage')).toHaveTextContent('coverage.provisional');
+    expect(screen.getByTestId('tls-agent-coverage')).not.toHaveTextContent('coverage.provisional'); // lot T3.1: read from domainId
     expect(screen.queryByRole('button')).toBeNull();
     expect(st.calls).toBe(1); // one request for both
   });

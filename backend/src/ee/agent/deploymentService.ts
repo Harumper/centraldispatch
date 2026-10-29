@@ -8,18 +8,23 @@
  * = after the reload the agent must see the new certificate there, else it rolls back.
  * Custody: CENTRAL, always — CD issues and pushes the certificate (centralService.ts); the ISOLATED mode of agents
  * (the agent ordering its own certificate through the broker) was removed.
+ * Lot T3.1 — a deployment serves ONE domain (`domainId`, unique): every write sets it, from the names by lot T1's rule
+ * (the most specific domain), or the domain the request names — all the names must then belong to it. A domain
+ * already attached to another deployment is refused (409 DOMAIN_TAKEN), never a database error.
  */
 import prisma from '../../config/database.js';
 import { normalizeNames } from '../../services/certSocle/certNames.js';
 import { inPerimeter } from '../delegation/certBroker/consumerService.js';
-import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
+import { allDomainNames, mostSpecificDomain } from '../../services/certSocle/domainOwnership.js';
 
-export class DeploymentError extends Error { constructor(public code: 'NOT_FOUND' | 'INVALID' | 'OUT_OF_PERIMETER', message: string) { super(message); } }
+export class DeploymentError extends Error { constructor(public code: 'NOT_FOUND' | 'INVALID' | 'OUT_OF_PERIMETER' | 'DOMAIN_TAKEN', message: string) { super(message); } }
 
 export type ReloadKind = 'NONE' | 'DOCKER_SIGNAL' | 'DOCKER_RESTART' | 'SYSTEMD_RELOAD' | 'SYSTEMD_RESTART' | 'COMMAND';
 export interface DeploymentInput {
   names: string[]; certPath: string; keyPath: string; reloadKind: ReloadKind;
   reloadTarget?: string | null; reloadArgs?: string[]; checkAddress?: string | null; serviceId?: string | null;
+  /** Lot T3.1: the domain the deployment is attached from (its Termination tab); absent = derived from the names. */
+  domainId?: string | null;
 }
 
 const PATH = /^\/(?:[A-Za-z0-9._@-]+\/)*[A-Za-z0-9._@-]+$/;
@@ -53,15 +58,47 @@ async function perimeterOf(consumerId: string): Promise<string[]> {
   return rows.map((r) => r.domain.name.toLowerCase());
 }
 
+/** Lot T3.1 — the ONE domain the names belong to (lot T1's rule), checked against the requested one when given. */
+async function domainOf(names: string[], requested: string | null | undefined): Promise<string> {
+  const domains = await prisma.domain.findMany({ select: { id: true, name: true } });
+  const byName = new Map(domains.map((d) => [d.name.trim().toLowerCase().replace(/\.$/, ''), d.id]));
+  const owners = new Set(names.map((n) => mostSpecificDomain(n, [...byName.keys()])));
+  if (owners.size !== 1 || owners.has(null)) invalid('a deployment serves the names of ONE domain');
+  const id = byName.get([...owners][0]!)!;
+  if (requested && requested !== id) invalid('the names do not belong to this domain');
+  return id;
+}
+
+/** Lot T3.1 — refuse a domain another deployment is already attached to (409), whoever holds it. */
+async function assertDomainFree(domainId: string, self?: string): Promise<void> {
+  const other = await prisma.agentDeployment.findFirst({ where: { domainId, ...(self ? { id: { not: self } } : {}) }, select: { consumer: { select: { name: true, revokedAt: true } } } });
+  if (!other) return;
+  throw new DeploymentError('DOMAIN_TAKEN', other.consumer.revokedAt
+    ? `this domain is still attached to a deployment of the revoked agent ${other.consumer.name} — delete it first`
+    : `this domain is already attached to the agent ${other.consumer.name}`);
+}
+
+/** A concurrent write that won the unique index (domainId) → the same 409. */
+const taken = (e: unknown): never => {
+  if ((e as { code?: string }).code === 'P2002') throw new DeploymentError('DOMAIN_TAKEN', 'this domain is already attached to another deployment');
+  throw e;
+};
+
+const fields = (v: ReturnType<typeof validateDeployment>, domainId: string) => ({ domainId, names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null });
+
 export async function createDeployment(consumerId: string, input: DeploymentInput) {
   const v = validateDeployment(input, await perimeterOf(consumerId), await allDomainNames());
-  return prisma.agentDeployment.create({ data: { consumerId, custody: 'CENTRAL', names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null } });
+  const domainId = await domainOf(v.names, input.domainId);
+  await assertDomainFree(domainId);
+  return prisma.agentDeployment.create({ data: { consumerId, custody: 'CENTRAL', ...fields(v, domainId) } }).catch(taken);
 }
 
 export async function updateDeployment(consumerId: string, id: string, input: DeploymentInput) {
   if (!(await prisma.agentDeployment.findFirst({ where: { id, consumerId }, select: { id: true } }))) throw new DeploymentError('NOT_FOUND', 'deployment not found');
   const v = validateDeployment(input, await perimeterOf(consumerId), await allDomainNames());
-  return prisma.agentDeployment.update({ where: { id }, data: { names: v.names, certPath: v.certPath, keyPath: v.keyPath, reloadKind: v.reloadKind, reloadTarget: v.reloadTarget, reloadArgs: v.reloadArgs, checkAddress: v.checkAddress ?? null, serviceId: v.serviceId ?? null } });
+  const domainId = await domainOf(v.names, input.domainId);
+  await assertDomainFree(domainId, id);
+  return prisma.agentDeployment.update({ where: { id }, data: fields(v, domainId) }).catch(taken);
 }
 
 export async function deleteDeployment(consumerId: string, id: string): Promise<void> {

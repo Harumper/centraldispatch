@@ -32,8 +32,9 @@ const Deployment = z.object({
   reloadKind: z.enum(['NONE', 'DOCKER_SIGNAL', 'DOCKER_RESTART', 'SYSTEMD_RELOAD', 'SYSTEMD_RESTART', 'COMMAND']),
   reloadTarget: z.string().max(128).nullable().optional(), reloadArgs: z.array(z.string().max(256)).max(16).optional(),
   checkAddress: z.string().max(260).nullable().optional(), serviceId: z.guid().nullable().optional(),
+  domainId: z.guid().nullable().optional(), // lot T3.1: attached from this domain (else derived from the names)
 }).strict();
-const STATUS: Record<string, number> = { NOT_FOUND: 404, INVALID: 400, OUT_OF_PERIMETER: 403, UNKNOWN_DOMAIN: 400, MANAGED: 409, NAME_TAKEN: 409 };
+const STATUS: Record<string, number> = { NOT_FOUND: 404, INVALID: 400, OUT_OF_PERIMETER: 403, UNKNOWN_DOMAIN: 400, MANAGED: 409, NAME_TAKEN: 409, DOMAIN_TAKEN: 409 };
 const view = { id: true, name: true, custody: true, backendId: true, revokedAt: true, lastUsedAt: true, agentVersion: true, agentHost: true, agentPlatform: true, agentTargetVersion: true, agentUpdateError: true, agentCertExpiresAt: true, createdAt: true, backend: { select: { id: true, name: true, host: true } }, domains: { select: { domain: { select: { id: true, name: true } } } }, agentDeployments: { orderBy: { createdAt: 'asc' as const } } } as const;
 
 function fail(res: Response, e: unknown, what: string) {

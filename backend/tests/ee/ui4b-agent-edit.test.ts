@@ -34,8 +34,9 @@ describeRealDb('lot UI-4b — agent edition (real database)', dbUrl, () => {
     app = express(); app.use(express.json()); app.use('/api/agent', routes); app.use('/api/agent', ops);
     id.a = (await prisma.domain.create({ data: { name: `${T}-a.example.com` } })).id;
     id.b = (await prisma.domain.create({ data: { name: `${T}-b.example.com` } })).id;
+    id.c = (await prisma.domain.create({ data: { name: `${T}-c.example.com` } })).id; // lot T3.1: one deployment per domain
     const backend = await prisma.backend.create({ data: { name: `${T}-web`, host: `${T}.web.lan` } });
-    id.agent = (await prisma.certConsumer.create({ data: { name: `${T}-agent`, tokenHash: 'x', backendId: backend.id, domains: { create: [{ domainId: id.a }, { domainId: id.b }] } } })).id;
+    id.agent = (await prisma.certConsumer.create({ data: { name: `${T}-agent`, tokenHash: 'x', backendId: backend.id, domains: { create: [{ domainId: id.a }, { domainId: id.b }, { domainId: id.c }] } } })).id;
   });
   afterAll(async () => {
     if (!prisma) return;
@@ -65,7 +66,8 @@ describeRealDb('lot UI-4b — agent edition (real database)', dbUrl, () => {
     expect((await supertest(app).post(`${a}/deployments`).send(dep(['evil.example.org'])).expect(403)).body.code).toBe('OUT_OF_PERIMETER');
     const up = await supertest(app).put(`${a}/deployments/${id.depA}`).send({ ...dep([`app.${T}-a.example.com`]), reloadKind: 'SYSTEMD_RELOAD', reloadTarget: 'nginx.service' }).expect(200);
     expect([up.body.reloadKind, up.body.reloadTarget]).toEqual(['SYSTEMD_RELOAD', 'nginx.service']);
-    const tmp = (await supertest(app).post(`${a}/deployments`).send(dep([`tmp.${T}-a.example.com`])).expect(201)).body.id;
+    expect((await supertest(app).post(`${a}/deployments`).send(dep([`tmp.${T}-a.example.com`])).expect(409)).body.code).toBe('DOMAIN_TAKEN'); // lot T3.1: one per domain
+    const tmp = (await supertest(app).post(`${a}/deployments`).send(dep([`tmp.${T}-c.example.com`])).expect(201)).body.id;
     await supertest(app).delete(`${a}/deployments/${tmp}`).expect(204);
     expect(pushed.filter((p) => p === id.agent).length).toBeGreaterThanOrEqual(4);
   });
