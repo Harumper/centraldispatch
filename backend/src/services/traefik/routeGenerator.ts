@@ -13,7 +13,7 @@ import type { EntryPointSets, DynamicConfigMutable } from './dynamicConfigGenera
 import { plainBehindMaster, terminatesAtDispatcher, httpsEntryPointsFor, dispatcherRouterTls } from './dispatcherTls/termination.js';
 import { generateTcpRoute, generateUdpRoute } from './tcpUdpRouteGenerator.js';
 import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js';
-import { applyLanOnly, type LanOnlyPolicy } from './lanOnly.js';
+import { applyLanOnly, applyLanOnlyTcp, type LanOnlyPolicy } from './lanOnly.js';
 import { DNS_RESOLVER, resolverForDomain } from './acmeModes.js';
 import { CATCH_ALL_PRIORITY } from './errorPagesConfig.js';
 import { verifyTransport, type VerifyService } from './backendVerify.js';
@@ -144,10 +144,12 @@ export function generateDomainRoutes(
       const serviceName: string = `service-${slug}-${uniqueSuffix}`;
 
       if (route.type === 'TCP') {
-        generateTcpRoute(
+        const emitted = generateTcpRoute(
           config, routerName, serviceName, domain.name,
           route.subdomain, route.serviceUrl, route.tlsEnabled, tcpEntryPoints
         );
+        // Lan-only L4 fix: the TLS passthrough to the backend of a LAN-only domain is filtered like its HTTP routers
+        if (emitted && route.tlsEnabled) applyLanOnlyTcp(config.tcp, routerName, domain, options.lanOnly);
       } else if (route.type === 'UDP') {
         const entryPoint = udpEntryPoints[udpIndex++] ?? null;
         generateUdpRoute(config, routerName, serviceName, route.serviceUrl, entryPoint);
