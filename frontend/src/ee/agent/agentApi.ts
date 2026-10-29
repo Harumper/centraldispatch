@@ -21,6 +21,8 @@ export interface Agent {
 }
 export interface Release { version: string; platform: string; sha256: string; minVersion: string | null; size: number }
 export interface Registration { consumerId: string; url: string; command: string; expiresAt: string }
+/** Lot T1 — a deployment covering a domain (derived from its names until T2's domainId): read-only. */
+export interface DomainCoverage { deploymentId: string; names: string[]; lastInstalledAt: string | null; lastError: string | null; agent: { id: string; name: string; health: AgentHealth }; backend: { id: string; name: string } | null }
 export interface ServiceAgent { deploymentId: string; names: string[]; lastNotAfter: string | null; agent: { id: string; name: string; version: string | null; health: AgentHealth } }
 
 export const agentApi = {
@@ -36,6 +38,8 @@ export const agentApi = {
   updateDeployment: (id: string, depId: string, d: DeploymentInput): Promise<AgentDeployment> => api.put(`/agent/agents/${id}/deployments/${depId}`, d).then((r) => r.data),
   deleteDeployment: (id: string, depId: string) => api.delete(`/agent/agents/${id}/deployments/${depId}`),
   forService: (serviceId: string): Promise<ServiceAgent[]> => api.get(`/agent/services/${serviceId}`).then((r) => r.data),
+  /** Lot T1 — every domain's covering deployments, by domain id (admin). */
+  coverage: (): Promise<Record<string, DomainCoverage[]>> => api.get('/agent/domain-coverage').then((r) => r.data),
 };
 
 /** Releases above the running version, for this agent's platform (the update button only offers those). */

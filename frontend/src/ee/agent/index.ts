@@ -5,3 +5,5 @@ export { default as IdentitiesView } from './IdentitiesView'; // lot NAV-1: the 
 export { default as AgentPanel } from './AgentPanel';
 export { default as ServiceAgents } from './ServiceAgents';
 export { default as AgentCanvasOverlay } from './AgentCanvasOverlay'; // lot UI-4c
+export { default as AgentCoverageMark } from './AgentCoverageMark'; // lot T1: « an agent covers this domain »
+export { default as DomainAgentCoverage } from './DomainAgentCoverage'; // lot T1: the Termination tab's read-only list

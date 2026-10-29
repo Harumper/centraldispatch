@@ -4,8 +4,10 @@
  * issuance, as compact cards), Wildcards (DNS-01 only; « Synchronise » stays immediate), Termination (where TLS ends +
  * custody on a label / control grid, admin-only, refused under a WAF, framed as axis A only with its guide) — and a sticky
  * action bar: ONE save, ONE PUT /domains/:id (useAxisAForm). The same selectors as before, in their compact variant.
+ * Lot T1: the termination section also says, read-only, which cert agent(s) cover the domain (admin, Pro) — derived,
+ * never a termination value, nothing saved.
  */
-import { useEffect, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useEffect, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { certSettingsPath } from '../../lib/settingsSections';
@@ -21,6 +23,7 @@ import TerminationSection from '../domains/TerminationSection';
 import TerminationGuide from './TerminationGuide';
 import { useAxisAForm } from './useAxisAForm';
 import { TerminationPill } from './tlsLook';
+import { AgentCoverageMark, DomainAgentCoverage, useAgentCoverageShown } from './useAgentCoverage';
 import type { DomainTls } from '../../lib/tlsHouse';
 import type { AppSettings, CertificateType } from '../../types';
 
@@ -51,6 +54,7 @@ export default function TlsAxisA({ v, onDirtyChange, onOpenTab }: { v: DomainTls
   const locked = isCertModeLocked({ localName: isLocalDomainName(d.name, appSettings?.dnsLocalSuffixes), localZone: d.localZone });
   const mode = locked ? 'DNS_WILDCARD' : f.formData.certMode;
   const le = f.formData.certificateType === 'LETSENCRYPT';
+  const agentShown = useAgentCoverageShown();
   const submit = (e: FormEvent) => { e.preventDefault(); if (f.dirty) f.save.mutate(); };
 
   return (
@@ -79,7 +83,8 @@ export default function TlsAxisA({ v, onDirtyChange, onOpenTab }: { v: DomainTls
         </Section>
       )}
 
-      <Section id="termination" title={t('certificates:house.axisA.where')} help={t('certificates:house.axisA.terminationHelp')} extra={<TerminationPill v={v} />}>
+      <Section id="termination" title={t('certificates:house.axisA.where')} help={t('certificates:house.axisA.terminationHelp')} extra={<><TerminationPill v={v} />{agentShown && <Suspense fallback={null}><AgentCoverageMark domainId={d.id} /></Suspense>}</>}>
+        {agentShown && <Suspense fallback={null}><DomainAgentCoverage domainId={d.id} /></Suspense>}
         <TerminationGuide domainId={d.id} canMove={f.canMove} onOpenTab={onOpenTab} />
         {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
         {f.canMove

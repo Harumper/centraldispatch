@@ -115,5 +115,15 @@
     "failing_other": "{{count}} en échec",
     "outside_one": "{{count}} hors périmètre",
     "outside_other": "{{count}} hors périmètre"
+  },
+  "coverage": {
+    "mark": "agent",
+    "markTitle": "Un agent de certificats couvre ce domaine",
+    "title": "Couvert par un agent de certificats",
+    "help": "Lecture seule : le ou les agents qui installent un certificat de ce domaine sur un backend. Cela ne change pas l'endroit où finit le TLS public.",
+    "provisional": "Déduit des noms servis par chaque déploiement (provisoire, en attendant le lien direct au domaine).",
+    "backend": "sur le backend {{name}}",
+    "notInstalled": "pas encore installé",
+    "installed": "installé"
   }
 }

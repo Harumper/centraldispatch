@@ -5,6 +5,7 @@
  *                                          if its operator started it with --allow-remote-update)
  *   GET  /releases                         the verified releases CD serves
  *   GET  /services/:serviceId              read-only: the agents serving a service (the service page)
+ *   GET  /domain-coverage[/:domainId]      read-only, admin: the deployments covering each domain (lot T1, derived)
  */
 import { Router, type Response } from 'express';
 import { z } from 'zod';
@@ -15,6 +16,7 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { listReleases, findRelease, compareVersions, isValidVersion } from './releases.js';
 import { isOnline, send, agentHealth } from './agentRegistry.js';
+import { coverageByDomain } from './domainCoverage.js';
 
 const router = Router();
 const Update = z.object({ version: z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/) }).strict();
@@ -52,6 +54,17 @@ router.get('/services/:serviceId', requirePermission('services:read'), async (re
     const rows = await prisma.agentDeployment.findMany({ where: { serviceId: req.params.serviceId }, select: { id: true, names: true, lastError: true, lastNotAfter: true, consumer: { select: { id: true, name: true, revokedAt: true, lastUsedAt: true, agentVersion: true, agentUpdateError: true, custody: true } } } });
     res.json(rows.map((r) => ({ deploymentId: r.id, names: r.names, lastNotAfter: r.lastNotAfter, agent: { id: r.consumer.id, name: r.consumer.name, version: r.consumer.agentVersion, custody: r.consumer.custody, health: agentHealth(r.consumer, [r]) } })));
   } catch (e) { fail(res, e, 'Reading the service agents'); }
+});
+
+// Lot T1 — « an agent covers this domain », derived from the deployments' names (provisional until T2's domainId).
+// Admin only, like every agent screen; a delegated account is refused (403 ADMIN_ONLY). Nothing written.
+const coverageAdmin = adminOnly('see which certificate agents cover the domains');
+router.get('/domain-coverage', requirePermission('settings:read'), coverageAdmin, async (_req, res) => {
+  try { res.json(await coverageByDomain()); } catch (e) { fail(res, e, 'Reading the domain coverage'); }
+});
+router.get('/domain-coverage/:domainId', requirePermission('settings:read'), coverageAdmin, async (req, res) => {
+  if (!z.guid().safeParse(req.params.domainId).success) return res.status(400).json({ error: 'invalid domain id' });
+  try { res.json((await coverageByDomain())[req.params.domainId] ?? []); } catch (e) { fail(res, e, 'Reading the domain coverage'); }
 });
 
 export default router;

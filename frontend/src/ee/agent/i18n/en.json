@@ -115,5 +115,15 @@
     "failing_other": "{{count}} failing",
     "outside_one": "{{count}} out of perimeter",
     "outside_other": "{{count}} out of perimeter"
+  },
+  "coverage": {
+    "mark": "agent",
+    "markTitle": "A certificate agent covers this domain",
+    "title": "Covered by a certificate agent",
+    "help": "Read-only: the agent(s) installing a certificate of this domain on a backend. This does not change where public TLS ends.",
+    "provisional": "Derived from the names each deployment serves (provisional, until the direct link to the domain).",
+    "backend": "on backend {{name}}",
+    "notInstalled": "not installed yet",
+    "installed": "installed"
   }
 }

@@ -27,6 +27,8 @@
     "GET /.well-known/acme-challenge/:token",
     "GET /api/agent/agents",
     "GET /api/agent/agents/:id",
+    "GET /api/agent/domain-coverage",
+    "GET /api/agent/domain-coverage/:domainId",
     "GET /api/agent/releases",
     "GET /api/agent/services/:serviceId",
     "GET /api/auth/callback",
