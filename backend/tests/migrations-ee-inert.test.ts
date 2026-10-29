@@ -30,6 +30,7 @@ const EE_MIGRATIONS = [
   '20261028000001_c2_broker_auth_failures',
   '20261029000001_c3_agent_target_at',
   '20261111000000_agents_central_only', // data only: the agents and their deployments ISOLATED → CENTRAL
+  '20261112000000_agent_deployment_domain', // lot T2: agent_deployments.domainId (nullable, unique, FK → Domain) + backfill
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;

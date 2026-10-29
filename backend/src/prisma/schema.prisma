@@ -292,6 +292,8 @@ model Domain {
 
   records         DnsRecord[]
   routes          Route[]
+  /// Lot T2 (ee/agent): the agent deployment attached to this domain (one at most).
+  agentDeployments AgentDeployment[]
 
   // DynHost credential (OVH_API protocol) — L3: renamed from ovhCredentialId, same column (@map).
   dnsCredentialId String?         @map("ovhCredentialId")
@@ -891,6 +893,10 @@ model AgentDeployment {
   consumer        CertConsumer    @relation(fields: [consumerId], references: [id], onDelete: Cascade)
   serviceId       String?
   service         Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  /// Lot T2: the domain this deployment serves — ONE deployment per domain (unique). Nullable until lot T3 sets it on
+  /// every write (then NOT NULL); deleting the domain removes its attachment, never the agent identity (CertConsumer).
+  domainId        String?
+  domain          Domain?         @relation(fields: [domainId], references: [id], onDelete: Cascade)
   names           String[]
   custody         CertCustody     @default(ISOLATED)
   certPath        String
@@ -906,6 +912,7 @@ model AgentDeployment {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
+  @@unique([domainId])
   @@index([consumerId])
   @@index([serviceId])
   @@map("agent_deployments")
