@@ -114,41 +114,53 @@ describe('TLS / SSL — level 1, C4', () => {
 });
 
 describe('TLS / SSL — level 2 (a domain, tabbed)', () => {
-  it('a tabbed detail page like the domain / container ones: Certificates (default) · Termination · Transit · WAF · Backends — each tab its unchanged block; nothing written', async () => {
+  it('lot IA-1a — four tabs, the user\'s four questions: Certificate (default: state + this domain\'s form) · Termination · Protections · Diagnostic; nothing written', async () => {
     renderAt('/certificates/domain/d1');
     expect(await screen.findByTestId('tls-block-cert')).toBeInTheDocument(); // default tab
-    expect(screen.getAllByRole('tab').map((x) => x.textContent)).toEqual(['house.tab.certificates', 'house.tab.termination', 'house.tab.transit', 'house.tab.waf', 'house.tab.backends']);
+    expect(screen.getAllByRole('tab').map((x) => x.textContent)).toEqual(['house.tab.certificate', 'house.tab.termination', 'house.tab.protections', 'house.tab.diagnostic']);
     expect(screen.getByTestId('tls-open-domain')).toHaveAttribute('href', '/domains/d1');
-    expect(within(screen.getByTestId('tls-managed-certs')).getByRole('link', { name: '*.example.net' })).toHaveAttribute('href', '/certificates/c1');
+    const cert = within(screen.getByTestId('tls-block-cert'));
+    expect(cert.getByRole('link', { name: '*.example.net' })).toHaveAttribute('href', '/certificates/c1'); // its state…
+    expect(await cert.findByTestId('tls-axis-certificate')).toBeInTheDocument(); // …and this domain's certificate form, moved here
+    expect(cert.queryByTestId('axis-a-termination')).toBeNull();
     const open = (k: string) => fireEvent.click(screen.getByRole('tab', { name: new RegExp(`house.tab.${k}`) }));
     open('termination');
-    expect(within(screen.getByTestId('tls-block-termination')).getByTestId('tls-axis-a')).toBeInTheDocument(); // axis A editable (C1)
-    expect(screen.getByTestId('tls-block-cert')).not.toBeVisible(); // one panel at a time — lot C: the others hidden, never unmounted
-    // terminology lot — the Termination guide's « Backends tab » (axis B) switches the tab in place (a button, not a link)
-    fireEvent.click(within(screen.getByTestId('tls-block-termination')).getByTestId('termination-guide-backends'));
-    expect(screen.getByRole('tab', { name: /house.tab.backends/ })).toHaveAttribute('aria-selected', 'true');
-    open('termination');
-    open('waf');
-    expect(await within(screen.getByTestId('tls-block-waf')).findByTestId('domain-waf-manage')).toHaveAttribute('href', '/waf/disp?tab=domains&domain=d1'); // DomainWafTab, reused
-    for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-waf')).queryAllByRole(role)).toHaveLength(0);
-    open('backends');
-    const svc = within(screen.getByTestId('tls-service'));
-    expect(svc.getByRole('link', { name: 'web' })).toHaveAttribute('href', '/services/s1?tab=backends');
-    expect(svc.getByTestId('posture-badge')).toHaveAttribute('data-posture', 'verified');
-    for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-backend')).queryAllByRole(role)).toHaveLength(0);
+    const term = within(screen.getByTestId('tls-block-termination'));
+    expect(term.getByTestId('axis-a-termination')).toBeInTheDocument(); // where TLS ends, as it was (IA-2 reshapes it)
+    expect(term.queryByTestId('axis-a-emission')).toBeNull(); // the certificate form left this tab
+    expect(screen.getByTestId('tls-block-cert')).not.toBeVisible(); // one panel at a time — lot C: hidden, never unmounted
+    // the Termination guide's « Diagnostic tab » switches the tab in place (a button, not a link)
+    fireEvent.click(term.getByTestId('termination-guide-diagnostic'));
+    expect(screen.getByRole('tab', { name: /house.tab.diagnostic/ })).toHaveAttribute('aria-selected', 'true');
+    const diag = within(screen.getByTestId('tls-block-diagnostic'));
+    expect(diag.getByTestId('transit-tls')).toBeInTheDocument(); // Transit + Backends, one tab
+    expect(diag.getByTestId('tls-service')).toBeInTheDocument();
+    open('protections');
+    expect(await within(screen.getByTestId('tls-block-protections')).findByTestId('domain-waf-manage')).toHaveAttribute('href', '/waf/disp?tab=domains&domain=d1');
+    for (const role of ['checkbox', 'combobox', 'radio']) expect(within(screen.getByTestId('tls-block-protections')).queryAllByRole(role)).toHaveLength(0);
     noWrite(); // nothing written without a user action
   });
 
-  it('lot C — a card per panel (no single p-8 card); the Termination draft survives a tab switch; leaving with it asks first (cancel stays, confirm leaves)', async () => {
-    const { container } = renderAt('/certificates/domain/d1?tab=termination');
+  it('lot IA-1a — the header pills open their tab', async () => {
+    renderAt('/certificates/domain/d1');
+    await screen.findByTestId('tls-block-cert');
+    for (const [pill, tab] of [['termination', 'termination'], ['protections', 'protections'], ['diagnostic', 'diagnostic'], ['certificate', 'certificate']]) {
+      fireEvent.click(screen.getByTestId(`tls-pill-open-${pill}`));
+      expect(screen.getByRole('tab', { name: new RegExp(`house.tab.${tab}`) })).toHaveAttribute('aria-selected', 'true');
+    }
+    expect(within(screen.getByTestId('tls-pill-open-termination')).getByTestId('tls-termination')).toBeInTheDocument(); // the pill itself, clickable
+  });
+
+  it('lot C / IA-1a — a card per panel; ONE draft across Certificate and Termination survives a tab switch; leaving with it asks first', async () => {
+    const { container } = renderAt('/certificates/domain/d1');
     const select = await screen.findByTestId('tls-cert-type');
     expect(container.querySelector('.p-8')).toBeNull();
-    expect(screen.getByTestId('tls-block-termination')).toHaveClass('rounded-xl', 'border', 'p-6');
-    expect(screen.queryByText('house.detailSubtitle')).toBeNull(); // the « read only » subtitle is gone
+    expect(screen.getByTestId('tls-block-cert')).toHaveClass('rounded-xl', 'border', 'p-6');
     fireEvent.change(select, { target: { value: 'NONE' } });
     expect(screen.getByTestId('axis-a-bar')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /house.tab.certificates/ }));
     fireEvent.click(screen.getByRole('tab', { name: /house.tab.termination/ }));
+    expect(screen.getByTestId('axis-a-bar')).toBeInTheDocument(); // the same draft, the same bar, in the Termination tab
+    fireEvent.click(screen.getByRole('tab', { name: /house.tab.certificate/ }));
     expect(screen.getByTestId('tls-cert-type')).toHaveValue('NONE'); // the draft is still there
     fireEvent.click(screen.getByRole('button', { name: /house.back/ }));
     let dialog = await screen.findByRole('dialog');
@@ -164,18 +176,19 @@ describe('TLS / SSL — level 2 (a domain, tabbed)', () => {
     noWrite();
   });
 
-  it('the transit lives here: ?tab=transit#transit-tls (canvas lock, posture badge) and a bare #transit-tls open the Transit tab', async () => {
-    for (const url of ['/certificates/domain/d1?tab=transit#transit-tls', '/certificates/domain/d1#transit-tls']) {
+  it('former tab keys still land: ?tab=transit#transit-tls, a bare #transit-tls, ?tab=backends → Diagnostic; ?tab=waf → Protections; ?tab=certificates → Certificate', async () => {
+    for (const [url, tab] of [['/certificates/domain/d1?tab=transit#transit-tls', 'diagnostic'], ['/certificates/domain/d1#transit-tls', 'diagnostic'], ['/certificates/domain/d1?tab=diagnostic#transit-tls', 'diagnostic'],
+      ['/certificates/domain/d1?tab=backends', 'diagnostic'], ['/certificates/domain/d1?tab=waf', 'protections'], ['/certificates/domain/d1?tab=certificates', 'certificate']]) {
       const { unmount } = renderAt(url);
-      expect(await screen.findByTestId('transit-tls')).toBeInTheDocument();
-      expect(screen.getByRole('tab', { name: /house.tab.transit/ })).toHaveAttribute('aria-selected', 'true');
+      await screen.findAllByRole('tab');
+      expect(screen.getByRole('tab', { name: new RegExp(`house.tab.${tab}`) })).toHaveAttribute('aria-selected', 'true');
       unmount();
     }
   });
 
   it('?tab= deep-links to a tab (e.g. Termination)', async () => {
     renderAt('/certificates/domain/d1?tab=termination');
-    expect(await screen.findByTestId('tls-axis-a')).toBeInTheDocument();
+    expect(await screen.findByTestId('tls-axis-termination')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /house.tab.termination/ })).toHaveAttribute('aria-selected', 'true');
   });
 

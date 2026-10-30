@@ -20,7 +20,7 @@ const renderAt = (selectedDomain: string) => render(<MemoryRouter><ReactFlowProv
 describe('CanvasToolbar — view the TLS transit', () => {
   it('domain view: a link to the domain\'s Certificate tab, its transit section', () => {
     renderAt('d1');
-    expect(screen.getByTestId('canvas-transit-link')).toHaveAttribute('href', '/certificates/domain/d1?tab=transit#transit-tls');
+    expect(screen.getByTestId('canvas-transit-link')).toHaveAttribute('href', '/certificates/domain/d1?tab=diagnostic#transit-tls');
   });
   it('global view: no link; a client (no domain page): none either', () => {
     const a = renderAt('global');

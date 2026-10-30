@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 import TlsDomainCard from './TlsDomainCard';
-import TlsAxisA from './TlsAxisA';
+import AxisHost from '../../test/AxisHost';
 import type { DomainTls } from '../../lib/tlsHouse';
 
 const st = vi.hoisted(() => ({ ee: true, agent: true }));
@@ -45,7 +45,7 @@ describe('lot T1 — agent coverage marks (core side)', () => {
   });
 
   it('the Termination tab: the mark and the coverage / attachment in the termination section, nothing to save', async () => {
-    wrap(<TlsAxisA v={v} />);
+    wrap(<AxisHost v={v} />);
     const section = await screen.findByTestId('axis-a-termination');
     expect(section.querySelector('[data-testid="ee-AgentCoverageMark"]')).toHaveAttribute('data-domain', 'd1');
     expect(section.querySelector('[data-testid="ee-DomainAgentCoverage"]')).toHaveAttribute('data-domain', 'd1');
@@ -62,7 +62,7 @@ describe('lot T1 — agent coverage marks (core side)', () => {
     ['the core edition (no Pro code)', () => { st.ee = false; }],
   ])('%s: no mark, no list', async (_label, setup) => {
     setup();
-    wrap(<><TlsDomainCard v={v} /><TlsAxisA v={v} /></>);
+    wrap(<><TlsDomainCard v={v} /><AxisHost v={v} /></>);
     await screen.findByTestId('axis-a-termination');
     expect(screen.queryByTestId('ee-AgentCoverageMark')).toBeNull();
     expect(screen.queryByTestId('ee-DomainAgentCoverage')).toBeNull();

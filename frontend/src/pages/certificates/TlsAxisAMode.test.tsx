@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import TlsAxisA from './TlsAxisA';
+import AxisHost from '../../test/AxisHost';
 import type { DomainTls } from '../../lib/tlsHouse';
 import type { Domain } from '../../types/models';
 
@@ -30,7 +30,7 @@ vi.mock('../domains/WildcardSansSection', () => ({ default: () => <div data-test
 const domain = (over: Partial<Domain> = {}) => ({ id: 'd1', name: 'shop.example.fr', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], localZone: false, ...over }) as unknown as Domain;
 const route = (subdomain: string) => ({ id: subdomain, subdomain, enabled: true });
 const view = (d: Domain) => ({ domain: d, termination: { wish: 'MASTER', active: 'MASTER', handover: false }, cert: {}, waf: {}, backend: {} }) as unknown as DomainTls;
-const renderIt = (d: Domain) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><TlsAxisA v={view(d)} /></MemoryRouter></QueryClientProvider>);
+const renderIt = (d: Domain) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><AxisHost v={view(d)} /></MemoryRouter></QueryClientProvider>);
 const radio = (mode: string) => screen.getByRole('radio', { name: `domains:certMode.${mode}.name` }) as HTMLInputElement;
 
 describe('Termination tab — cert mode (lot A4)', () => {

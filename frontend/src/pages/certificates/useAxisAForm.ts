@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Maison TLS — the Termination tab's ONE draft (which certificate + where TLS ends) and its ONE save: PUT /domains/:id
+ * Maison TLS — a domain's ONE TLS draft (which certificate + where TLS ends), shown by the Certificate AND Termination tabs
+ * (lot IA-1a: owned by the page, so a tab switch never loses it nor splits it), and its ONE save: PUT /domains/:id
  * with what changed — the certificate fields (allowlisted by pickDomainFormFields) and, for an ADMIN on a domain that
  * may move its termination, tlsTermination (+ the custody with a Dispatcher termination); a non-admin's save carries
  * the certificate only. The server's guards (resolveCertMode, validateDirectIssuance, validateTermination) run on that
@@ -27,6 +28,8 @@ const certOf = (d: Domain): DomainFormData => ({
   forceHttps: d.forceHttps !== false, disableLanOnly: d.disableLanOnly === true, acmeCredentialId: d.acmeCredentialId || '',
 });
 const termOf = (d: Domain): TerminationValue => ({ termination: d.tlsTermination ?? 'MASTER', custody: d.dispatcherCustody ?? 'ISOLATED' });
+
+export type AxisAForm = ReturnType<typeof useAxisAForm>;
 
 export function useAxisAForm(domain: Domain) {
   const { t } = useTranslation('domains');

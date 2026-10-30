@@ -32,7 +32,7 @@ describe('DomainCertLock', () => {
     expect(lock.tagName).toBe('BUTTON');
     expect(lock.dataset.tone).toBe('ok');
     await userEvent.click(lock);
-    expect(screen.getByTestId('where')).toHaveTextContent('/certificates/domain/d1?tab=transit#transit-tls');
+    expect(screen.getByTestId('where')).toHaveTextContent('/certificates/domain/d1?tab=diagnostic#transit-tls');
     expect(nodeClick).not.toHaveBeenCalled();
   });
   it('layer ON: same lock; a failing renewal turns it red', () => {

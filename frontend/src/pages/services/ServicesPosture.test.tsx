@@ -102,6 +102,6 @@ describe('Services — TLS posture', () => {
     renderPage();
     await openGroups();
     fireEvent.click(postureOf('plain-app'));
-    expect(await screen.findByTestId('where')).toHaveTextContent('/certificates/domain/dom?tab=transit#transit-tls');
+    expect(await screen.findByTestId('where')).toHaveTextContent('/certificates/domain/dom?tab=diagnostic#transit-tls');
   });
 });

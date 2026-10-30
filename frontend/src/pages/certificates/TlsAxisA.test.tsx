@@ -10,7 +10,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
-import TlsAxisA from './TlsAxisA';
+import AxisHost from '../../test/AxisHost';
 import type { DomainTls } from '../../lib/tlsHouse';
 
 const api = vi.hoisted(() => ({
@@ -31,7 +31,7 @@ vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, v
 
 const domain = (over: Record<string, unknown> = {}) => ({ id: 'd1', name: 'shop.example.net', traefikId: 'disp', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], acmeCredentialId: null, tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER', ...over });
 const view = (d: Record<string, unknown>) => ({ domain: d, cert: { tone: 'ok', status: 'OK', notAfter: null, managed: [] }, termination: { wish: d.tlsTermination, active: d.tlsTerminationActive, handover: false }, waf: { on: false, mode: null, level: null }, backend: { head: null, services: [] } }) as unknown as DomainTls;
-const renderIt = (d = domain()) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><TlsAxisA v={view(d)} /></MemoryRouter></QueryClientProvider>);
+const renderIt = (d = domain()) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><AxisHost v={view(d)} /></MemoryRouter></QueryClientProvider>);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -114,14 +114,14 @@ describe('axis A in the TLS home', () => {
     expect(select.nextElementSibling).toBe(screen.getByTestId('termination-admin-locked')); // right after the control
   });
 
-  it('terminology lot — the section frames axis A only: axis B (backends / transit) reached from the guide, the VPN said out of the choice, the Dispatcher as the exception; the immediate actions are said apart from the save; « up to date » translated; ✕ named', async () => {
+  it('terminology lot — the section frames where TLS ends only: the hop to the backend (Diagnostic tab) reached from the guide, the VPN said out of the choice, the Dispatcher as the exception; the immediate actions are said apart from the save; « up to date » translated; ✕ named', async () => {
     api.analyzeWildcards.mockResolvedValueOnce({ data: { routesAnalyzed: 3, missingWildcards: [] } });
     renderIt(domain({ wildcardSans: ['*.api.shop.example.net'] }));
     fireEvent.change(await screen.findByLabelText('domains:termination.label'), { target: { value: 'DISPATCHER' } });
     const guide = screen.getByTestId('termination-guide');
     expect(guide).toHaveTextContent('house.axisA.guide.vpn');
     expect(screen.getByTestId('termination-guide-dispatcher')).toHaveTextContent('house.axisA.guide.dispatcher');
-    expect(screen.getByTestId('termination-guide-backends')).toHaveAttribute('href', '/certificates/domain/d1?tab=backends'); // no tab switch given: a link
+    expect(screen.getByTestId('termination-guide-diagnostic')).toHaveAttribute('href', '/certificates/domain/d1?tab=diagnostic'); // no tab switch given: a link (lot IA-1a: Transit + Backends = Diagnostic)
     expect(screen.queryByTestId('termination-recreate-link')).toBeNull(); // the stale « recreate the Dispatcher » is gone
     expect(await screen.findByTestId('wildcards-immediate')).toHaveTextContent('house.axisA.immediate');
     expect(screen.getByTestId('wildcards-detection')).toHaveTextContent('domains:wildcards.upToDate');

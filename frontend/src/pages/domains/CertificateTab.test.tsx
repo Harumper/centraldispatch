@@ -25,7 +25,7 @@ describe('CertificateTab (consult + link)', () => {
     const facts = screen.getByTestId('certificate-facts');
     for (const v of ['domains:certMode.HTTP_PER_HOST.name', 'domains:issuance.hub.name', 'certificates:house.termination.DISPATCHER']) expect(within(facts).getByText(v)).toBeInTheDocument();
     expect(screen.getByTestId('live-cert')).toBeInTheDocument();
-    expect(screen.getByTestId('transit-in-tls')).toHaveAttribute('href', '/certificates/domain/d1?tab=transit#transit-tls');
+    expect(screen.getByTestId('transit-in-tls')).toHaveAttribute('href', '/certificates/domain/d1?tab=diagnostic#transit-tls');
     expect(document.getElementById('transit-tls')).toBeNull(); // the transit view lives in the TLS home now
   });
 
@@ -43,7 +43,7 @@ describe('CertificateTab (consult + link)', () => {
 
   it('an old `…?tab=certificate#transit-tls` link → the TLS home\'s Transit tab (the anchor re-pointed, not broken)', () => {
     renderIt(domain(), '/domains/d1?tab=certificate#transit-tls');
-    expect(screen.getByTestId('where')).toHaveTextContent('/certificates/domain/d1?tab=transit#transit-tls');
+    expect(screen.getByTestId('where')).toHaveTextContent('/certificates/domain/d1?tab=diagnostic#transit-tls');
   });
 });
 

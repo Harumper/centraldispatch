@@ -64,9 +64,17 @@ describe('the certificates block', () => {
   });
 
   it('lot IA-0b: reached through #acme-logs (the certificate page\'s link) → the ACME logs land UNFOLDED and load', async () => {
-    renderIt(view(), '/certificates/domain/d1?tab=certificates#acme-logs');
+    renderIt(view(), '/certificates/domain/d1?tab=certificate#acme-logs');
     expect(await screen.findByTestId('tls-acme-logs')).toHaveProperty('open', true);
     await waitFor(() => expect(api.logs).toHaveBeenCalledWith('d1'));
+  });
+
+  it('lot IA-1a (H2): no TLS → no dead end — « change the type below » brings the user to this tab\'s certificate type', () => {
+    const select = document.createElement('select'); select.id = 'tls-cert-type'; document.body.appendChild(select); // the form, below in the same tab
+    renderIt(view({ certificateType: 'NONE' }, []));
+    fireEvent.click(screen.getByTestId('tls-change-type'));
+    expect(document.activeElement).toBe(select);
+    select.remove();
   });
 
   it('no TLS (type « none ») → said, nothing fetched', () => {

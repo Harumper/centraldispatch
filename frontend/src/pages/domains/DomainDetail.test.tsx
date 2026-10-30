@@ -110,7 +110,7 @@ describe('maison TLS C3 — the header certificate badge leads to the TLS home',
     renderPage();
     expect(await screen.findByTestId('domain-assigned-link')).toHaveAttribute('href', '/containers/i1');
     const nav = screen.getByTestId('detail-links');
-    expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/certificates/domain/d1', '/certificates/domain/d1?tab=transit#transit-tls']);
+    expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/certificates/domain/d1', '/certificates/domain/d1?tab=diagnostic#transit-tls']);
     expect(screen.queryByTestId('domain-link-waf')).toBeNull();
   });
 });

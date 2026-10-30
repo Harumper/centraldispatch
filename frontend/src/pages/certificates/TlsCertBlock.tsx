@@ -20,6 +20,7 @@ import { useCertRedundancy } from './useCertRedundancy';
 import RenewButton from './RenewButton';
 import type { DomainTls } from '../../lib/tlsHouse';
 import { ACME_LOGS_HASH } from '../../lib/tlsLinks';
+import { CERT_TYPE_ID } from './TlsAxisA';
 
 type AcmeLogs = { lines: Array<{ type: string; message: string }>; error?: string };
 
@@ -41,7 +42,13 @@ export default function TlsCertBlock({ v }: { v: DomainTls }) {
     logsRef.current.scrollIntoView?.({ block: 'start' });
   }, [hash, le]);
 
-  if (!le) return <p className="text-xs text-content-secondary" data-testid="tls-no-tls">{t('house.cert.none')}</p>;
+  // Lot IA-1a (H2): no dead end — the type is changed in the same tab, just below (this domain's certificate form).
+  const toType = () => { const el = document.getElementById(CERT_TYPE_ID); el?.scrollIntoView?.({ block: 'center' }); el?.focus(); };
+  if (!le) return (
+    <p className="text-xs text-content-secondary" data-testid="tls-no-tls">{t('house.cert.none')}{' '}
+      <button type="button" onClick={toType} className="text-link hover:text-link-hover underline" data-testid="tls-change-type">{t('house.cert.changeType')}</button>
+    </p>
+  );
   // D3: no certificate served yet (Traefik's default one, or never checked and none in the inventory) — issuance is
   // automatic (the socle issues the missing sets itself, about every 15 min): said, never a void, never an « issue » button.
   const notServed = d.certCheckStatus === 'DEFAULT_CERT' || (!d.certCheckStatus && v.cert.managed.length === 0);

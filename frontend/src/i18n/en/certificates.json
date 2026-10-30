@@ -267,25 +267,24 @@
         "vpn": "A backend reached through the VPN is already encrypted by the tunnel, whatever the termination: staying on the Master is right.",
         "dispatcher": "Choose the Dispatcher only when the private key must not exist on the Master (compliance, or a client under client delegation owning its key) — through the DNS-01 broker (Pro) or CENTRAL custody, without WAF. Otherwise: the Master.",
         "open": {
-          "backends": "Backends tab",
-          "transit": "Transit tab"
+          "diagnostic": "Diagnostic tab"
         }
       }
     },
     "cert": {
-      "none": "No TLS for this domain (certificate type « none ») — change it in the Termination tab, section « $t(glossary:terms.domainCertificate.label) ».",
+      "none": "No TLS for this domain (certificate type « none »).",
       "inventory": "Inventory certificates covering it",
       "acmeLogs": "ACME logs",
-      "autoIssuance": "No certificate served yet: issuance is automatic, missing certificates are issued within about 15 min. Nothing to do here; re-check afterwards."
+      "autoIssuance": "No certificate served yet: issuance is automatic, missing certificates are issued within about 15 min. Nothing to do here; re-check afterwards.",
+      "changeType": "Change the type below"
     },
     "renewalFailing": "renewal failing",
     "noDomains": "No domain yet — create one from the Domains page.",
     "tab": {
-      "certificates": "Certificates",
+      "certificate": "Certificate",
       "termination": "Termination",
-      "waf": "WAF",
-      "backends": "Backends",
-      "transit": "Transit"
+      "protections": "Protections",
+      "diagnostic": "Diagnostic"
     },
     "openDomain": "Open the domain",
     "unsavedTitle": "Unsaved changes",

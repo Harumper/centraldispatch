@@ -267,25 +267,24 @@
         "vpn": "Un backend joint par le VPN est déjà chiffré par le tunnel, quel que soit le point de terminaison : rester sur le Master est correct.",
         "dispatcher": "Ne choisir le Dispatcher que si la clé privée ne doit pas exister sur le Master (conformité, ou un client de la délégation client qui détient sa clé) — via le brokeur DNS-01 (Pro) ou la garde CENTRAL, sans WAF. Sinon : le Master.",
         "open": {
-          "backends": "onglet Backends",
-          "transit": "onglet Transit"
+          "diagnostic": "onglet Diagnostic"
         }
       }
     },
     "cert": {
-      "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'onglet Terminaison, section « $t(glossary:terms.domainCertificate.label) ».",
+      "none": "Pas de TLS pour ce domaine (type de certificat « aucun »).",
       "inventory": "Certificats de l'inventaire qui le couvrent",
       "acmeLogs": "Journaux ACME",
-      "autoIssuance": "Aucun certificat servi pour l'instant : l'émission est automatique, les certificats manquants sont émis en environ 15 min. Rien à faire ici ; revérifiez ensuite."
+      "autoIssuance": "Aucun certificat servi pour l'instant : l'émission est automatique, les certificats manquants sont émis en environ 15 min. Rien à faire ici ; revérifiez ensuite.",
+      "changeType": "Changer le type ci-dessous"
     },
     "renewalFailing": "renouvellement en échec",
     "noDomains": "Aucun domaine pour l'instant — créez-en un depuis la page Domaines.",
     "tab": {
-      "certificates": "Certificats",
+      "certificate": "Certificat",
       "termination": "Terminaison",
-      "waf": "WAF",
-      "backends": "Backends",
-      "transit": "Transit"
+      "protections": "Protections",
+      "diagnostic": "Diagnostic"
     },
     "openDomain": "Ouvrir le domaine",
     "unsavedTitle": "Modifications non enregistrées",
