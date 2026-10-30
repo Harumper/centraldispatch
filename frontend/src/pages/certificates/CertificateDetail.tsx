@@ -19,7 +19,7 @@ import { useCertRedundancy } from './useCertRedundancy';
 import { ownerLabel } from './ownerLabel';
 import { FailurePanel, HistoryTable, RateLimits } from './CertificateDetailSections';
 import RenewButton from './RenewButton';
-import { tlsDomainPath } from '../../lib/tlsLinks';
+import { tlsTerminationPath, tlsAcmeLogsPath } from '../../lib/tlsLinks';
 
 const card = 'bg-surface-secondary rounded-xl p-4 sm:p-6 border border-border space-y-3 min-w-0';
 const h2 = 'text-lg font-semibold text-content-primary';
@@ -58,7 +58,7 @@ export default function CertificateDetail() {
         <h2 className={h2}>{t('detail.termination')}</h2>
         <p className="text-sm text-content-secondary">{cert.cran.domain ? t('detail.terminationOf', { domain: cert.cran.domain.name }) : cert.cran.kind === 'BACKEND' ? t('detail.terminationBackend') : t('detail.terminationNone')}</p>
         {cert.cran.domain && (isAdmin
-          ? <Link to={tlsDomainPath(cert.cran.domain.id)} className="text-sm text-link hover:text-link-hover" data-testid="cran-edit-link">{t('detail.changeOnDomain')}</Link>
+          ? <Link to={tlsTerminationPath(cert.cran.domain.id)} className="text-sm text-link hover:text-link-hover" data-testid="cran-edit-link">{t('detail.changeOnDomain')}</Link>
           : <p className="text-xs text-content-muted" data-testid="cran-admin-only">{t('detail.adminOnly')}</p>)}
       </section>
       <section className={card}>
@@ -67,7 +67,7 @@ export default function CertificateDetail() {
           <button type="button" onClick={() => live.refetch()} className="px-3 py-1 text-sm bg-surface-tertiary hover:bg-surface-tertiary/70 text-content-primary rounded-lg" data-testid="cert-probe">{t('detail.probe', { host: cert.probeHost })}</button>
         </div>
         {(live.data || live.isFetching) ? <LiveCertPanel data={live.data} isLoading={live.isFetching} onRefresh={() => live.refetch()} /> : <p className="text-xs text-content-muted">{t('detail.probeHint')}</p>}
-        {cert.cran.domain && <Link to={tlsDomainPath(cert.cran.domain.id)} className="text-xs text-link hover:text-link-hover">{t('detail.acmeLogs')}</Link>}
+        {cert.cran.domain && <Link to={tlsAcmeLogsPath(cert.cran.domain.id)} className="text-xs text-link hover:text-link-hover" data-testid="cert-acme-logs-link">{t('detail.acmeLogs')}</Link>}
       </section>
       <section className={card}><h2 className={h2}>{t('detail.history')}</h2><HistoryTable cert={cert} /></section>
       <section className={card}><h2 className={h2}>{t('detail.rateLimit')}</h2><RateLimits cert={cert} /></section>

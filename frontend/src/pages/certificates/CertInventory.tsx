@@ -3,15 +3,16 @@
  * Maison TLS: the « Certificates » view of the TLS / SSL page (unchanged inventory, moved out of the page shell).
  * Lot UI-1 — the certificate inventory: one row per certificate CentralDispatch knows (its own and its
  * consumers'), filterable and sortable; who holds the key and where TLS ends readable without a click.
- * A row opens the certificate's detail. Lot UI-2a: the lifecycle actions (issue, issue the missing
- * ones, re-check, renew a row), renewals failing in a banner; `?state=FAILING` opens on them.
+ * A row opens the certificate's detail. Lot UI-2a: renew a row; renewals failing in a banner; `?state=FAILING` opens on
+ * them. Lot IA-0b: the owner filter also offers the Dispatchers and the standby hosts — narrowed on the client over the
+ * server's « machine identities » filter (the inventory route's filter is unchanged).
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
+import { certManagerApi, type InventoryFilters, type CertState, type OwnerKind } from '../../services/certManagerApi';
 import { ExpiryBadge, CertStateCell, CranBadge, KeyLocation } from './certBadges';
 import { useCertRedundancy } from './useCertRedundancy';
 import { ownerLabel } from './ownerLabel';
@@ -22,6 +23,10 @@ import { certCounters } from '../../lib/certCounters';
 import RenewButton from './RenewButton';
 
 const STATES: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
+/** Lot IA-0b: the owners the server filters (CD / every machine identity / backend agents) and the two narrowed here. */
+const OWNERS = ['CD', 'CONSUMER', 'AGENT', 'DISPATCHER', 'STANDBY'] as const;
+type OwnerChoice = (typeof OWNERS)[number];
+const LOCAL_OWNERS: ReadonlySet<OwnerKind> = new Set(['DISPATCHER', 'STANDBY']);
 // Lot 3: condensed filters — two per row on a narrow screen, one line when there is room (never a page scroll).
 const select = 'w-full sm:w-auto min-w-0 px-2.5 py-1.5 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
 
@@ -32,7 +37,14 @@ export default function CertInventory() {
   const [filters, setFilters] = useState<InventoryFilters>({ sort: 'expiry', ...(fromUrl?.length ? { state: fromUrl } : {}) });
   const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, refetchInterval: 15_000 });
   const set = <K extends keyof InventoryFilters>(k: K, v: InventoryFilters[K] | '') => setFilters((f) => ({ ...f, [k]: v === '' ? undefined : v }));
-  const { data: certs, isLoading, isError } = useQuery({ queryKey: ['cert-inventory', filters], queryFn: () => certManagerApi.inventory(filters), refetchInterval: 30_000 });
+  const [ownerKind, setOwnerKind] = useState<OwnerKind | null>(null); // DISPATCHER / STANDBY: narrowed on the client
+  const setOwner = (v: OwnerChoice | '') => {
+    const local = v !== '' && LOCAL_OWNERS.has(v);
+    setOwnerKind(local ? v : null);
+    set('owner', local ? 'CONSUMER' : (v as InventoryFilters['owner'] | ''));
+  };
+  const { data: served, isLoading, isError } = useQuery({ queryKey: ['cert-inventory', filters], queryFn: () => certManagerApi.inventory(filters), refetchInterval: 30_000 });
+  const certs = useMemo(() => (ownerKind ? served?.filter((c) => c.owner.kind === ownerKind) : served), [served, ownerKind]);
   const navigate = useNavigate();
   // The whole row opens the detail (the site's list pattern) — but never over a link or an action of its own,
   // nor when the user was selecting text. The name stays the keyboard target (a real link).
@@ -85,9 +97,9 @@ export default function CertInventory() {
           <option value="">{t('filters.anyCran')}</option>
           {(['MASTER', 'DISPATCHER', 'BACKEND', 'HANDOVER'] as const).map((c) => <option key={c} value={c}>{c === 'HANDOVER' ? t('filters.handover') : t(`cran.${c}`)}</option>)}
         </select>
-        <select aria-label={t('filters.owner')} className={select} value={filters.owner ?? ''} onChange={(e) => set('owner', e.target.value as InventoryFilters['owner'] | '')}>
+        <select aria-label={t('filters.owner')} className={select} value={ownerKind ?? filters.owner ?? ''} onChange={(e) => setOwner(e.target.value as OwnerChoice | '')}>
           <option value="">{t('filters.anyOwner')}</option>
-          {(['CD', 'CONSUMER', 'AGENT'] as const).map((o) => <option key={o} value={o}>{t(`filters.owner${o}`)}</option>)}
+          {OWNERS.map((o) => <option key={o} value={o}>{t(`filters.owner${o}`)}</option>)}
         </select>
         <select aria-label={t('filters.sort')} className={select} value={filters.sort ?? 'expiry'} onChange={(e) => set('sort', e.target.value as InventoryFilters['sort'])}>
           {(['expiry', 'state', 'name'] as const).map((s) => <option key={s} value={s}>{t(`filters.sort_${s}`)}</option>)}

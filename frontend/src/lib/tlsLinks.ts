@@ -6,3 +6,8 @@
  */
 export const tlsDomainPath = (domainId: string) => `/certificates/domain/${domainId}`;
 export const tlsTransitPath = (domainId: string) => `/certificates/domain/${domainId}?tab=transit#transit-tls`;
+/** Lot IA-0b — the domain's Termination tab (where termination and custody are changed). */
+export const tlsTerminationPath = (domainId: string) => `/certificates/domain/${domainId}?tab=termination`;
+/** Lot IA-0b — the domain's Certificates tab with its ACME logs UNFOLDED (`#acme-logs`). */
+export const ACME_LOGS_HASH = '#acme-logs';
+export const tlsAcmeLogsPath = (domainId: string) => `/certificates/domain/${domainId}?tab=certificates${ACME_LOGS_HASH}`;

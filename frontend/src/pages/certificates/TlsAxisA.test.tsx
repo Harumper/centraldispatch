@@ -57,7 +57,7 @@ describe('axis A in the TLS home', () => {
     api.updateDomain.mockRejectedValueOnce({ response: { data: { error: 'A WAF sits on this Dispatcher: its domains end their TLS on the Master' } } });
     renderIt();
     const select = await screen.findByLabelText('domains:termination.label') as HTMLSelectElement;
-    expect(screen.queryByRole('button', { name: 'domains:termination.save' })).toBeNull();
+    expect(screen.queryByTestId('termination-section')!.querySelector('button')).toBeNull(); // no own save: the tab's single form
     fireEvent.change(select, { target: { value: 'DISPATCHER' } });
     expect(screen.getByTestId('termination-handover-hint')).toHaveTextContent('domains:termination.handoverToDispatcher');
     fireEvent.click(screen.getByTestId('tls-axis-save'));

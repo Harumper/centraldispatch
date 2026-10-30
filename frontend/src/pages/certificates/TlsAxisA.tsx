@@ -88,7 +88,7 @@ export default function TlsAxisA({ v, onDirtyChange, onOpenTab }: { v: DomainTls
         <TerminationGuide domainId={d.id} canMove={f.canMove} onOpenTab={onOpenTab} />
         {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
         {f.canMove
-          ? <TerminationSection domain={d} embedded value={f.term} onChange={f.setTerm} />
+          ? <TerminationSection domain={d} value={f.term} onChange={f.setTerm} />
           : <p className="text-xs text-content-secondary" data-testid="tls-termination-fixed">{t('certificates:house.axisA.masterOnly')}</p>}
       </Section>
 

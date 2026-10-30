@@ -10,7 +10,7 @@ export interface AgentDeployment {
   reloadArgs?: string[]; checkAddress?: string | null;
   /** Lot UI-4b: a name fell outside the narrowed perimeter — nothing issued nor pushed for it any more. */
   outOfPerimeter?: boolean;
-  /** Lot T3.1: the domain it is attached to (null = a legacy row, covering by its names). */
+  /** Lot T3.1: the domain it is attached to (always set since lot T3.3b). */
   domainId?: string | null;
 }
 export type ReloadKind = 'NONE' | 'DOCKER_SIGNAL' | 'DOCKER_RESTART' | 'SYSTEMD_RELOAD' | 'SYSTEMD_RESTART' | 'COMMAND';
@@ -23,7 +23,7 @@ export interface Agent {
 }
 export interface Release { version: string; platform: string; sha256: string; minVersion: string | null; size: number }
 export interface Registration { consumerId: string; url: string; command: string; expiresAt: string }
-/** Lot T1 — a deployment covering a domain (derived from its names until T2's domainId): read-only. */
+/** Lot T1 — a deployment covering a domain (its attachment, domainId): read-only. */
 export interface DomainCoverage { deploymentId: string; names: string[]; lastInstalledAt: string | null; lastError: string | null; agent: { id: string; name: string; health: AgentHealth }; backend: { id: string; name: string } | null }
 export interface ServiceAgent { deploymentId: string; names: string[]; lastNotAfter: string | null; agent: { id: string; name: string; version: string | null; health: AgentHealth } }
 

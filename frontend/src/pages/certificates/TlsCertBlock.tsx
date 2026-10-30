@@ -7,8 +7,9 @@
  * here: that route was removed on purpose (the socle issues the missing sets itself) — a domain with no certificate
  * served says the issuance is automatic.
  */
+import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { certificateApi } from '../../services/api';
 import { certManagerApi } from '../../services/certManagerApi';
@@ -18,6 +19,7 @@ import { ExpiryBadge, CertStateCell } from './certBadges';
 import { useCertRedundancy } from './useCertRedundancy';
 import RenewButton from './RenewButton';
 import type { DomainTls } from '../../lib/tlsHouse';
+import { ACME_LOGS_HASH } from '../../lib/tlsLinks';
 
 type AcmeLogs = { lines: Array<{ type: string; message: string }>; error?: string };
 
@@ -30,6 +32,14 @@ export default function TlsCertBlock({ v }: { v: DomainTls }) {
   const logs = useQuery<AcmeLogs>({ queryKey: ['domain-acme-logs', d.id], queryFn: () => certificateApi.getAcmeLogs(d.id).then((r: { data: AcmeLogs }) => r.data), enabled: false, retry: false });
   const redundancy = useCertRedundancy();
   const status = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, enabled: v.cert.managed.length > 0, retry: false });
+  // Lot IA-0b: a link to the ACME logs (`#acme-logs`, the certificate's page) lands on them UNFOLDED, brought into view.
+  const logsRef = useRef<HTMLDetailsElement>(null);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== ACME_LOGS_HASH || !logsRef.current) return;
+    logsRef.current.open = true;
+    logsRef.current.scrollIntoView?.({ block: 'start' });
+  }, [hash, le]);
 
   if (!le) return <p className="text-xs text-content-secondary" data-testid="tls-no-tls">{t('house.cert.none')}</p>;
   // D3: no certificate served yet (Traefik's default one, or never checked and none in the inventory) — issuance is
@@ -53,7 +63,7 @@ export default function TlsCertBlock({ v }: { v: DomainTls }) {
           </ul>
         ) : <p className="text-xs text-content-muted">{t('house.noManaged')}</p>}
       </div>
-      <details className="text-xs" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !logs.data) void logs.refetch(); }}>
+      <details ref={logsRef} id="acme-logs" className="text-xs" data-testid="tls-acme-logs" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !logs.data) void logs.refetch(); }}>
         <summary className="cursor-pointer text-link hover:text-link-hover">{t('house.cert.acmeLogs')}</summary>
         <div className="mt-2">
           <AcmeLogsPanel lines={logs.data?.lines ?? []} error={logs.data?.error} isLoading={logs.isFetching} onRefresh={() => logs.refetch()} />

@@ -3,7 +3,7 @@
  * Lots T1, T3.2 — a domain's agent coverage, in its Termination tab (admin, Pro): the mark next to the termination and
  * the list (agent link, health, backend, names, installed or not) from ONE coverage request; lot T3.2 — the attachment
  * managed there: attach an enrolled agent of the domain's backends (names prefilled, domainId sent), edit or detach the
- * deployment attached HERE (a legacy row stays read-only), never a nested <form> inside the tab's own form; lot T3.3a —
+ * deployment attached HERE, never a nested <form> inside the tab's own form; lot T3.3a —
  * a revoked agent's row still holding the domain is said, with « delete it » (confirmed), and blocks « attach ».
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -80,12 +80,13 @@ describe('lot T3.2 — attach / edit / detach from the domain', () => {
     await waitFor(() => expect(st.update).toHaveBeenCalledWith('a1', 'dep1', expect.objectContaining({ names: ['www.d.com'], domainId: 'd1' })));
   });
 
-  it('a legacy row (no domainId) is read-only, said so; attaching stays offered', async () => {
-    st.coverage = { d1: [cov()] }; st.agents = [agent('a1', { agentDeployments: [dep('dep1', null)] as never })];
+  it('lot IA-0b: never a « legacy » row (domainId is NOT NULL since T3.3b) — a row of another domain is not editable here', async () => {
+    st.coverage = { d1: [cov()] }; st.agents = [agent('a1', { agentDeployments: [dep('dep1', 'elsewhere')] as never })];
     renderIt(section());
-    expect(await screen.findByTestId('tls-agent-legacy')).toBeInTheDocument();
-    expect(screen.queryByTestId('tls-agent-edit')).toBeNull(); expect(screen.queryByTestId('tls-agent-detach')).toBeNull();
-    expect(screen.getByTestId('tls-agent-attach-open')).toBeInTheDocument();
+    await screen.findByTestId('tls-agent-coverage-row');
+    expect(screen.queryByTestId('tls-agent-legacy')).toBeNull();
+    expect(screen.queryByText(/coverage\.attach\.legacy/)).toBeNull();
+    expect(screen.queryByTestId('tls-agent-edit')).toBeNull();
   });
 
   it('attach: the enrolled agents of the domain\'s backends (revoked excluded, out of perimeter disabled), names prefilled, domainId sent', async () => {

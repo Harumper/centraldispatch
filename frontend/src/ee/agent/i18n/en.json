@@ -136,7 +136,6 @@
       "detachText": "Detach this agent from the domain? It no longer manages this certificate.",
       "attached": "Agent attached to the domain",
       "detached": "Agent detached from the domain",
-      "legacy": "attached by its names (earlier deployment)",
       "held": "This domain is still held by a deployment of the revoked agent {{name}}: no other agent can be attached while this row exists.",
       "free": "Delete the revoked agent's row",
       "freeText": "Delete this deployment of the revoked agent? The domain is freed; the agent's identity stays (a re-enrollment will not find this attachment again).",

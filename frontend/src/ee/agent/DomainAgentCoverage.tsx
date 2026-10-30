@@ -2,7 +2,7 @@
 /**
  * Lot T1, T3.2 — in a domain's Termination tab (admin, Pro): the agent deployment(s) covering it (agent, backend, names
  * served, state) and, lot T3.2, the attachment managed HERE — attach an enrolled agent, edit or detach the deployment
- * attached to this domain (`domainId`). A legacy row (no domainId, covering by its names) stays read-only; a revoked
+ * attached to this domain (`domainId`, NOT NULL since lot T3.3b — lot IA-0b dropped the « legacy » display); a revoked
  * agent's row still holding the domain is said, with « delete it » (lot T3.3a, option D). No termination
  * change: the agent installs a certificate on a backend, the public TLS still ends where the section below says.
  */
@@ -53,7 +53,6 @@ export default function DomainAgentCoverage({ domainId, domainName, backends = [
                   {c.backend && <span className="text-xs text-content-secondary">{t('coverage.backend', { name: c.backend.name })}</span>}
                   <span className="text-xs text-content-muted break-all">{c.names.join(', ')}</span>
                   <span className="text-xs text-content-muted">· {c.lastInstalledAt ? t('coverage.installed') : t('coverage.notInstalled')}</span>
-                  {d && !mine && <span className="text-xs text-content-muted italic" data-testid="tls-agent-legacy">· {t('coverage.attach.legacy')}</span>}
                 </div>
                 {mine && mode.kind === 'idle' && (
                   <div className="flex gap-2">

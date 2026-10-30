@@ -70,7 +70,8 @@ describe('CertificateDetail (lot UI-1)', () => {
 
   it('an administrator gets the way to change cran / custody; anyone else reads it only', async () => {
     const first = renderIt();
-    expect(await screen.findByTestId('cran-edit-link')).toHaveAttribute('href', '/certificates/domain/d1');
+    expect(await screen.findByTestId('cran-edit-link')).toHaveAttribute('href', '/certificates/domain/d1?tab=termination'); // lot IA-0b: the Termination tab
+    expect(screen.getByTestId('cert-acme-logs-link')).toHaveAttribute('href', '/certificates/domain/d1?tab=certificates#acme-logs'); // lot IA-0b: the logs unfolded
     first.unmount();
     as('OPERATOR');
     renderIt();

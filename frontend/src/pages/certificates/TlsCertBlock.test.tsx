@@ -28,7 +28,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }
 
 const cert = (over: Record<string, unknown> = {}) => ({ id: 'c1', names: ['*.example.net'], custody: 'CENTRAL', state: 'VALID', notAfter: '2030-01-01T00:00:00Z', daysLeft: 1000, cran: { domain: null }, owner: { kind: 'CD' }, challenge: 'DNS01', ...over });
 const view = (over: Record<string, unknown> = {}, managed = [cert()]) => ({ domain: { id: 'd1', name: 'shop.example.net', certificateType: 'LETSENCRYPT', ...over }, cert: { tone: 'ok', status: 'OK', notAfter: null, managed }, termination: {}, waf: {}, backend: {} }) as unknown as DomainTls;
-const renderIt = (v = view()) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><TlsCertBlock v={v} /></MemoryRouter></QueryClientProvider>);
+const renderIt = (v = view(), at = '/') => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[at]}><TlsCertBlock v={v} /></MemoryRouter></QueryClientProvider>);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -60,6 +60,12 @@ describe('the certificates block', () => {
     const summary = screen.getByText('house.cert.acmeLogs');
     (summary.parentElement as HTMLDetailsElement).open = true;
     fireEvent(summary.parentElement!, new Event('toggle'));
+    await waitFor(() => expect(api.logs).toHaveBeenCalledWith('d1'));
+  });
+
+  it('lot IA-0b: reached through #acme-logs (the certificate page\'s link) → the ACME logs land UNFOLDED and load', async () => {
+    renderIt(view(), '/certificates/domain/d1?tab=certificates#acme-logs');
+    expect(await screen.findByTestId('tls-acme-logs')).toHaveProperty('open', true);
     await waitFor(() => expect(api.logs).toHaveBeenCalledWith('d1'));
   });
 
