@@ -27,7 +27,7 @@
       "ha": "Haute disponibilité"
     },
     "certificates": {
-      "emission": "Émission",
+      "emission": "$t(glossary:terms.issuancePolicy.label)",
       "dnsCredentials": "Identifiants DNS",
       "engine": "Moteur",
       "masterTls": "Source TLS du Master",
@@ -326,7 +326,7 @@
     "dns01Ok": "DNS-01 configuré : identifiant hub et zone de délégation définis. Les domaines en mode DNS-01 (wildcard) peuvent être émis.",
     "dns01Missing": "DNS-01 non configuré : choisissez un identifiant hub et une zone de délégation ci-dessous. D'ici là, les domaines en mode DNS-01 (wildcard) ne peuvent pas obtenir de certificat — les domaines HTTP-01 (par sous-domaine) ne sont pas affectés.",
     "dns01Counts": "Domaines : {{dns}} en DNS-01, {{http}} en HTTP-01.",
-    "perDomainHelp": "Le mode de certificat se choisit par domaine (domaine → onglet Certificat, ou l'assistant de création). HTTP-01 ne demande aucun réglage DNS ; DNS-01 utilise l'identifiant d'émission et la zone hub ci-dessous, injectés dans le Master.",
+    "perDomainHelp": "Le mode de certificat se choisit par domaine (TLS / SSL › domaine › onglet Terminaison, ou l'assistant de création). HTTP-01 ne demande aucun réglage DNS ; DNS-01 utilise l'identifiant d'émission et la zone hub ci-dessous, injectés dans le Master.",
     "propagationHelp": "Propagation DNS-01 (avancé) : combien de temps Traefik attend avant de vérifier l'enregistrement TXT, et quels résolveurs il interroge.",
     "delayLabel": "Délai avant vérification (secondes)",
     "resolversLabel": "Résolveurs DNS",
@@ -547,7 +547,7 @@
       "local": "Mot de passe local",
       "on": "Activé",
       "off": "Désactivé",
-      "delegation": "les périmètres délégués se règlent depuis la fiche de chaque utilisateur (Pro)."
+      "delegation": "les périmètres de la délégation client se règlent depuis la fiche de chaque utilisateur (Pro)."
     },
     "roles": {
       "title": "Rôles",
@@ -575,7 +575,7 @@
       "ha": "Plusieurs Masters derrière un edge, pour tenir les ports publics sans interruption."
     },
     "certificates": {
-      "emission": "Le compte ACME, le serveur, le hub de délégation et la propagation DNS, communs à tous les domaines.",
+      "emission": "Le compte ACME, le serveur, le hub (délégation DNS) et la propagation DNS, communs à tous les domaines.",
       "dnsCredentials": "Les comptes DNS (OVH, Cloudflare) qui émettent les certificats DNS-01.",
       "engine": "Le moteur de certificats (cd-certs) : son état et sa recréation.",
       "masterTls": "D'où le Master tire ses certificats — opération sensible.",

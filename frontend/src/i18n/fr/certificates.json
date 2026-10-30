@@ -70,7 +70,7 @@
     "nextAttempt": "Prochaine tentative : {{at}}",
     "termination": "Terminaison TLS",
     "terminationOf": "Suit le domaine {{domain}}.",
-    "terminationBackend": "Certificat d'un agent backend : le TLS se termine sur le backend.",
+    "terminationBackend": "Certificat posé par un agent sur le backend : il chiffre le saut vers le backend ; le TLS public reste terminé par le Master ou le Dispatcher.",
     "terminationNone": "Aucun domaine de CentralDispatch ne couvre ces noms.",
     "changeOnDomain": "Modifier la terminaison et la garde sur le domaine",
     "adminOnly": "La terminaison et la garde sont réservées aux administrateurs (lecture seule).",
@@ -226,9 +226,9 @@
     "col": {
       "domain": "Domaine",
       "cert": "Certificat servi",
-      "termination": "Terminaison (axe A)",
+      "termination": "$t(glossary:terms.termination.label)",
       "waf": "WAF",
-      "backend": "Backends (axe B)"
+      "backend": "$t(glossary:terms.backendHop.label)"
     },
     "anyCert": "Tout certificat",
     "anyTermination": "Toute terminaison",
@@ -252,18 +252,18 @@
     "axisA": {
       "where": "Où le TLS termine",
       "masterOnly": "Ce domaine termine son TLS sur le Master : la terminaison au Dispatcher n'est possible que pour un domaine Let's Encrypt servi par un Dispatcher derrière un Master.",
-      "emission": "Certificat",
+      "emission": "$t(glossary:terms.domainCertificate.label)",
       "emissionHelp": "Le certificat que sert ce domaine et la façon dont il est émis.",
       "wildcards": "Wildcards",
       "wildcardsHelp": "Les noms wildcard ajoutés au certificat DNS-01, enregistrés avec le reste du formulaire.",
-      "terminationHelp": "Où le TLS public est déchiffré pour ce domaine — le Master ou son Dispatcher. Seulement cela : ce choix ne décide pas de la sécurité de la patte arrière.",
+      "terminationHelp": "Où le TLS public est déchiffré pour ce domaine — le Master ou son Dispatcher. Seulement cela : ce choix ne décide pas de la sécurité du saut vers le backend.",
       "unsaved": "Modifications non enregistrées",
       "immediate": "Action immédiate : s'applique tout de suite, sans attendre « Enregistrer ».",
-      "globalEmission": "Politique d'émission globale",
+      "globalEmission": "$t(glossary:terms.issuancePolicy.label)",
       "guide": {
-        "axisB": "La patte arrière (VPN, re-chiffrement vers le backend) se règle par backend / jonction, pas ici :",
-        "vpn": "Un backend joint par le VPN est déjà chiffré par le tunnel, quel que soit le point de terminaison : garder le Master reste correct.",
-        "dispatcher": "Ne choisir le Dispatcher que si la clé privée ne doit pas exister sur le Master (client délégué propriétaire de sa clé, conformité) — via le brokeur (Pro) ou la garde CENTRAL, sans WAF. Sinon : le Master.",
+        "axisB": "Le saut vers le backend (VPN, TLS vers le backend) se règle par service et par jonction, pas ici :",
+        "vpn": "Un backend joint par le VPN est déjà chiffré par le tunnel, quel que soit le point de terminaison : rester sur le Master est correct.",
+        "dispatcher": "Ne choisir le Dispatcher que si la clé privée ne doit pas exister sur le Master (conformité, ou un client de la délégation client qui détient sa clé) — via le brokeur DNS-01 (Pro) ou la garde CENTRAL, sans WAF. Sinon : le Master.",
         "open": {
           "backends": "onglet Backends",
           "transit": "onglet Transit"
@@ -271,7 +271,7 @@
       }
     },
     "cert": {
-      "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'axe A.",
+      "none": "Pas de TLS pour ce domaine (type de certificat « aucun ») — à changer dans l'onglet Terminaison, section « $t(glossary:terms.domainCertificate.label) ».",
       "inventory": "Certificats de l'inventaire qui le couvrent",
       "acmeLogs": "Journaux ACME",
       "autoIssuance": "Aucun certificat servi pour l'instant : l'émission est automatique, les certificats manquants sont émis en environ 15 min. Rien à faire ici ; revérifiez ensuite."

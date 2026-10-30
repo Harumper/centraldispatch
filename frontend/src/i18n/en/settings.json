@@ -27,7 +27,7 @@
       "ha": "High availability"
     },
     "certificates": {
-      "emission": "Emission",
+      "emission": "$t(glossary:terms.issuancePolicy.label)",
       "dnsCredentials": "DNS credentials",
       "engine": "Engine",
       "masterTls": "Master TLS source",
@@ -326,7 +326,7 @@
     "dns01Ok": "DNS-01 configured: hub credential and delegation zone are set. Domains in DNS-01 (wildcard) mode can be issued.",
     "dns01Missing": "DNS-01 not configured: select a hub credential and a delegation zone below. Until then, domains in DNS-01 (wildcard) mode cannot get certificates — HTTP-01 (per host) domains are unaffected.",
     "dns01Counts": "Domains: {{dns}} in DNS-01, {{http}} in HTTP-01.",
-    "perDomainHelp": "The certificate mode is chosen per domain (domain → Certificate tab, or the creation wizard). HTTP-01 needs no DNS setting at all; DNS-01 uses the emission credential and hub zone below, injected into the Master.",
+    "perDomainHelp": "The certificate mode is chosen per domain (TLS / SSL › domain › Termination tab, or the creation wizard). HTTP-01 needs no DNS setting at all; DNS-01 uses the emission credential and hub zone below, injected into the Master.",
     "propagationHelp": "DNS-01 propagation (advanced): how long Traefik waits before checking the TXT record, and which resolvers it asks.",
     "delayLabel": "Delay Before Check (seconds)",
     "resolversLabel": "DNS Resolvers",
@@ -547,7 +547,7 @@
       "local": "Local password",
       "on": "On",
       "off": "Off",
-      "delegation": "delegated perimeters are set from each user's page (Pro)."
+      "delegation": "client delegation perimeters are set from each user's page (Pro)."
     },
     "roles": {
       "title": "Roles",
@@ -575,7 +575,7 @@
       "ha": "Several Masters behind an edge, to hold the public ports without interruption."
     },
     "certificates": {
-      "emission": "The ACME account, server, delegation hub and DNS propagation, common to every domain.",
+      "emission": "The ACME account, server, hub (DNS delegation) and DNS propagation, common to every domain.",
       "dnsCredentials": "The DNS accounts (OVH, Cloudflare) issuing the DNS-01 certificates.",
       "engine": "The certificate engine (cd-certs): its state and recreation.",
       "masterTls": "Where the Master gets its certificates from — a sensitive operation.",

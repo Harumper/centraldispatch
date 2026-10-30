@@ -272,7 +272,7 @@
     "factsInRows": "Ce que la sonde a mesuré s'affiche sur chaque backend, ci-dessus."
   },
   "strict": {
-    "title": "Vérification stricte (bridging strict)",
+    "title": "Vérification stricte du saut vers le backend",
     "help": "Traefik vérifie le certificat du backend contre ce nom (même joint par IP) et, si besoin, contre une ancre de confiance. Avant d'enregistrer, CD sonde exactement cette vérification.",
     "needsAnchor": "La sonde a vu une chaîne non valide contre les racines publiques : ce backend demande probablement une CA privée ou un certificat épinglé.",
     "serverName": "Nom à vérifier (vide = l'hôte du backend)",
@@ -328,9 +328,9 @@
     "openGeneral": "Onglet Général",
     "fix": "Corriger…",
     "claimOverstated": "la configuration prétend « vérifié », mais la sonde ne valide pas la chaîne pour « {{name}} » ({{error}}) : Traefik refuse donc ce lien. Corrigez le nom ou l'ancre, ou retirez la revendication.",
-    "noTls": "le backend ne parle pas TLS (clair uniquement) : activez TLS côté backend pour permettre le bridging ; sinon, l'offloading reste la posture honnête.",
+    "noTls": "le backend ne parle pas TLS (clair uniquement) : activez TLS côté backend pour chiffrer le saut vers le backend ; sinon, l'offloading reste la posture honnête.",
     "noTlsHttps": "la jonction est en https mais le backend ne parle pas TLS : la route ne peut pas fonctionner — corrigez le backend ou la jonction.",
-    "tlsAvailable": "le backend parle TLS sur ce port : passez la jonction en https (onglet Backends) pour faire du bridging.",
+    "tlsAvailable": "le backend parle TLS sur ce port : passez la jonction en https (onglet Backends) pour chiffrer le saut vers le backend.",
     "chainInvalid": "la chaîne ne passe pas la vérification ({{error}}) et la sonde n'en dit pas assez pour recommander une correction sûre.",
     "mixedClear": "le backend répond aussi en clair sur ce port : vérifiez TLS et fermez le port clair (risque de rétrogradation).",
     "certExpiring_one": "le certificat du backend expire le {{date}} (dans {{count}} jour) : un « vérifié » cassera à cette date s'il n'est pas renouvelé.",

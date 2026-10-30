@@ -51,7 +51,7 @@
     "standaloneWarning": "Un dispatcher autonome publie ses propres ports HTTP/HTTPS (conflit avec un Master sur le même hôte), n'obtient de certificats qu'après création de ses entry points, et n'a pas de WAF. Dans la plupart des cas, un Master fait mieux le même travail.",
     "wafOnlyInternal": "Le WAF protège les domaines d'un dispatcher placé derrière un Master : il n'est disponible que sur les dispatchers internes.",
     "portClash": "Port déjà publié sur cet hôte par une autre instance : {{list}}. Choisissez des ports libres.",
-    "roleTerminationConflict": "Ce changement casserait la terminaison TLS de {{domains}} sur ce Dispatcher (un Dispatcher qui termine le TLS doit rester derrière un Master, sans WAF). Repassez d'abord leur terminaison au Master (domaine › Certificat › Terminaison).",
+    "roleTerminationConflict": "Ce changement casserait la terminaison TLS de {{domains}} sur ce Dispatcher (un Dispatcher qui termine le TLS doit rester derrière un Master, sans WAF). Repassez d'abord leur terminaison au Master (TLS / SSL › domaine › onglet Terminaison).",
     "wafPerDomain": "Le WAF se règle par domaine, sur la page WAF de ce Dispatcher (onglet Domaines) : son conteneur WAF est créé avec son premier domaine protégé."
   },
   "details": "Détails de l'instance",
@@ -149,7 +149,7 @@
     "controlNetwork": "Réseau de contrôle",
     "backend": "Backend",
     "proxiedToDispatcher": "Relayé vers le dispatcher",
-    "terminationConflict": "Ces domaines terminent leur TLS sur ce Dispatcher : {{domains}}. Un WAF serait contourné par le passthrough — repassez d'abord leur terminaison au Master (domaine › Certificat › Terminaison)."
+    "terminationConflict": "Ces domaines terminent leur TLS sur ce Dispatcher : {{domains}}. Un WAF serait contourné par le passthrough — repassez d'abord leur terminaison au Master (TLS / SSL › domaine › onglet Terminaison)."
   },
   "danger": {
     "deleteDescription": "Ceci supprimera définitivement l'instance Traefik et sa configuration. Cette action est irréversible.",

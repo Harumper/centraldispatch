@@ -13,7 +13,7 @@
     "openCanvas": "Ouvrir le Canvas",
     "openCanvasDesc": "Interface glisser-déposer pour gérer votre infrastructure",
     "addInstance": "Ajouter une instance Traefik",
-    "addInstanceDesc": "Créer une nouvelle instance maître ou répartiteur",
+    "addInstanceDesc": "Créer une nouvelle instance Master ou Dispatcher",
     "addDomain": "Ajouter un domaine",
     "addDomainDesc": "Enregistrer un nouveau domaine à gérer",
     "addService": "Ajouter un service",

@@ -138,7 +138,7 @@
     "acmeDesc": "Chaque domaine choisit son mode de certificat. DNS-01 (wildcard, recommandé) : le Master émet un certificat wildcard par domaine via le challenge DNS-01 de Traefik avec un seul identifiant DNS — l'identifiant d'émission choisi dans Réglages → Certificats — et une zone hub. HTTP-01 (par sous-domaine) : un certificat par sous-domaine ayant une route, validé sur le port 80, sans identifiant DNS ni délégation.",
     "acmeBullet1": "Les domaines hébergés dans les zones du compte hub sont gérés directement : rien à faire.",
     "acmeBullet2": "Tout autre domaine public délègue son challenge par un CNAME chez son fournisseur : _acme-challenge.<domaine> → _acme-challenge.<zone hub>. Traefik (lego) suit le CNAME et écrit le TXT dans la zone hub.",
-    "acmeBullet3": "L'assistant vérifie cette délégation sur les serveurs autoritaires ; l'onglet Certificat du domaine montre le certificat réellement servi et les lignes de log ACME.",
+    "acmeBullet3": "L'assistant vérifie cette délégation DNS (CNAME) sur les serveurs autoritaires ; l'onglet Certificat du domaine montre le certificat réellement servi et les lignes de log ACME.",
     "acmeBullet4": "Il n'y a plus d'identifiant DNS par domaine pour l'ACME, ni de synchronisation automatique des enregistrements DNS, ni de bouton Sync : l'identifiant du domaine ne sert qu'à un DynHost OVH.",
     "acmeBullet5": "L'identifiant d'émission ne peut pas être supprimé tant qu'il est le hub ; le changer (ou la zone hub, l'email ACME, le mode d’un domaine) est un changement statique — la page de l'instance vous demande alors de recréer le Master.",
     "deletionTitle": "Supprimer ce qui a des dépendances",

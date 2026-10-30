@@ -137,7 +137,7 @@
       "verify": "Verify",
       "verifying": "Verifying…",
       "verifyFailed": "Verification request failed",
-      "delegated": "Delegation found on the authoritative nameservers — certificates can be issued.",
+      "delegated": "DNS delegation (CNAME) found on the authoritative nameservers — certificates can be issued.",
       "managed": "This domain is inside a zone of the hub account: no CNAME needed.",
       "missing": "No delegation CNAME found on the authoritative nameservers yet.",
       "foundInstead": "Found instead: {{found}}",
@@ -146,7 +146,7 @@
       "noHubLink": "Open ACME settings",
       "continueAnyway": "Continue anyway",
       "acknowledged": "You chose to continue without a verified delegation: certificate issuance will fail until the CNAME propagates.",
-      "verifyFirst": "Verify the delegation first, or choose \"Continue anyway\"",
+      "verifyFirst": "Verify the DNS delegation (CNAME) first, or choose \"Continue anyway\"",
       "blocked": "The delegation CNAME was not found. Fix it and verify again, or continue anyway."
     },
     "dynhost": {
@@ -242,7 +242,7 @@
   "issuance": {
     "label": "Certificate issuance",
     "hub": {
-      "name": "Hub delegation",
+      "name": "DNS delegation to the hub",
       "desc": "Issued by the Master with the hub credential (Settings → Certificates). Needs the _acme-challenge CNAME to the hub zone. Default."
     },
     "direct": {
@@ -259,7 +259,7 @@
     "zoneOk": "Zone {{zone}} is in the {{provider}} account — certificates can be issued directly.",
     "zoneMissing": "Not in the account: {{warning}}",
     "zoneFailed": "Zone check failed",
-    "notions": "Three distinct credentials: the hub (Settings) issues delegated domains, an emission credential issues this domain directly, the DynHost credential only updates the A record.",
+    "notions": "Three distinct credentials: the hub (Settings) issues the domains under DNS delegation, an emission credential issues this domain directly, the DynHost credential only updates the A record.",
     "verifyNeedsCredential": "Pick an issuance credential first.",
     "manageCredentials": "Manage the DNS credentials"
   },
@@ -395,9 +395,9 @@
     "custody": "Key custody",
     "ISOLATED": "Isolated (key born on the Dispatcher)",
     "CENTRAL": "Centralized (issued by CentralDispatch)",
-    "ISOLATEDDesc": "The Dispatcher obtains its own certificate: DNS-01 through the CentralDispatch broker when available (Pro), otherwise HTTP-01 on port 80. The private key never leaves the Dispatcher.",
+    "ISOLATEDDesc": "The Dispatcher obtains its own certificate: DNS-01 through CentralDispatch's DNS-01 broker when available (Pro, client delegation module), otherwise HTTP-01 on port 80. The private key never leaves the Dispatcher.",
     "CENTRALDesc": "CentralDispatch issues and renews the certificate and places it, with its key, in the Dispatcher's own certificate folder (its domains only). Needs the certificate socle.",
-    "wafBlocked": "This Dispatcher is behind a WAF: a TLS passthrough would bypass it, so the Master keeps terminating TLS.",
+    "wafBlocked": "This Dispatcher is behind a WAF: a TLS passthrough would bypass it, so TLS termination stays on the Master.",
     "save": "Save termination",
     "saved": "TLS termination saved",
     "saveFailed": "Could not save the TLS termination",
@@ -410,8 +410,8 @@
     "title": "TLS transit",
     "intro": "The path of every service, from the Internet to its backend, as the generated configuration makes it today: where TLS ends, with which certificate, and what each hop is worth.",
     "loading": "Loading the path…",
-    "gaps_one": "{{count}} hop to prioritise (axis B)",
-    "gaps_other": "{{count}} hops to prioritise (axis B)",
+    "gaps_one": "{{count}} hop to the backend to prioritise",
+    "gaps_other": "{{count}} hops to the backend to prioritise",
     "noGap": "No unverified hop, nothing in clear after termination",
     "edgeCert": "Certificate at the edge:",
     "staging": "staging",
@@ -458,14 +458,14 @@
     },
     "legend": {
       "verified": "Encrypted, verification requested against the public roots for this name (deduced from the configuration, not probed: Traefik refuses the connection if the chain is not valid).",
-      "unverified": "Encrypted but NOT verified (insecureSkipVerify): the axis B hole.",
+      "unverified": "Encrypted but NOT verified (insecureSkipVerify): the hole in the hop to the backend.",
       "unverifiable": "Encrypted, verification requested but towards a host no public authority can certify (IP, single label, local suffix such as .lan or .local): likely fails.",
       "clear": "Clear text (HTTP, or the internal Docker network after termination).",
       "passthrough": "Passthrough: encrypted, not terminated at this node (SNI).",
       "tunnel": "VPN tunnel: encrypted by the network, even over HTTP.",
-      "gap": "Ringed: a hop to prioritise for axis B."
+      "gap": "Ringed: a hop to the backend to prioritise."
     },
-    "limit": "“Verified” means verification against the public roots, deduced from the configuration — no probe has observed it. A backend addressed by IP, a single label or a local suffix cannot be verified that way: with a self-signed certificate it can only be unverified or fail today. This is what axis B will fix (verification by name and private CA).",
+    "limit": "“Verified” means verification against the public roots, deduced from the configuration — no probe has observed it. A backend addressed by IP, a single label or a local suffix cannot be verified that way: with a self-signed certificate it can only be unverified or fail today. This is what the strict verification of the hop to the backend fixes (by name and private CA).",
     "notes": {
       "internalNetwork": "internal Docker network",
       "viaTunnel": "through the VPN tunnel",

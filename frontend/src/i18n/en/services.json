@@ -272,7 +272,7 @@
     "factsInRows": "What the probe measured shows on each backend, above."
   },
   "strict": {
-    "title": "Strict verification (strict bridging)",
+    "title": "Strict verification of the hop to the backend",
     "help": "Traefik verifies the backend's certificate against this name (even when reached by IP) and, if needed, against a trust anchor. Before saving, CD probes exactly this verification.",
     "needsAnchor": "The probe saw a chain not valid against the public roots: this backend most likely needs a private CA or a pinned certificate.",
     "serverName": "Name to verify (empty = the backend host)",
@@ -328,9 +328,9 @@
     "openGeneral": "General tab",
     "fix": "Fix…",
     "claimOverstated": "the configuration claims « verified », but the probe does not validate the chain for « {{name}} » ({{error}}): Traefik therefore refuses this link. Fix the name or the anchor, or remove the claim.",
-    "noTls": "the backend does not speak TLS (clear only): enable TLS on the backend to allow bridging; otherwise offloading stays the honest posture.",
+    "noTls": "the backend does not speak TLS (clear only): enable TLS on the backend to encrypt the hop to the backend; otherwise offloading stays the honest posture.",
     "noTlsHttps": "the junction is https but the backend does not speak TLS: the route cannot work — fix the backend or the junction.",
-    "tlsAvailable": "the backend speaks TLS on this port: switch the junction to https (Backends tab) to bridge.",
+    "tlsAvailable": "the backend speaks TLS on this port: switch the junction to https (Backends tab) to encrypt the hop to the backend.",
     "chainInvalid": "the chain fails verification ({{error}}) and the probe does not say enough to recommend a safe fix.",
     "mixedClear": "the backend also answers in clear on this port: check TLS and close the clear port (downgrade risk).",
     "certExpiring_one": "the backend certificate expires on {{date}} (in {{count}} day): a « verified » will break then unless it is renewed.",

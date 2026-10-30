@@ -9,7 +9,7 @@
   "custody": {
     "title": "Certificate custody",
     "CENTRAL": "Centralized (issued and pushed by CentralDispatch)",
-    "CENTRALDesc": "CentralDispatch issues and renews the certificates, keeps their keys encrypted and pushes certificate + key over the agent's mTLS channel; the agent installs them atomically. The renewal clock is CentralDispatch's."
+    "CENTRALDesc": "CentralDispatch issues and renews the certificates, stores their keys encrypted and pushes certificate + key over the agent's mTLS channel; the agent installs them atomically. The renewal clock is CentralDispatch's."
   },
   "service": {
     "servedBy": "Served by the agent"

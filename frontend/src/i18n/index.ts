@@ -22,6 +22,7 @@ import enAuth from './en/auth.json';
 import enSetup from './en/setup.json';
 import enTour from './en/tour.json';
 import enCertificates from './en/certificates.json';
+import enGlossary from './en/glossary.json';
 
 // French
 import frCommon from './fr/common.json';
@@ -42,6 +43,7 @@ import frAuth from './fr/auth.json';
 import frSetup from './fr/setup.json';
 import frTour from './fr/tour.json';
 import frCertificates from './fr/certificates.json';
+import frGlossary from './fr/glossary.json';
 
 // Pro modules (ee/<ns>/i18n/<lang>.json) bring their own namespace — absent in the core edition.
 const eeFiles = import.meta.glob('../ee/*/i18n/*.json', { eager: true, import: 'default' }) as Record<string, Record<string, unknown>>;
@@ -74,6 +76,7 @@ i18n
         setup: enSetup,
         tour: enTour,
         certificates: enCertificates,
+        glossary: enGlossary, // lot IA-0a: the TLS house's reference terms, nested by the other namespaces ($t(glossary:…))
         ...eeNamespaces('en'),
       },
       fr: {
@@ -95,6 +98,7 @@ i18n
         setup: frSetup,
         tour: frTour,
         certificates: frCertificates,
+        glossary: frGlossary,
         ...eeNamespaces('fr'),
       },
     },

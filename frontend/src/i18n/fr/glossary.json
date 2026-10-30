@@ -1,0 +1,65 @@
+{
+  "_note": "Glossaire de référence de la maison TLS : une définition par terme, les écrans y renvoient ($t(glossary:…)). Ne pas réutiliser un terme dans un autre sens.",
+  "terms": {
+    "termination": {
+      "label": "Terminaison TLS",
+      "def": "L'endroit où le TLS public est déchiffré : le Master ou le Dispatcher du domaine."
+    },
+    "custody": {
+      "label": "Garde de la clé",
+      "def": "Qui détient la clé privée d'un certificat (CENTRAL : CentralDispatch ; ISOLATED : la machine qui l'utilise). Toujours un nom, jamais un verbe."
+    },
+    "backendHop": {
+      "label": "Saut vers le backend",
+      "def": "Le trafic entre le dernier proxy (Master ou Dispatcher) et le backend : en clair, chiffré, vérifié ou non."
+    },
+    "junction": {
+      "label": "Jonction",
+      "def": "Le lien configuré entre un service et un backend (port, protocole). Le saut vers le backend passe par une jonction."
+    },
+    "hub": {
+      "label": "Hub",
+      "def": "La zone DNS qui reçoit les CNAME _acme-challenge des domaines en délégation DNS, et l'identifiant qui y écrit les défis DNS-01."
+    },
+    "broker": {
+      "label": "Brokeur DNS-01",
+      "def": "Le service de CentralDispatch qui écrit les défis DNS-01 pour des machines tierces (clients DNS-01, Dispatchers en garde ISOLATED) sans leur confier d'identifiant DNS. Nécessite le module délégation client (Pro)."
+    },
+    "dnsDelegation": {
+      "label": "Délégation DNS (CNAME)",
+      "def": "Le CNAME _acme-challenge d'un domaine qui pointe vers le hub : le hub valide ses certificats DNS-01."
+    },
+    "clientDelegation": {
+      "label": "Délégation client",
+      "def": "Le module Pro qui confie à un compte un périmètre de conteneurs (opérateur ou lecteur délégué)."
+    },
+    "master": {
+      "label": "Master",
+      "def": "L'instance Traefik qui publie les ports 80/443 et route vers les Dispatchers."
+    },
+    "dispatcher": {
+      "label": "Dispatcher",
+      "def": "Une instance Traefik derrière un Master, qui sert ses domaines. Jamais appelée « répartiteur » (réservé au répartiteur de charge)."
+    },
+    "loadBalancer": {
+      "label": "Répartiteur de charge",
+      "def": "La répartition des requêtes d'un service entre ses backends."
+    },
+    "agent": {
+      "label": "Agent de certificats",
+      "def": "Le programme installé sur un backend qui reçoit de CentralDispatch le certificat de ses noms et l'installe."
+    },
+    "machineIdentity": {
+      "label": "Identité machine",
+      "def": "Un agent de certificats ou un client du brokeur DNS-01 : une machine qui s'authentifie auprès de CentralDispatch."
+    },
+    "domainCertificate": {
+      "label": "Certificat de ce domaine",
+      "def": "Les réglages propres à un domaine : type, mode DNS-01 ou HTTP-01, délégation DNS ou émission directe, wildcards."
+    },
+    "issuancePolicy": {
+      "label": "Émission (réglages communs)",
+      "def": "Les réglages communs à tous les domaines : compte et serveur ACME, hub, propagation DNS."
+    }
+  }
+}

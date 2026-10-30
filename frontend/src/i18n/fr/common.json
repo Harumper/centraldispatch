@@ -54,8 +54,8 @@
     "maintenance": "Maintenance"
   },
   "roles": {
-    "master": "Maître",
-    "dispatcher": "Répartiteur",
+    "master": "Master",
+    "dispatcher": "Dispatcher",
     "admin": "Administrateur",
     "editor": "Éditeur",
     "viewer": "Lecteur"

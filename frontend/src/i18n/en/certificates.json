@@ -70,7 +70,7 @@
     "nextAttempt": "Next attempt: {{at}}",
     "termination": "TLS termination",
     "terminationOf": "Follows the domain {{domain}}.",
-    "terminationBackend": "A backend agent's certificate: TLS ends on the backend.",
+    "terminationBackend": "Certificate installed by an agent on the backend: it encrypts the hop to the backend; the public TLS is still terminated by the Master or the Dispatcher.",
     "terminationNone": "No CentralDispatch domain covers these names.",
     "changeOnDomain": "Change termination and custody on the domain",
     "adminOnly": "Termination and custody are reserved to administrators (read only).",
@@ -226,9 +226,9 @@
     "col": {
       "domain": "Domain",
       "cert": "Served certificate",
-      "termination": "Termination (axis A)",
+      "termination": "$t(glossary:terms.termination.label)",
       "waf": "WAF",
-      "backend": "Backends (axis B)"
+      "backend": "$t(glossary:terms.backendHop.label)"
     },
     "anyCert": "Any certificate",
     "anyTermination": "Any termination",
@@ -252,18 +252,18 @@
     "axisA": {
       "where": "Where TLS ends",
       "masterOnly": "This domain ends its TLS on the Master: ending it on the Dispatcher is only possible for a Let's Encrypt domain served by a Dispatcher behind a Master.",
-      "emission": "Certificate",
+      "emission": "$t(glossary:terms.domainCertificate.label)",
       "emissionHelp": "The certificate this domain serves and how it is issued.",
       "wildcards": "Wildcards",
       "wildcardsHelp": "The wildcard names added to the DNS-01 certificate, saved with the rest of the form.",
-      "terminationHelp": "Where the public TLS is decrypted for this domain — the Master or its Dispatcher. Only that: it does not decide how the back leg is secured.",
+      "terminationHelp": "Where the public TLS is decrypted for this domain — the Master or its Dispatcher. Only that: it does not decide how the hop to the backend is secured.",
       "unsaved": "Unsaved changes",
       "immediate": "Immediate action: applies right away, without waiting for « Save ».",
-      "globalEmission": "Global issuance policy",
+      "globalEmission": "$t(glossary:terms.issuancePolicy.label)",
       "guide": {
-        "axisB": "The back leg (VPN, re-encryption to the backend) is set per backend / junction, not here:",
-        "vpn": "A backend reached through the VPN is already encrypted by the tunnel, whatever the termination: keeping the Master is right.",
-        "dispatcher": "Choose the Dispatcher only when the private key must not exist on the Master (a delegated client owning its key, compliance) — through the broker (Pro) or CENTRAL custody, without WAF. Otherwise: the Master.",
+        "axisB": "The hop to the backend (VPN, TLS to the backend) is set per service and junction, not here:",
+        "vpn": "A backend reached through the VPN is already encrypted by the tunnel, whatever the termination: staying on the Master is right.",
+        "dispatcher": "Choose the Dispatcher only when the private key must not exist on the Master (compliance, or a client under client delegation owning its key) — through the DNS-01 broker (Pro) or CENTRAL custody, without WAF. Otherwise: the Master.",
         "open": {
           "backends": "Backends tab",
           "transit": "Transit tab"
@@ -271,7 +271,7 @@
       }
     },
     "cert": {
-      "none": "No TLS for this domain (certificate type « none ») — change it in axis A.",
+      "none": "No TLS for this domain (certificate type « none ») — change it in the Termination tab, section « $t(glossary:terms.domainCertificate.label) ».",
       "inventory": "Inventory certificates covering it",
       "acmeLogs": "ACME logs",
       "autoIssuance": "No certificate served yet: issuance is automatic, missing certificates are issued within about 15 min. Nothing to do here; re-check afterwards."

@@ -9,7 +9,7 @@
   "custody": {
     "title": "Garde des certificats",
     "CENTRAL": "Centralisée (émis et poussés par CentralDispatch)",
-    "CENTRALDesc": "CentralDispatch émet et renouvelle les certificats, garde leurs clés chiffrées et pousse certificat + clé sur le canal mTLS de l'agent, qui les installe de façon atomique. L'horloge de renouvellement est celle de CentralDispatch."
+    "CENTRALDesc": "CentralDispatch émet et renouvelle les certificats, conserve leurs clés chiffrées et pousse certificat + clé sur le canal mTLS de l'agent, qui les installe de façon atomique. L'horloge de renouvellement est celle de CentralDispatch."
   },
   "service": {
     "servedBy": "Servi par l'agent"

@@ -1,0 +1,65 @@
+{
+  "_note": "Reference glossary of the TLS house: one definition per term, screens refer to it ($t(glossary:…)). Never reuse a term in another sense.",
+  "terms": {
+    "termination": {
+      "label": "TLS termination",
+      "def": "Where the public TLS is decrypted: the domain's Master or Dispatcher."
+    },
+    "custody": {
+      "label": "Key custody",
+      "def": "Who holds a certificate's private key (CENTRAL: CentralDispatch; ISOLATED: the machine using it)."
+    },
+    "backendHop": {
+      "label": "Hop to the backend",
+      "def": "The traffic between the last proxy (Master or Dispatcher) and the backend: clear, encrypted, verified or not."
+    },
+    "junction": {
+      "label": "Junction",
+      "def": "The configured link between a service and a backend (port, protocol). The hop to the backend goes through a junction."
+    },
+    "hub": {
+      "label": "Hub",
+      "def": "The DNS zone receiving the _acme-challenge CNAMEs of the domains under DNS delegation, and the credential writing the DNS-01 challenges there."
+    },
+    "broker": {
+      "label": "DNS-01 broker",
+      "def": "CentralDispatch's service writing DNS-01 challenges for third-party machines (DNS-01 clients, Dispatchers in ISOLATED custody) without handing them a DNS credential. Needs the client delegation module (Pro)."
+    },
+    "dnsDelegation": {
+      "label": "DNS delegation (CNAME)",
+      "def": "A domain's _acme-challenge CNAME pointing to the hub: the hub validates its DNS-01 certificates."
+    },
+    "clientDelegation": {
+      "label": "Client delegation",
+      "def": "The Pro module giving an account a perimeter of containers (delegated operator or viewer)."
+    },
+    "master": {
+      "label": "Master",
+      "def": "The Traefik instance publishing ports 80/443 and routing to the Dispatchers."
+    },
+    "dispatcher": {
+      "label": "Dispatcher",
+      "def": "A Traefik instance behind a Master, serving its domains."
+    },
+    "loadBalancer": {
+      "label": "Load balancer",
+      "def": "How a service's requests are spread over its backends."
+    },
+    "agent": {
+      "label": "Certificate agent",
+      "def": "The program installed on a backend that receives the certificate of its names from CentralDispatch and installs it."
+    },
+    "machineIdentity": {
+      "label": "Machine identity",
+      "def": "A certificate agent or a DNS-01 broker client: a machine authenticating to CentralDispatch."
+    },
+    "domainCertificate": {
+      "label": "This domain's certificate",
+      "def": "A domain's own settings: type, DNS-01 or HTTP-01 mode, DNS delegation or direct issuance, wildcards."
+    },
+    "issuancePolicy": {
+      "label": "Issuance (common settings)",
+      "def": "The settings common to every domain: ACME account and server, hub, DNS propagation."
+    }
+  }
+}

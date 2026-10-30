@@ -138,7 +138,7 @@
     "acmeDesc": "Each domain chooses its certificate mode. DNS-01 (wildcard, recommended): the Master issues one wildcard certificate per domain through Traefik's DNS-01 challenge with a single DNS credential — the emission credential chosen in Settings → Certificates — and a hub zone. HTTP-01 (per host): one certificate per sub-domain that has a route, validated on port 80, no DNS credential or delegation at all.",
     "acmeBullet1": "Domains hosted in the hub account's own zones are managed directly: nothing to do.",
     "acmeBullet2": "Any other public domain delegates its challenge with one CNAME at its provider: _acme-challenge.<domain> → _acme-challenge.<hub zone>. Traefik (lego) follows the CNAME and writes the TXT in the hub zone.",
-    "acmeBullet3": "The wizard verifies this delegation on the authoritative servers; the domain's Certificate tab shows the certificate actually served and the ACME log lines.",
+    "acmeBullet3": "The wizard verifies this DNS delegation (CNAME) on the authoritative servers; the domain's Certificate tab shows the certificate actually served and the ACME log lines.",
     "acmeBullet4": "There is no per-domain DNS credential for ACME any more, no auto-sync of DNS records and no Sync button: the domain's credential only serves an OVH DynHost.",
     "acmeBullet5": "The emission credential cannot be deleted while it is the hub; changing it (or the hub zone, the ACME email, the mode of a domain) is a static change — the instance page then asks you to recreate the Master.",
     "deletionTitle": "Deleting things with dependencies",

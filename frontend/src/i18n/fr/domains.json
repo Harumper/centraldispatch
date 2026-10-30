@@ -137,7 +137,7 @@
       "verify": "Vérifier",
       "verifying": "Vérification…",
       "verifyFailed": "La requête de vérification a échoué",
-      "delegated": "Délégation trouvée sur les serveurs de noms autoritaires : les certificats pourront être émis.",
+      "delegated": "Délégation DNS (CNAME) trouvée sur les serveurs de noms autoritaires : les certificats pourront être émis.",
       "managed": "Ce domaine est dans une zone du compte hub : aucun CNAME nécessaire.",
       "missing": "Aucun CNAME de délégation trouvé sur les serveurs autoritaires pour le moment.",
       "foundInstead": "Trouvé à la place : {{found}}",
@@ -146,7 +146,7 @@
       "noHubLink": "Ouvrir les réglages ACME",
       "continueAnyway": "Continuer quand même",
       "acknowledged": "Vous continuez sans délégation vérifiée : l’émission du certificat échouera tant que le CNAME n’est pas propagé.",
-      "verifyFirst": "Vérifiez d’abord la délégation, ou choisissez « Continuer quand même »",
+      "verifyFirst": "Vérifiez d’abord la délégation DNS (CNAME), ou choisissez « Continuer quand même »",
       "blocked": "Le CNAME de délégation n’a pas été trouvé. Corrigez et revérifiez, ou continuez quand même."
     },
     "dynhost": {
@@ -242,7 +242,7 @@
   "issuance": {
     "label": "Émission du certificat",
     "hub": {
-      "name": "Délégation vers le hub",
+      "name": "Délégation DNS vers le hub",
       "desc": "Émis par le Master avec le credential hub (Paramètres → Certificats). Nécessite le CNAME _acme-challenge vers la zone hub. Par défaut."
     },
     "direct": {
@@ -259,7 +259,7 @@
     "zoneOk": "La zone {{zone}} est dans le compte {{provider}} : les certificats peuvent être émis directement.",
     "zoneMissing": "Absente du compte : {{warning}}",
     "zoneFailed": "Échec de la vérification de zone",
-    "notions": "Trois credentials distincts : le hub (Paramètres) émet les domaines délégués, un credential d'émission émet ce domaine directement, le credential DynHost ne met à jour que l'enregistrement A.",
+    "notions": "Trois credentials distincts : le hub (Paramètres) émet les domaines en délégation DNS, un credential d'émission émet ce domaine directement, le credential DynHost ne met à jour que l'enregistrement A.",
     "verifyNeedsCredential": "Choisissez d'abord un credential d'émission.",
     "manageCredentials": "Gérer les identifiants DNS"
   },
@@ -395,9 +395,9 @@
     "custody": "Garde de la clé",
     "ISOLATED": "Isolé (clé née sur le Dispatcher)",
     "CENTRAL": "Centralisé (émis par CentralDispatch)",
-    "ISOLATEDDesc": "Le Dispatcher obtient lui-même son certificat : DNS-01 via le brokeur CentralDispatch quand il est disponible (Pro), sinon HTTP-01 sur le port 80. La clé privée ne quitte jamais le Dispatcher.",
+    "ISOLATEDDesc": "Le Dispatcher obtient lui-même son certificat : DNS-01 via le brokeur DNS-01 de CentralDispatch quand il est disponible (Pro, module délégation client), sinon HTTP-01 sur le port 80. La clé privée ne quitte jamais le Dispatcher.",
     "CENTRALDesc": "CentralDispatch émet et renouvelle le certificat et le dépose, avec sa clé, dans le dossier de certificats propre au Dispatcher (ses domaines uniquement). Nécessite le socle de certificats.",
-    "wafBlocked": "Ce Dispatcher est derrière un WAF : un passthrough TLS le contournerait, le Master garde donc la terminaison TLS.",
+    "wafBlocked": "Ce Dispatcher est derrière un WAF : un passthrough TLS le contournerait, la terminaison TLS reste donc sur le Master.",
     "save": "Enregistrer la terminaison",
     "saved": "Terminaison TLS enregistrée",
     "saveFailed": "Impossible d'enregistrer la terminaison TLS",
@@ -410,8 +410,8 @@
     "title": "Transit TLS",
     "intro": "Le chemin de chaque service, d'Internet jusqu'au backend, tel que la configuration générée le fait aujourd'hui : où le TLS s'arrête, avec quel certificat, et ce que vaut chaque saut.",
     "loading": "Chargement du chemin…",
-    "gaps_one": "{{count}} saut à prioriser (axe B)",
-    "gaps_other": "{{count}} sauts à prioriser (axe B)",
+    "gaps_one": "{{count}} saut vers le backend à prioriser",
+    "gaps_other": "{{count}} sauts vers le backend à prioriser",
     "noGap": "Aucun saut non vérifié ni en clair après terminaison",
     "edgeCert": "Certificat au bord :",
     "staging": "staging",
@@ -458,14 +458,14 @@
     },
     "legend": {
       "verified": "Chiffré, vérification demandée contre les racines publiques pour ce nom (déduit de la configuration, non sondé : Traefik refuse la connexion si la chaîne n'est pas valide).",
-      "unverified": "Chiffré mais NON vérifié (insecureSkipVerify) : le trou de l'axe B.",
+      "unverified": "Chiffré mais NON vérifié (insecureSkipVerify) : le trou du saut vers le backend.",
       "unverifiable": "Chiffré, vérification demandée mais vers un hôte qu'aucune autorité publique ne peut certifier (IP, nom court, suffixe local comme .lan ou .local) : échec probable.",
       "clear": "En clair (HTTP, ou réseau Docker interne après terminaison).",
       "passthrough": "Passthrough : chiffré, non terminé à ce nœud (SNI).",
       "tunnel": "Tunnel VPN : chiffré par le réseau, même en HTTP.",
-      "gap": "Cerclé : saut à prioriser pour l'axe B."
+      "gap": "Cerclé : saut vers le backend à prioriser."
     },
-    "limit": "« Vérifié » signifie une vérification contre les racines publiques, déduite de la configuration — aucune sonde ne l'a constatée. Un backend en IP, en nom court ou en suffixe local ne peut pas être vérifié ainsi : avec un certificat auto-signé, il ne peut être aujourd'hui que non vérifié ou en échec. C'est ce que l'axe B corrigera (vérification par nom et CA privée).",
+    "limit": "« Vérifié » signifie une vérification contre les racines publiques, déduite de la configuration — aucune sonde ne l'a constatée. Un backend en IP, en nom court ou en suffixe local ne peut pas être vérifié ainsi : avec un certificat auto-signé, il ne peut être aujourd'hui que non vérifié ou en échec. C'est ce que corrige la vérification stricte du saut vers le backend (par nom et CA privée).",
     "notes": {
       "internalNetwork": "réseau Docker interne",
       "viaTunnel": "par le tunnel VPN",
