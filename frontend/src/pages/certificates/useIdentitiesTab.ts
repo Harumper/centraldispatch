@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useAuthStore } from '../../stores/authStore';
 import { useFeatures } from '../../hooks/useFeatures';
-import { agentsNavVisible } from '../../lib/clientNav';
+import { identitySections, identitiesTabVisible, type IdentitySections } from '../../lib/clientNav';
 import { isEeAvailable } from '../../eeModules';
 
 /**
- * Lots NAV-1 / NAV-3 — whether the TLS page offers its « Machine identities » tab: an ADMIN, the agent or delegation
- * module on, the Pro code present (never in the core edition). The tab and the links to it follow this one rule.
+ * Lots NAV-1 / NAV-3 / IA-3a — which sections of the « Machine identities » tab are offered (admin + module + Pro code,
+ * each section its own module), and whether the tab exists at all. The tab and the links to it follow this one rule.
  */
-export function useIdentitiesTab(): boolean {
+export function useIdentitySections(): IdentitySections {
   const role = useAuthStore((s) => s.user?.role);
-  return agentsNavVisible(role, useFeatures()) && isEeAvailable('agent');
+  return identitySections(role, useFeatures(), { agent: isEeAvailable('agent'), delegation: isEeAvailable('delegation') });
+}
+
+export function useIdentitiesTab(): boolean {
+  return identitiesTabVisible(useIdentitySections());
 }

@@ -103,9 +103,7 @@
   },
   "list": {
     "title": "Identités machine",
-    "subtitle": "Les identités machine du brokeur DNS-01 — agents backend, Dispatchers, hôtes de secours, clients DNS-01 — obtiennent chacune des certificats pour son périmètre ; l'agent est celle qui installe les certificats sur un backend.",
-    "adminOnly": "Réservé aux administrateurs.",
-    "agents": "Agents de certificats",
+    "agents": "Agents de certificats (backends)",
     "howToAdd": "L'identité qui installe les certificats sur un backend ; elle s'enrôle par la commande cd-agent register affichée sur la fiche du backend.",
     "loading": "Chargement…",
     "empty": "Aucun agent enrôlé. Un agent s'enrôle depuis la fiche de son backend (onglet « Agent de certificats »).",

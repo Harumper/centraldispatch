@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Lot agent-2, NAV-1 — the « Machine identities » view (the TLS page's tab): an admin sees every agent (health, mode, version, deployments, what fails
- * or fell out of its perimeter), each row a link to /agents/:id, and the broker's consumers section when delegation is
- * on; another role is told it is the administrators' and nothing is fetched.
+ * Lots agent-2, IA-3a — the « Certificate agents (backends) » section of the « Machine identities » tab: every agent
+ * (health, version, deployments, what fails or fell out of its perimeter), each row a link to /agents/:id. Who sees the
+ * section (admin + agent module + Pro code) is the core shell's rule (pages/certificates/identitiesTab.test.tsx).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, waitFor } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Agent } from './agentApi';
@@ -16,7 +16,7 @@ vi.mock('../../stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => u
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, masterHa: false, ...st.features }) }));
 vi.mock('../../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <div data-testid={`ee-${name}`} /> }));
 vi.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t: (k: string, o?: { count?: number }) => (o?.count !== undefined ? `${k}:${o.count}` : k) }) }));
-const { default: AgentsPage } = await import('./IdentitiesView');
+const { default: AgentsPage } = await import('./AgentIdentities');
 
 const agent = (id: string, over: Partial<Agent> = {}): Agent => ({
   id, name: `agent:${id}`, backendId: 'b', revokedAt: null, lastUsedAt: null, agentVersion: '0.3.0', agentHost: `${id}.lan`, agentPlatform: 'linux-amd64',
@@ -28,7 +28,7 @@ const renderIt = () => render(<QueryClientProvider client={new QueryClient({ def
 
 beforeEach(() => { st.role = 'ADMIN'; st.features = { agent: true, delegation: true }; st.list.mockClear(); });
 
-describe('agents space', () => {
+describe('the agents\' section', () => {
   it('lists every agent: health, version, deployments, failing / out of perimeter — each row links to its page', async () => {
     st.agents = [
       agent('a1', { agentDeployments: [dep(), dep({ id: 'd2', lastError: 'boom' })] as Agent['agentDeployments'] }),
@@ -44,7 +44,6 @@ describe('agents space', () => {
     expect(rows[0]).toHaveTextContent('list.failing:1');
     expect(rows[1]).toHaveTextContent('list.outside:1');
     expect(rows[1]).toHaveTextContent('unknownVersion');
-    expect(screen.getByTestId('ee-CertConsumersSection')).toBeInTheDocument(); // the broker's consumers, under the agents space
   });
 
   it('no agent: says how one registers', async () => {
@@ -53,20 +52,4 @@ describe('agents space', () => {
     expect(await screen.findByTestId('agents-empty')).toBeInTheDocument();
   });
 
-  it('each module shows its own section only', async () => {
-    st.features = { agent: false, delegation: true };
-    renderIt();
-    expect(screen.getByTestId('agents-consumers')).toBeInTheDocument();
-    expect(screen.queryByTestId('agents-section')).toBeNull();
-    expect(st.list).not.toHaveBeenCalled();
-  });
-
-  it('another role: told it is the administrators\', nothing fetched nor shown', async () => {
-    st.role = 'OPERATOR';
-    renderIt();
-    expect(screen.getByTestId('agents-admin-only')).toBeInTheDocument();
-    expect(screen.queryByTestId('agents-section')).toBeNull();
-    expect(screen.queryByTestId('ee-CertConsumersSection')).toBeNull();
-    await waitFor(() => expect(st.list).not.toHaveBeenCalled());
-  });
 });

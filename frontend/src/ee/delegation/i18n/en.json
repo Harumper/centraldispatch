@@ -59,8 +59,8 @@
     "noneMeansFull": "« None » = full access"
   },
   "consumers": {
-    "title": "DNS-01 broker identities",
-    "help": "Only a DNS-01 client is created here: agents, Dispatchers and standby hosts appear on their own, as they enroll.",
+    "title": "DNS-01 broker clients",
+    "help": "Only a DNS-01 client is created here; Dispatchers in isolated custody appear on their own. Certificate agents have their own section.",
     "adminOnly": "Managing machine identities and their perimeters is reserved to administrators.",
     "new": "New DNS-01 client…",
     "none": "No machine identity.",

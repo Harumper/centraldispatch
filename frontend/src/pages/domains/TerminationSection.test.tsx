@@ -29,6 +29,9 @@ function Host({ draft = { certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCAR
 const renderIt = (draft?: { certificateType: string; certMode: string }) => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Host draft={draft} /></QueryClientProvider></MemoryRouter>);
 const radio = (name: string) => screen.getByRole('radio', { name });
 
+/** The Dispatcher card, once the instances are read (it is disabled while they load — a click would be lost). */
+const enabledDispatcher = async () => { const r = await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }); await waitFor(() => expect(r).toBeEnabled()); return r; };
+
 describe('TerminationSection — Q1 cards', () => {
   beforeEach(() => { api.change.mockClear(); api.delegation = true; api.domains = []; api.instances = [EDGE]; useAuthStore.setState({ user: { role: 'ADMIN' } as never }); });
 
@@ -43,7 +46,7 @@ describe('TerminationSection — Q1 cards', () => {
 
   it('Dispatcher picked → the custody cards; the draft handed back; no own save button', async () => {
     renderIt();
-    await userEvent.click(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }));
+    await userEvent.click(await enabledDispatcher());
     await userEvent.click(within(screen.getByTestId('termination-custody')).getByRole('radio', { name: 'domains:termination.CENTRAL' }));
     expect(api.change).toHaveBeenLastCalledWith({ termination: 'DISPATCHER', custody: 'CENTRAL' });
     expect(screen.getByTestId('termination-handover-hint')).toHaveTextContent('domains:termination.handoverToDispatcher');
@@ -76,7 +79,7 @@ describe('TerminationSection — Q1 cards', () => {
   it('A3 — an HTTP-01 draft → CENTRAL greyed with its reason; A5 — client delegation off → the broker said off on ISOLATED', async () => {
     api.delegation = false;
     renderIt({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST' });
-    await userEvent.click(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }));
+    await userEvent.click(await enabledDispatcher());
     expect(radio('domains:termination.CENTRAL')).toBeDisabled();
     expect(screen.getByTestId('termination-card-central-reason')).toHaveTextContent('domains:termination.why.centralHttp01');
     expect(screen.getByTestId('termination-card-isolated-reason')).toHaveTextContent('domains:termination.why.brokerOff');

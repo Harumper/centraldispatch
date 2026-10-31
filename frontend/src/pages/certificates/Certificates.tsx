@@ -4,11 +4,10 @@
  * at a glance and opens its read-only TLS view; « Certificates » is the inventory as it was (lifecycle actions,
  * filters, the failing banner). `?state=` (dashboard deep links) opens the inventory. The GLOBAL TLS settings live in
  * Settings › Certificates: a « Global settings » link here (for whoever sees the settings); the former
- * `?view=settings[&sub=]` redirects there (no dead link). Lot NAV-1: « Machine identities » (Pro: the certificate
- * agents and the DNS-01 broker's identities — TLS operations, not a setting) is the third view, offered to an ADMIN
- * when its module is on (agentsNavVisible); asked by anyone else (or in the core edition) it falls back to « By domain ».
+ * `?view=settings[&sub=]` redirects there (no dead link). Lots NAV-1 / IA-3a: « Machine identities » (a core shell of two
+ * Pro sections — the certificate agents, the DNS-01 broker's clients) is the third view, offered to an ADMIN when one of
+ * its sections exists (useIdentitySections); asked by anyone else (or in the core edition) it falls back to « By domain ».
  */
-import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { LockClosedIcon, Cog6ToothIcon, GlobeAltIcon, DocumentTextIcon, FingerPrintIcon } from '@heroicons/react/24/outline';
@@ -17,10 +16,9 @@ import { useAuthStore } from '../../stores/authStore';
 import TlsDomains from './TlsDomains';
 import CertInventory from './CertInventory';
 import { certSettingsPath } from '../../lib/settingsSections';
-import { eeLazy } from '../../eeModules';
 import { useIdentitiesTab } from './useIdentitiesTab';
+import MachineIdentities from './MachineIdentities';
 
-const IdentitiesView = eeLazy('agent', 'IdentitiesView');
 
 type View = 'domains' | 'certificates' | 'identities';
 const ALL_VIEWS: Array<{ key: View; icon: typeof GlobeAltIcon }> = [
@@ -59,7 +57,7 @@ export default function Certificates() {
       </div>
       {view === 'domains' && <TlsDomains />}
       {view === 'certificates' && <CertInventory />}
-      {view === 'identities' && <Suspense fallback={null}><IdentitiesView /></Suspense>}
+      {view === 'identities' && <MachineIdentities />}
     </ListPage>
   );
 }

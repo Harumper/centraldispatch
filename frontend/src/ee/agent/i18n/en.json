@@ -103,9 +103,7 @@
   },
   "list": {
     "title": "Machine identities",
-    "subtitle": "The machine identities of the DNS-01 broker — backend agents, Dispatchers, standby hosts, DNS-01 clients — each get certificates for their perimeter; the agent is the one that installs certificates on a backend.",
-    "adminOnly": "Administrators only.",
-    "agents": "Certificate agents",
+    "agents": "Certificate agents (backends)",
     "howToAdd": "The identity that installs certificates on a backend; it enrolls with the cd-agent register command shown on the backend's page.",
     "loading": "Loading…",
     "empty": "No agent enrolled. An agent enrolls from its backend's page (« Certificate agent » tab).",

@@ -39,6 +39,9 @@ beforeEach(() => {
   useAuthStore.setState({ user: { id: 'u1', username: 'admin', role: 'ADMIN', permissions: ['domains:write', 'settings:write'] } as never, isAuthenticated: true, isLoading: false });
 });
 
+/** The Dispatcher card, once the instances are read (it is disabled while they load — a click would be lost). */
+const enabledDispatcher = async () => { const r = await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }); await waitFor(() => expect(r).toBeEnabled()); return r; };
+
 describe('axis A in the TLS home', () => {
   it('three sections (Emission · Wildcards · Termination); the sticky bar appears on a change; a certificate change sends ONLY the 4 certificate fields', async () => {
     renderIt();
@@ -57,7 +60,7 @@ describe('axis A in the TLS home', () => {
   it('where TLS ends: TerminationSection CONTROLLED (no own button), the automatic handover said (no « recreate » by hand); Master → Dispatcher through the ONE save; a server refusal is said as is', async () => {
     api.updateDomain.mockRejectedValueOnce({ response: { data: { error: 'A WAF sits on this Dispatcher: its domains end their TLS on the Master' } } });
     renderIt();
-    fireEvent.click(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' })); // lot IA-2a: Q1 as cards
+    fireEvent.click(await enabledDispatcher()); // lot IA-2a: Q1 as cards
     expect(screen.queryByTestId('termination-section')!.querySelector('button')).toBeNull(); // no own save: the tab's single form
     expect(screen.getByTestId('termination-handover-hint')).toHaveTextContent('domains:termination.handoverToDispatcher');
     fireEvent.click(screen.getByTestId('tls-axis-save'));
@@ -82,7 +85,7 @@ describe('axis A in the TLS home', () => {
   it('ONE PUT for both: a certificate change AND a termination change → a single call carrying both', async () => {
     renderIt();
     fireEvent.click(await screen.findByLabelText('domains:certMode.HTTP_PER_HOST.name'));
-    fireEvent.click(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }));
+    fireEvent.click(await enabledDispatcher());
     fireEvent.click(screen.getByTestId('tls-axis-save'));
     await waitFor(() => expect(api.updateDomain).toHaveBeenCalledTimes(1));
     expect((api.updateDomain.mock.calls[0] as unknown as [string, Record<string, unknown>])[1]).toMatchObject({ certMode: 'HTTP_PER_HOST', tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED' });
@@ -117,7 +120,7 @@ describe('axis A in the TLS home', () => {
   it('terminology lot — the section frames where TLS ends only: the hop to the backend (Diagnostic tab) reached from the guide, the VPN said out of the choice, the Dispatcher as the exception; the immediate actions are said apart from the save; « up to date » translated; ✕ named', async () => {
     api.analyzeWildcards.mockResolvedValueOnce({ data: { routesAnalyzed: 3, missingWildcards: [] } });
     renderIt(domain({ wildcardSans: ['*.api.shop.example.net'] }));
-    fireEvent.click(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }));
+    fireEvent.click(await enabledDispatcher());
     const guide = screen.getByTestId('termination-guide');
     expect(guide).toHaveTextContent('house.axisA.guide.vpn');
     expect(screen.getByTestId('termination-guide-dispatcher')).toHaveTextContent('house.axisA.guide.dispatcher');

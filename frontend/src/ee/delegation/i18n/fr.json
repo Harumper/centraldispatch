@@ -59,8 +59,8 @@
     "noneMeansFull": "« Aucun » = accès complet"
   },
   "consumers": {
-    "title": "Identités du brokeur DNS-01",
-    "help": "Seul un client DNS-01 se crée ici : agents, Dispatchers et hôtes de secours apparaissent d'eux-mêmes, à leur enrôlement.",
+    "title": "Clients du brokeur DNS-01",
+    "help": "Seul un client DNS-01 se crée ici ; les Dispatchers en garde isolée apparaissent d'eux-mêmes. Les agents de certificats ont leur propre section.",
     "adminOnly": "La gestion des identités machine et de leurs périmètres est réservée aux administrateurs.",
     "new": "Nouveau client DNS-01…",
     "none": "Aucune identité machine.",

@@ -3,8 +3,8 @@
  * Lot UI-4a — the certificate consumers' screen: listed with their kind, perimeter, custody, state;
  * create returns the secret ONCE (dismissed, never shown again); perimeter edited; revoke confirmed
  * (its channel is cut server side); a Dispatcher's identity read only; the broker's refusals listed;
- * reserved to an administrator (nothing fetched otherwise). Lot IA-2: a certificate agent's row links to its page
- * (/agents/:id) and offers no action of its own — unless the agent module is off (no such page: the actions stay).
+ * reserved to an administrator (nothing fetched otherwise). Lot IA-3a (D1): the DNS-01 broker's CLIENTS only — a
+ * certificate agent (an identity with a backend) is never listed here: its section is the agents' one.
  */
 import '../../i18n';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -38,13 +38,13 @@ describe('CertConsumersSection (lot UI-4a)', () => {
     api.refusals.mockResolvedValue([{ id: 'a1', createdAt: new Date().toISOString(), resourceId: 'k1', resourceName: 'web-01', message: 'cert broker: outside the perimeter: evil.example.org' }]);
   });
 
-  it('lists the consumers (kind, custody, state, perimeter, agent version) and the broker\'s refusals', async () => {
+  it('lists the broker\'s clients (kind, custody, state, perimeter) and its refusals — never an agent (D1)', async () => {
     renderIt();
-    const [agent, dispatcher] = await screen.findAllByTestId('consumer-row');
-    expect(agent).toHaveTextContent('Backend agent');
-    expect(agent).toHaveTextContent('Central key (held by CentralDispatch)');
-    expect(agent).toHaveTextContent('agent 1.4.0 on web-01.lan');
-    expect(within(agent).getByTestId('consumer-state')).toHaveTextContent('Active');
+    const rows = await screen.findAllByTestId('consumer-row');
+    expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('dispatcher-alpha'), expect.stringContaining('ci-runner')]);
+    expect(rows.some((r) => r.textContent?.includes('web-01'))).toBe(false); // the agent: its own section, not here (the refusals may name it)
+    const [dispatcher, client] = rows;
+    expect(within(client).getByTestId('consumer-state')).toHaveTextContent('Active');
     expect(dispatcher).toHaveTextContent('managed by CentralDispatch');
     expect(within(dispatcher).queryByRole('button', { name: 'Revoke' })).toBeNull(); // CD's own identity: read only
     expect(await screen.findByTestId('broker-refusals')).toHaveTextContent('outside the perimeter: evil.example.org');
@@ -64,28 +64,23 @@ describe('CertConsumersSection (lot UI-4a)', () => {
     expect(screen.queryByText('S3cr3t-shown-once-ABCDEFGHIJ')).toBeNull();
   });
 
-  it('IA-2: a certificate agent is managed on its page — its row links there, no perimeter / secret / revoke of its own', async () => {
-    renderIt();
-    const [agent, , client] = await screen.findAllByTestId('consumer-row');
-    expect(within(agent).getByRole('link', { name: "Open the agent's page" })).toHaveAttribute('href', '/agents/k1');
-    expect(within(agent).queryAllByRole('button')).toEqual([]);
-    expect(within(client).getByRole('button', { name: 'Rotate the secret' })).toBeInTheDocument(); // the other kinds keep theirs
-    expect(within(client).queryByRole('link')).toBeNull();
-  });
-
-  it('IA-2: without the agent module (no agent page), the agent row keeps its actions', async () => {
-    features.agent = false;
-    renderIt();
-    const [agent] = await screen.findAllByTestId('consumer-row');
-    expect(within(agent).queryByTestId('consumer-agent-home')).toBeNull();
-    expect(within(agent).getByRole('button', { name: 'Revoke' })).toBeInTheDocument();
+  it('D1: an agent stays out, with or without the agent module; the other kinds keep their actions', async () => {
+    for (const on of [true, false]) {
+      features.agent = on;
+      const { unmount } = renderIt();
+      const rows = await screen.findAllByTestId('consumer-row');
+      expect(rows).toHaveLength(2);
+      expect(rows.some((r) => r.textContent?.includes('web-01'))).toBe(false);
+      expect(within(rows[1]).getByRole('button', { name: 'Revoke' })).toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('edit the perimeter (narrowing re-scopes, said); revoke only after a confirmation', async () => {
     api.setDomains.mockResolvedValue({ ...consumers[2] });
     api.revoke.mockResolvedValue({ ...consumers[2], revokedAt: new Date().toISOString() });
     renderIt();
-    const [, , agent] = await screen.findAllByTestId('consumer-row'); // a DNS-01 client (an agent is edited on its page)
+    const [, agent] = await screen.findAllByTestId('consumer-row'); // the DNS-01 client
     await userEvent.click(within(agent).getByRole('button', { name: 'Edit the perimeter' }));
     expect(agent).toHaveTextContent('re-scopes at once');
     await userEvent.click(within(agent).getByLabelText('api.example.net'));

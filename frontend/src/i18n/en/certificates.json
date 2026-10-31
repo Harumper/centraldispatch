@@ -339,5 +339,10 @@
       "domainCheck": "Covered by {{cover}}; the served certificate checked healthy (the domain's check)."
     },
     "raw": "raw state: {{state}} ({{error}}) — the row still exists; its renewal attempts go on in the engine"
+  },
+  "identities": {
+    "subtitle": "The machines authenticating to CentralDispatch: certificate agents install the certificates on the backends; DNS-01 broker clients get theirs through a DNS-01 challenge, without holding a DNS credential.",
+    "subtitleAgents": "The machines authenticating to CentralDispatch: certificate agents install the certificates on the backends.",
+    "subtitleBroker": "The machines authenticating to CentralDispatch: DNS-01 broker clients get their certificates through a DNS-01 challenge, without holding a DNS credential."
   }
 }

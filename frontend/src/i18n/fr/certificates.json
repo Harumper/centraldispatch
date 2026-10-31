@@ -339,5 +339,10 @@
       "domainCheck": "Couvert par {{cover}} ; certificat servi vérifié sain (vérification du domaine)."
     },
     "raw": "état brut : {{state}} ({{error}}) — la ligne existe toujours ; ses tentatives de renouvellement continuent côté moteur"
+  },
+  "identities": {
+    "subtitle": "Les machines qui s'authentifient auprès de CentralDispatch : les agents de certificats installent les certificats sur les backends ; les clients du brokeur DNS-01 obtiennent les leurs par défi DNS-01, sans détenir d'identifiant DNS.",
+    "subtitleAgents": "Les machines qui s'authentifient auprès de CentralDispatch : les agents de certificats installent les certificats sur les backends.",
+    "subtitleBroker": "Les machines qui s'authentifient auprès de CentralDispatch : les clients du brokeur DNS-01 obtiennent leurs certificats par défi DNS-01, sans détenir d'identifiant DNS."
   }
 }

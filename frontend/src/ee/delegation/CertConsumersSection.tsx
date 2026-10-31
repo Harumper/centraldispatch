@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Lot UI-4a — the certificate broker's consumers (machine identities: agents, Dispatchers, standby
- * hosts, other DNS-01 clients) and the broker's refusals outside a perimeter. Reserved to an
- * administrator; a secret is shown once, never again.
+ * Lot UI-4a — the DNS-01 broker's clients and its refusals outside a perimeter. Reserved to an administrator; a secret
+ * is shown once, never again. Lot IA-3a — the « DNS-01 broker clients » section of the TLS page's « Machine identities »
+ * tab (its own Pro module, client delegation): ONLY the broker's real clients — a certificate agent (an identity WITH a
+ * backend) is listed in the agents' section only, never twice.
  */
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -13,6 +14,7 @@ import { domainApi } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import { formatDateTime } from '../../utils/formatDate';
 import ConsumerRow from './ConsumerRow';
+import { consumerKind } from './consumerKind';
 import CreateConsumerForm from './CreateConsumerForm';
 import SecretOnce from './SecretOnce';
 
@@ -21,7 +23,8 @@ export default function CertConsumersSection() {
   const isAdmin = useAuthStore((s) => s.isAdmin());
   const [secret, setSecret] = useState<ConsumerSecret | null>(null);
   const [creating, setCreating] = useState(false);
-  const { data: consumers } = useQuery({ queryKey: ['cert-consumers'], queryFn: certConsumersApi.list, enabled: isAdmin });
+  const { data: all } = useQuery({ queryKey: ['cert-consumers'], queryFn: certConsumersApi.list, enabled: isAdmin });
+  const consumers = all?.filter((c) => consumerKind(c) !== 'AGENT'); // D1: an agent lives in the agents' section only
   const { data: refusals } = useQuery({ queryKey: ['cert-consumers', 'refusals'], queryFn: certConsumersApi.refusals, enabled: isAdmin, refetchInterval: 60_000 });
   const { data: domains } = useQuery({ queryKey: ['domains', 'names'], queryFn: () => domainApi.getDomains().then((r) => (r.data as Array<{ id: string; name: string }>).map((d) => ({ id: d.id, name: d.name }))), enabled: isAdmin });
   return (
