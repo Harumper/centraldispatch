@@ -28,6 +28,7 @@ const consumers = [
   { ...base, id: 'k2', name: 'dispatcher-alpha', instanceId: 'i1', domains: [{ id: 'd2', name: 'api.example.net' }] },
   { ...base, id: 'k3', name: 'ci-runner', domains: [{ id: 'd1', name: 'shop.example.net' }] }, // a DNS-01 client
 ];
+const standby = { ...base, id: 'k4', name: 'standby-a', standbyHost: 'standby-a.lan', custody: 'CENTRAL', domains: [] };
 const renderIt = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><CertConsumersSection /></QueryClientProvider></MemoryRouter>);
 const as = (role: string) => useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role, permissions: ['settings:read', 'settings:write'] } } as never);
 
@@ -99,5 +100,16 @@ describe('CertConsumersSection (lot UI-4a)', () => {
     renderIt();
     expect(screen.getByTestId('consumers-admin-only')).toHaveTextContent('reserved to administrators');
     expect([api.list.mock.calls.length, api.refusals.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  it('lot IA-3b (D2) — « rotate the secret » only for a DNS-01 client: never a standby host (mTLS), never a Dispatcher (CD\'s own)', async () => {
+    api.list.mockResolvedValue([...consumers, standby]);
+    renderIt();
+    const rows = await screen.findAllByTestId('consumer-row');
+    const byName = (n: string) => rows.find((r) => r.textContent?.includes(n))!;
+    expect(within(byName('ci-runner')).getByRole('button', { name: 'Rotate the secret' })).toBeInTheDocument();
+    expect(within(byName('standby-a')).queryByRole('button', { name: 'Rotate the secret' })).toBeNull();
+    expect(within(byName('standby-a')).getByRole('button', { name: 'Revoke' })).toBeInTheDocument(); // still revocable
+    expect(within(byName('dispatcher-alpha')).queryAllByRole('button')).toEqual([]);
   });
 });

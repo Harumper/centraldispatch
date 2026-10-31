@@ -112,7 +112,12 @@
     "failing_one": "{{count}} failing",
     "failing_other": "{{count}} failing",
     "outside_one": "{{count}} out of perimeter",
-    "outside_other": "{{count}} out of perimeter"
+    "outside_other": "{{count}} out of perimeter",
+    "connected": "Connected",
+    "lastSeen": "Last seen: {{at}}",
+    "neverSeen": "Never connected",
+    "serves": "Domains served:",
+    "noDomain": "no domain attached"
   },
   "coverage": {
     "mark": "agent",

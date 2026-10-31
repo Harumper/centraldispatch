@@ -112,7 +112,12 @@
     "failing_one": "{{count}} en échec",
     "failing_other": "{{count}} en échec",
     "outside_one": "{{count}} hors périmètre",
-    "outside_other": "{{count}} hors périmètre"
+    "outside_other": "{{count}} hors périmètre",
+    "connected": "Connecté",
+    "lastSeen": "Dernière connexion : {{at}}",
+    "neverSeen": "Jamais connecté",
+    "serves": "Domaines servis :",
+    "noDomain": "aucun domaine rattaché"
   },
   "coverage": {
     "mark": "agent",

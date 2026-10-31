@@ -12,11 +12,13 @@ import type { Agent } from './agentApi';
 
 const st = vi.hoisted(() => ({ role: 'ADMIN', features: { agent: true, delegation: true }, agents: [] as unknown[], list: vi.fn() }));
 vi.mock('./agentApi', async (orig) => ({ ...(await orig<typeof import('./agentApi')>()), agentApi: { list: async () => { st.list(); return st.agents; } } }));
+vi.mock('../../services/api', () => ({ domainApi: { getDomains: async () => ({ data: [{ id: 'dom1', name: 'nas.example.net' }, { id: 'dom2', name: 'files.example.net' }] }) } }));
 vi.mock('../../stores/authStore', () => ({ useAuthStore: (sel: (s: unknown) => unknown) => sel({ isAdmin: () => st.role === 'ADMIN' }) }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, masterHa: false, ...st.features }) }));
 vi.mock('../../eeModules', () => ({ eeLazy: (_m: string, name: string) => () => <div data-testid={`ee-${name}`} /> }));
-vi.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t: (k: string, o?: { count?: number }) => (o?.count !== undefined ? `${k}:${o.count}` : k) }) }));
+vi.mock('react-i18next', () => ({ initReactI18next: { type: '3rdParty', init: () => {} }, useTranslation: () => ({ t: (k: string, o?: { count?: number; at?: string }) => (o?.count !== undefined ? `${k}:${o.count}` : o?.at ? `${k}:${o.at}` : k) }) }));
 const { default: AgentsPage } = await import('./AgentIdentities');
+vi.mock('../../utils/formatDate', () => ({ formatDateTime: (d: string) => `at:${d}` }));
 
 const agent = (id: string, over: Partial<Agent> = {}): Agent => ({
   id, name: `agent:${id}`, backendId: 'b', revokedAt: null, lastUsedAt: null, agentVersion: '0.3.0', agentHost: `${id}.lan`, agentPlatform: 'linux-amd64',
@@ -35,8 +37,8 @@ describe('the agents\' section', () => {
       agent('a2', { health: 'offline', agentVersion: null, agentDeployments: [dep({ outOfPerimeter: true })] as Agent['agentDeployments'] }),
     ];
     renderIt();
-    const rows = await screen.findAllByTestId('agent-row');
-    expect(rows.map((r) => r.getAttribute('href'))).toEqual(['/agents/a1', '/agents/a2']);
+    expect((await screen.findAllByTestId('agent-row')).map((r) => r.getAttribute('href'))).toEqual(['/agents/a1', '/agents/a2']); // the name → its page
+    const rows = screen.getAllByTestId('agent-row-item'); // lot IA-3b: the row holds the name link and the domain links
     expect(within(rows[0]).getByTestId('agent-row-health')).toHaveTextContent('health.healthy');
     expect(within(rows[0]).getByTestId('agent-row-health').className).toContain('badge-success');
     expect(within(rows[1]).queryByTestId('agent-row-custody')).toBeNull(); // agents are CENTRAL only: no mode to show
@@ -52,4 +54,20 @@ describe('the agents\' section', () => {
     expect(await screen.findByTestId('agents-empty')).toBeInTheDocument();
   });
 
+
+  it('lot IA-3b (T5) — supervision: connection, version, the domains it serves as links to their Termination tab; no attachment created here', async () => {
+    st.agents = [
+      agent('a1', { online: true, agentDeployments: [dep({ id: 'x1', domainId: 'dom1' }), dep({ id: 'x2', domainId: 'dom2' })] as Agent['agentDeployments'] }),
+      agent('a2', { online: false, lastUsedAt: '2026-10-30T10:00:00Z', agentVersion: null, agentDeployments: [] }),
+    ];
+    renderIt();
+    const items = await screen.findAllByTestId('agent-row-item');
+    expect(within(items[0]).getByTestId('agent-row-seen')).toHaveTextContent('list.connected');
+    expect(within(items[0]).getByTestId('agent-row-version')).toHaveTextContent('v0.3.0');
+    expect(await within(items[0]).findByRole('link', { name: 'nas.example.net' })).toHaveAttribute('href', '/certificates/domain/dom1?tab=termination');
+    expect(within(items[0]).getByRole('link', { name: 'files.example.net' })).toHaveAttribute('href', '/certificates/domain/dom2?tab=termination');
+    expect(within(items[1]).getByTestId('agent-row-seen')).toHaveTextContent('list.lastSeen:at:2026-10-30T10:00:00Z');
+    expect(within(items[1]).getByTestId('agent-row-domains')).toHaveTextContent('list.noDomain');
+    expect(screen.queryAllByRole('button')).toEqual([]); // no attach / create here (the domain's Termination tab does it)
+  });
 });

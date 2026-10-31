@@ -104,9 +104,7 @@
     "copied": "Secret copied",
     "secretDone": "I copied the secret",
     "refusals": "Broker refusals (outside a perimeter)",
-    "noRefusal": "No refusal recorded.",
-    "agentHome": "Certificate agent: its perimeter, deployments and revocation are managed on its page.",
-    "openAgent": "Open the agent's page"
+    "noRefusal": "No refusal recorded."
   },
   "backendGrants": {
     "title": "Granted backends",
