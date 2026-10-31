@@ -26,12 +26,13 @@ vi.mock('../../services/api', () => ({
 }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
+vi.mock('../services/PostureBadge', () => ({ default: () => <span data-testid="posture-badge" /> })); // lot IA-2b: its own tests
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, agent: false, masterHa: false }) })); // lot T1: the tab reads the modules (the agent coverage marks)
 
 const domain = (over: Record<string, unknown> = {}) => ({ id: 'd1', name: 'shop.example.net', traefikId: 'disp', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], acmeCredentialId: null, tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER', ...over });
-const view = (d: Record<string, unknown>) => ({ domain: d, cert: { tone: 'ok', status: 'OK', notAfter: null, managed: [] }, termination: { wish: d.tlsTermination, active: d.tlsTerminationActive, handover: false }, waf: { on: false, mode: null, level: null }, backend: { head: null, services: [] } }) as unknown as DomainTls;
-const renderIt = (d = domain()) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><AxisHost v={view(d)} /></MemoryRouter></QueryClientProvider>);
+const view = (d: Record<string, unknown>, services: unknown[] = []) => ({ domain: d, cert: { tone: 'ok', status: 'OK', notAfter: null, managed: [] }, termination: { wish: d.tlsTermination, active: d.tlsTerminationActive, handover: false }, waf: { on: false, mode: null, level: null }, backend: { head: null, services } }) as unknown as DomainTls;
+const renderIt = (d = domain(), services: unknown[] = []) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><AxisHost v={view(d, services)} /></MemoryRouter></QueryClientProvider>);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -160,5 +161,19 @@ describe('axis A in the TLS home', () => {
     await waitFor(() => expect(screen.getByRole('radio', { name: 'domains:termination.DISPATCHER' })).toBeEnabled());
     expect(screen.queryByTestId('termination-card-dispatcher-reason')).toBeNull();
     expect(api.updateDomain).not.toHaveBeenCalled();
+  });
+
+  it('lot IA-2b — Q2 per service is READ + LINKS (the hop is set on each service: no domain-level control); Q1 never offers an AGENT value', async () => {
+    renderIt(domain(), [{ service: { id: 's1', name: 'web' }, posture: { head: { kind: 'verified' } } }]);
+    const q2 = await screen.findByTestId('termination-q2-block');
+    expect(q2).toHaveTextContent('certificates:house.axisA.q2');
+    const perService = within(q2).getByTestId('q2-per-service');
+    expect(within(perService).getByTestId('q2-service')).toHaveTextContent('web');
+    expect(within(perService).getByTestId('q2-service-link')).toHaveAttribute('href', '/services/s1?tab=backends');
+    expect(within(perService).getByTestId('q2-open-diagnostic')).toHaveAttribute('href', '/certificates/domain/d1?tab=diagnostic');
+    for (const role of ['checkbox', 'radio', 'combobox', 'textbox', 'switch']) expect(within(perService).queryAllByRole(role)).toHaveLength(0);
+    const values = within(screen.getByTestId('termination-q1')).getAllByRole('radio').map((r) => (r as HTMLInputElement).value);
+    expect(values).toEqual(['MASTER', 'DISPATCHER', 'BACKEND']); // never an AGENT value; BACKEND is the passthrough, to come
+    expect(screen.getByRole('radio', { name: 'domains:termination.BACKEND' })).toBeDisabled();
   });
 });

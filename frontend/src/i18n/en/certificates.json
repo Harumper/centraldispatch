@@ -36,7 +36,7 @@
   "cran": {
     "MASTER": "Master",
     "DISPATCHER": "Dispatcher",
-    "BACKEND": "Backend (agent)",
+    "BACKEND": "Backend: agent's certificate",
     "unknown": "No domain",
     "handover": "to {{wish}}",
     "handoverTitle": "Handover in progress: {{wish}} wanted, TLS still ends on {{active}} (waiting for the certificate)"
@@ -271,7 +271,11 @@
       },
       "unifiedTitle": "Termination and hop to the backend",
       "q1": "Where is the public TLS decrypted?",
-      "q2": "How does the traffic reach the backend?"
+      "q2": "How does the traffic reach the backend?",
+      "q2PerService": "Per service",
+      "q2PerServiceHelp": "The hop to the backend is set on each service (junction verification, « skip verification »): read only here.",
+      "q2Service": "Set on the service",
+      "q2Diagnostic": "See the diagnostic"
     },
     "cert": {
       "none": "No TLS for this domain (certificate type « none »).",

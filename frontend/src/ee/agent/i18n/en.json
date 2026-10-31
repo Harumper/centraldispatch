@@ -97,7 +97,7 @@
   },
   "canvas": {
     "agent": "agent {{name}}",
-    "lockCentral": "TLS ends at the backend — CentralDispatch's key pushed",
+    "lockCentral": "Agent's certificate on the backend (hop to the backend encrypted) — CentralDispatch's key pushed",
     "servedBy": "served by",
     "pathCentral": "{{challenge}} · key →"
   },
@@ -119,8 +119,8 @@
   "coverage": {
     "mark": "agent",
     "markTitle": "A certificate agent covers this domain",
-    "title": "Covered by a certificate agent",
-    "help": "The agent(s) installing a certificate of this domain on a backend. This does not change where public TLS ends.",
+    "title": "Re-encrypted, certificate installed by an agent",
+    "help": "This domain's lever: an agent installs this domain's certificate on the backend, the hop to the backend is then encrypted and verified. The public TLS is still decrypted where the previous question says.",
     "backend": "on backend {{name}}",
     "notInstalled": "not installed yet",
     "installed": "installed",

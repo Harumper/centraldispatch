@@ -5,7 +5,7 @@
  * never in the core edition. The termination itself is untouched: the pill still says MASTER / DISPATCHER.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
@@ -49,6 +49,9 @@ describe('lot T1 — agent coverage marks (core side)', () => {
     const section = await screen.findByTestId('axis-a-termination');
     expect(section.querySelector('[data-testid="ee-AgentCoverageMark"]')).toHaveAttribute('data-domain', 'd1');
     expect(section.querySelector('[data-testid="ee-DomainAgentCoverage"]')).toHaveAttribute('data-domain', 'd1');
+    // lot IA-2b: the agent is Q2's option (« re-encrypted, certificate installed by an agent »), never a Q1 termination
+    expect(within(screen.getByTestId('termination-q2-block')).getByTestId('ee-DomainAgentCoverage')).toBeInTheDocument();
+    expect(within(screen.getByTestId('termination-q1-block')).queryByTestId('ee-DomainAgentCoverage')).toBeNull();
     // lot T3.2: the attachment gets the domain's name and the backends its services reach, once each
     const attach = section.querySelector('[data-testid="ee-DomainAgentCoverage"]')!;
     expect(attach).toHaveAttribute('data-name', 'shop.example.net');

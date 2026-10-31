@@ -5,6 +5,7 @@
  *  - G2 the Dispatcher is never a « répartiteur » (that word is the load balancer's);
  *  - G3 « garde » (custody) is a noun, never the verb of a termination / key sentence;
  *  - G4 the back leg is « saut vers le backend » — no « axe A/B », « patte arrière », « bridging », « re-chiffrement »;
+ *  - A2 (lot IA-2b) a cert agent never « ends » TLS: its certificate encrypts the hop to the backend (« re-chiffré »);
  *  - every $t(glossary:…) reference exists, the glossary is used by the screens, and the real i18n resolves the nesting.
  * The CLI commands and code identifiers are not UI text and are not checked here.
  */
@@ -33,12 +34,14 @@ const RULES: Record<'fr' | 'en', Array<{ name: string; bad: RegExp; unless?: Reg
     { name: 'G1 « délégation » non qualifiée', bad: /délégation/i, unless: QUALIFIED },
     { name: 'G2 « répartiteur » pour le Dispatcher', bad: /répartiteur(?! de charge)/i, allow: ['canvas:entity.loadBalancer', 'glossary:terms.dispatcher.def'] },
     { name: 'G3 « garde » employé comme verbe', bad: /\bgarde (donc|leurs|la terminaison)|garder le Master/i },
-    { name: 'G4 ancien nom du saut vers le backend', bad: /axe [AB]\b|patte arrière|bridging|re-chiffr/i },
+    { name: 'G4 ancien nom du saut vers le backend', bad: /axe [AB]\b|patte arrière|bridging|re-chiffrement/i },
+    { name: 'A2 l\'agent présenté comme une terminaison', bad: /agent.*(se termine|termine) sur le backend|(se termine|termine) sur le backend.*agent/i },
   ],
   en: [
     { name: 'G1 unqualified « delegation »', bad: /delegation/i, unless: QUALIFIED },
     { name: 'G3 custody as a verb', bad: /keeps (the TLS termination|their keys)|keeping the Master/i },
-    { name: 'G4 old name of the hop to the backend', bad: /axis [AB]\b|back leg|bridging|re-encrypt/i },
+    { name: 'G4 old name of the hop to the backend', bad: /axis [AB]\b|back leg|bridging|re-encryption/i },
+    { name: 'A2 the agent presented as a termination', bad: /agent.*(ends|terminates) (at|on) the backend|(ends|terminates) (at|on) the backend.*agent/i },
   ],
 };
 
@@ -65,5 +68,7 @@ describe('glossary and vocabulary (lot IA-0a)', () => {
     expect(i18n.t('certificates:house.col.backend', { lng: 'en' })).toBe('Hop to the backend');
     expect(i18n.t('settings:subsections.certificates.emission', { lng: 'fr' })).toBe('Émission (réglages communs)');
     expect(i18n.t('certificates:house.axisA.emission', { lng: 'fr' })).toBe('Certificat de ce domaine');
+    expect(i18n.t('certificates:cran.BACKEND', { lng: 'fr' })).toBe("Backend : certificat de l'agent"); // lot IA-2b (A2): never a termination
+    expect(i18n.t('certificates:cran.BACKEND', { lng: 'en' })).toBe("Backend: agent's certificate");
   });
 });

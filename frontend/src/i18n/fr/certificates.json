@@ -36,7 +36,7 @@
   "cran": {
     "MASTER": "Master",
     "DISPATCHER": "Dispatcher",
-    "BACKEND": "Backend (agent)",
+    "BACKEND": "Backend : certificat de l'agent",
     "unknown": "Aucun domaine",
     "handover": "vers {{wish}}",
     "handoverTitle": "Bascule en cours : souhaité {{wish}}, le TLS se termine encore sur {{active}} (en attente du certificat)"
@@ -271,7 +271,11 @@
       },
       "unifiedTitle": "Terminaison et saut vers le backend",
       "q1": "Où le TLS public est-il déchiffré ?",
-      "q2": "Comment le trafic rejoint-il le backend ?"
+      "q2": "Comment le trafic rejoint-il le backend ?",
+      "q2PerService": "Par service",
+      "q2PerServiceHelp": "Le saut vers le backend se règle sur chaque service (vérification de la jonction, « ignorer la vérification ») : en lecture ici.",
+      "q2Service": "Régler sur le service",
+      "q2Diagnostic": "Voir le diagnostic"
     },
     "cert": {
       "none": "Pas de TLS pour ce domaine (type de certificat « aucun »).",

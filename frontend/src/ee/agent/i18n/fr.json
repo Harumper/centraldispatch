@@ -97,7 +97,7 @@
   },
   "canvas": {
     "agent": "agent {{name}}",
-    "lockCentral": "Le TLS se termine sur le backend — clé de CentralDispatch poussée",
+    "lockCentral": "Certificat de l'agent sur le backend (saut vers le backend chiffré) — clé de CentralDispatch poussée",
     "servedBy": "servi par",
     "pathCentral": "{{challenge}} · clé →"
   },
@@ -119,8 +119,8 @@
   "coverage": {
     "mark": "agent",
     "markTitle": "Un agent de certificats couvre ce domaine",
-    "title": "Couvert par un agent de certificats",
-    "help": "Le ou les agents qui installent un certificat de ce domaine sur un backend. Cela ne change pas l'endroit où finit le TLS public.",
+    "title": "Re-chiffré, certificat posé par un agent",
+    "help": "Le levier de ce domaine : un agent installe sur le backend le certificat de ce domaine, le saut vers le backend est alors chiffré et vérifié. Le TLS public reste déchiffré là où l'indique la question précédente.",
     "backend": "sur le backend {{name}}",
     "notInstalled": "pas encore installé",
     "installed": "installé",
