@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Maison TLS — the « Backends » tab of a domain (axis B), CONSULT + link: its services with their posture badge
- * (brique 1) and recommendation chip (brique 5); a service's link opens its Backends tab, where it is managed.
+ * Maison TLS — the posture of a domain's hop to the backend, per service (lot IA-1b: in the Diagnostic tab, below the
+ * Transit graph), CONSULT + links: its posture badge (brique 1) and recommendation chip (brique 5), and the TWO places that
+ * set that hop's verification (E1, E2): the service's Backends tab (strict verification, probe) and its General tab
+ * (« skip verification », insecureSkipVerify).
  */
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +23,10 @@ export default function TlsBackendsPanel({ v }: { v: DomainTls }) {
               <Link to={`/services/${service.id}?tab=backends`} className="text-link hover:text-link-hover min-w-[10rem]">{service.name}</Link>
               <PostureBadge posture={posture} />
               <PostureRecoChip serviceId={service.id} summary={reco} />
+              <span className="ml-auto flex flex-wrap gap-x-3 text-xs">
+                <Link to={`/services/${service.id}?tab=backends`} className="text-link hover:text-link-hover" data-testid="tls-service-strict">{t('house.diagnostic.strict')}</Link>
+                <Link to={`/services/${service.id}?tab=general`} className="text-link hover:text-link-hover" data-testid="tls-service-skip">{t('house.diagnostic.skip')}</Link>
+              </span>
             </li>
           ))}
         </ul>

@@ -250,7 +250,7 @@
     "noManaged": "Aucun certificat de l'inventaire CentralDispatch ne couvre ce domaine (il peut être émis par Traefik ACME).",
     "handover": "Bascule en cours : le TLS termine encore sur {{from}}, la cible est {{to}}.",
     "noServices": "Aucun service routé sur ce domaine.",
-    "backendHelp": "Le lien du service ouvre son onglet Backends : sonde, vérification stricte et recommandations.",
+    "backendHelp": "La vérification stricte et la sonde se règlent dans l'onglet Backends du service ; « ignorer la vérification » (insecureSkipVerify) dans son onglet Général.",
     "axisA": {
       "where": "Où le TLS termine",
       "masterOnly": "Ce domaine termine son TLS sur le Master : la terminaison au Dispatcher n'est possible que pour un domaine Let's Encrypt servi par un Dispatcher derrière un Master.",
@@ -290,7 +290,41 @@
     "unsavedTitle": "Modifications non enregistrées",
     "unsavedText": "L'onglet Terminaison a des modifications non enregistrées. Quitter la page les abandonne.",
     "unsavedConfirm": "Quitter sans enregistrer",
-    "globalSettings": "Réglages globaux"
+    "globalSettings": "Réglages globaux",
+    "protections": {
+      "lanOnly": "lan-only (accès LAN / VPN seulement)",
+      "lan": {
+        "on": "Actif",
+        "optedOut": "Désactivé par exception",
+        "public": "Sans objet",
+        "onHelp": "Ce domaine est résolu par le DNS interne : ses routeurs n'acceptent que les sources des plages ci-dessous (403 sinon).",
+        "optedOutHelp": "Domaine résolu par le DNS interne, mais l'exception « accès hors LAN » est cochée : il est joignable de partout.",
+        "publicHelp": "Domaine public (aucune zone DNS interne) : pas de filtrage lan-only.",
+        "ranges": "Plages acceptées",
+        "defaults": "plages par défaut",
+        "appliedBy": "Appliqué par",
+        "by": {
+          "MASTER": "le Master",
+          "DISPATCHER": "le Dispatcher (adresse réelle via PROXY v2)"
+        },
+        "editException": "Modifier l'exception (onglet Général du domaine)",
+        "editRanges": "Modifier les plages (Réglages › DNS)"
+      },
+      "redirects": "Redirections",
+      "forceHttps": "Redirection HTTP → HTTPS",
+      "wwwLabel": "Redirection www / apex",
+      "www": {
+        "NONE": "Aucune",
+        "APEX_TO_WWW": "{{name}} → www.{{name}}",
+        "WWW_TO_APEX": "www.{{name}} → {{name}}"
+      },
+      "editRedirects": "Modifier les redirections (onglet Général du domaine)"
+    },
+    "diagnostic": {
+      "services": "$t(glossary:terms.backendHop.label) — par service",
+      "strict": "Vérification stricte (onglet Backends)",
+      "skip": "Ignorer la vérification (onglet Général)"
+    }
   },
   "redundant": {
     "label": "redondant · couvert par {{cover}}",

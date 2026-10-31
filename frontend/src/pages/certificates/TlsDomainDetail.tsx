@@ -17,7 +17,6 @@ import { ArrowTopRightOnSquareIcon, ArrowsRightLeftIcon, DocumentCheckIcon, Glob
 import DetailLayout from '../../components/DetailLayout';
 import { useConfirm } from '../../hooks/useConfirm';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
-import DomainWafTab from '../domains/DomainWafTab';
 import { useTlsHouse } from './useTlsHouse';
 import { useAxisAForm } from './useAxisAForm';
 import { CertPill, TerminationPill, WafPill, BackendPill } from './tlsLook';
@@ -25,8 +24,8 @@ import { AgentCoverageMark, useAgentCoverageShown } from './useAgentCoverage';
 import TlsCertBlock from './TlsCertBlock';
 import TlsAxisA from './TlsAxisA';
 import AxisSaveBar from './AxisSaveBar';
-import TlsBackendsPanel from './TlsBackendsPanel';
-import TransitTlsSection from '../domains/transit/TransitTlsSection';
+import TlsProtections from './TlsProtections';
+import TlsDiagnostic from './TlsDiagnostic';
 import type { DomainTls } from '../../lib/tlsHouse';
 
 export type TabKey = 'certificate' | 'termination' | 'protections' | 'diagnostic';
@@ -84,8 +83,8 @@ function DomainTlsTabs({ v }: { v: DomainTls }) {
       tabs={{ items: TABS.map(({ key, icon }) => ({ key, icon, label: t(`house.tab.${key}`) })), active: tab, onChange: (k) => open(k as TabKey) }}>
       <Panel k="certificate" tab={tab} visited={visited} testId="tls-block-cert"><div className="space-y-6"><TlsCertBlock v={v} /><TlsAxisA v={v} f={f} part="certificate" /></div></Panel>
       <Panel k="termination" tab={tab} visited={visited} testId="tls-block-termination"><TlsAxisA v={v} f={f} part="termination" onOpenTab={open} /></Panel>
-      <Panel k="protections" tab={tab} visited={visited} testId="tls-block-protections"><DomainWafTab domain={v.domain} /></Panel>
-      <Panel k="diagnostic" tab={tab} visited={visited} testId="tls-block-diagnostic"><div className="space-y-6"><TransitTlsSection domain={v.domain} /><TlsBackendsPanel v={v} /></div></Panel>
+      <Panel k="protections" tab={tab} visited={visited} testId="tls-block-protections"><TlsProtections v={v} /></Panel>
+      <Panel k="diagnostic" tab={tab} visited={visited} testId="tls-block-diagnostic"><TlsDiagnostic v={v} /></Panel>
       {(tab === 'certificate' || tab === 'termination') && <AxisSaveBar f={f} />}
     </DetailLayout>
   );

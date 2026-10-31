@@ -250,7 +250,7 @@
     "noManaged": "No CentralDispatch inventory certificate covers this domain (it may be issued by Traefik ACME).",
     "handover": "Handover running: TLS still ends on {{from}}, the target is {{to}}.",
     "noServices": "No service routed on this domain.",
-    "backendHelp": "The service link opens its Backends tab: probe, strict verification and recommendations.",
+    "backendHelp": "Strict verification and the probe are set in the service's Backends tab; « skip verification » (insecureSkipVerify) in its General tab.",
     "axisA": {
       "where": "Where TLS ends",
       "masterOnly": "This domain ends its TLS on the Master: ending it on the Dispatcher is only possible for a Let's Encrypt domain served by a Dispatcher behind a Master.",
@@ -290,7 +290,41 @@
     "unsavedTitle": "Unsaved changes",
     "unsavedText": "The Termination tab has unsaved changes. Leaving the page discards them.",
     "unsavedConfirm": "Leave without saving",
-    "globalSettings": "Global settings"
+    "globalSettings": "Global settings",
+    "protections": {
+      "lanOnly": "lan-only (LAN / VPN access only)",
+      "lan": {
+        "on": "On",
+        "optedOut": "Off by exception",
+        "public": "Not applicable",
+        "onHelp": "This domain is resolved by the internal DNS: its routers only accept sources from the ranges below (403 otherwise).",
+        "optedOutHelp": "Resolved by the internal DNS, but the « access from outside the LAN » exception is ticked: it is reachable from anywhere.",
+        "publicHelp": "Public domain (no internal DNS zone): no lan-only filtering.",
+        "ranges": "Accepted ranges",
+        "defaults": "default ranges",
+        "appliedBy": "Applied by",
+        "by": {
+          "MASTER": "the Master",
+          "DISPATCHER": "the Dispatcher (real address through PROXY v2)"
+        },
+        "editException": "Change the exception (domain's General tab)",
+        "editRanges": "Change the ranges (Settings › DNS)"
+      },
+      "redirects": "Redirections",
+      "forceHttps": "HTTP → HTTPS redirect",
+      "wwwLabel": "www / apex redirect",
+      "www": {
+        "NONE": "None",
+        "APEX_TO_WWW": "{{name}} → www.{{name}}",
+        "WWW_TO_APEX": "www.{{name}} → {{name}}"
+      },
+      "editRedirects": "Change the redirections (domain's General tab)"
+    },
+    "diagnostic": {
+      "services": "$t(glossary:terms.backendHop.label) — per service",
+      "strict": "Strict verification (Backends tab)",
+      "skip": "Skip verification (General tab)"
+    }
   },
   "redundant": {
     "label": "redundant · covered by {{cover}}",

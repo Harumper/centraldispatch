@@ -46,6 +46,8 @@ const IDENTICAL_OK = new Set<string>([
   'docs.json:backends.examplePostgres',
   'domains.json:routes.count_other',        // « routes » identique en fr
   'domains.json:certMode.DNS_WILDCARD.name',// nom du challenge
+  'certificates.json:house.protections.www.APEX_TO_WWW', // lot IA-1b: « {{name}} → www.{{name}} », a format, not a sentence
+  'certificates.json:house.protections.www.WWW_TO_APEX',
   'services.json:wizardOptions.tagsPlaceholder', // exemple
   'settings.json:keycloak.guide.redirectLabel',  // libellé exact du champ Keycloak
   'settings.json:acmeSection.title',        // ACME / Let's Encrypt
