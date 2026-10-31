@@ -5,7 +5,9 @@
  * the secret (shown once), revoke (confirmed: its live channel is cut). A Dispatcher's identity is
  * CD's own: read only. Lot IA-3a: a certificate agent is never listed here (its own section). Lot IA-3b (D2): « rotate
  * the secret » only where a secret authenticates — a DNS-01 client; a standby host authenticates by mTLS (the agent
- * channel): rotating its HTTP secret would do nothing, so it is not offered.
+ * channel): rotating its HTTP secret would do nothing, so it is not offered. Lot D3 (b): a standby host keeps its ONE
+ * identity action here — revocation; it has no broker perimeter (« edit the perimeter » not offered), its topology is
+ * read in Settings › System › HA (linked).
  */
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -16,7 +18,9 @@ import { certConsumersApi, type CertConsumer, type ConsumerSecret } from './dele
 import { consumerKind, managed } from './consumerKind';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { formatDateTime } from '../../utils/formatDate';
+import { Link } from 'react-router-dom';
 import DomainPicker from './DomainPicker';
+import { subsectionPath } from '../../lib/settingsSections';
 
 const btn = 'px-2 py-1 text-xs rounded-lg disabled:opacity-50';
 
@@ -33,6 +37,7 @@ export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer;
   const revoked = !!c.revokedAt;
   const editable = !revoked && !managed(c);
   const rotatable = consumerKind(c) === 'BROKER'; // D2: a secret means something to a DNS-01 client only (mTLS otherwise)
+  const standby = consumerKind(c) === 'STANDBY'; // D3 (b): revocation only — no broker perimeter
   return (
     <li className="py-3 space-y-2" data-testid="consumer-row">
       <div className="flex flex-wrap items-center gap-2">
@@ -42,7 +47,9 @@ export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer;
         <span className={clsx('text-xs px-2 py-0.5 rounded', revoked ? 'badge-danger' : 'badge-success')} data-testid="consumer-state">{t(revoked ? 'consumers.stateRevoked' : 'consumers.stateActive')}</span>
         {c.agentVersion && <span className="text-xs text-content-muted">{t('consumers.agent', { version: c.agentVersion, host: c.agentHost ?? '—' })}</span>}
       </div>
-      <p className="text-xs text-content-secondary break-all">{t('consumers.perimeter')} : {c.domains.map((d) => d.name).join(', ') || '—'}</p>
+      {standby
+        ? <p className="text-xs text-content-secondary" data-testid="consumer-standby-note">{t('consumers.standbyNote')}{' '}<Link to={subsectionPath('system', 'ha')} className="text-link hover:text-link-hover">{t('consumers.standbyHa')} →</Link></p>
+        : <p className="text-xs text-content-secondary break-all">{t('consumers.perimeter')} : {c.domains.map((d) => d.name).join(', ') || '—'}</p>}
       <p className="text-xs text-content-muted">{t('consumers.lastUsed', { at: c.lastUsedAt ? formatDateTime(c.lastUsedAt) : '—' })}</p>
       {c.lastAuthFailureAt && <p className="text-xs text-danger break-all">{t('consumers.lastRefused', { at: formatDateTime(c.lastAuthFailureAt), why: c.lastAuthFailure ?? '' })}</p>}
       {managed(c) && <p className="text-xs text-content-muted">{t('consumers.managed')}</p>}
@@ -65,7 +72,7 @@ export default function ConsumerRow({ c, domains, onSecret }: { c: CertConsumer;
       )}
       {editable && !editing && !confirmRevoke && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={`${btn} bg-surface-tertiary text-content-primary`} onClick={() => setEditing(c.domains.map((d) => d.id))}>{t('consumers.editPerimeter')}</button>
+          {!standby && <button type="button" className={`${btn} bg-surface-tertiary text-content-primary`} onClick={() => setEditing(c.domains.map((d) => d.id))}>{t('consumers.editPerimeter')}</button>}
           {rotatable && <button type="button" className={`${btn} bg-surface-tertiary text-content-primary`} disabled={rotate.isPending} onClick={() => rotate.mutate()}>{t('consumers.rotate')}</button>}
           <button type="button" className={`${btn} btn-danger`} onClick={() => setConfirmRevoke(true)}>{t('consumers.revoke')}</button>
         </div>

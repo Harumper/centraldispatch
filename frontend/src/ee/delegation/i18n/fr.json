@@ -104,7 +104,9 @@
     "copied": "Secret copié",
     "secretDone": "J'ai copié le secret",
     "refusals": "Refus du brokeur (hors périmètre)",
-    "noRefusal": "Aucun refus enregistré."
+    "noRefusal": "Aucun refus enregistré.",
+    "standbyNote": "Hôte de secours d'un Master (membre HA) : pas de périmètre de brokeur ; sa topologie se lit dans",
+    "standbyHa": "Système › HA"
   },
   "backendGrants": {
     "title": "Backends accordés",

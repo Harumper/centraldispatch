@@ -104,7 +104,9 @@
     "copied": "Secret copied",
     "secretDone": "I copied the secret",
     "refusals": "Broker refusals (outside a perimeter)",
-    "noRefusal": "No refusal recorded."
+    "noRefusal": "No refusal recorded.",
+    "standbyNote": "A Master's standby host (HA member): no broker perimeter; its topology is read in",
+    "standbyHa": "System › HA"
   },
   "backendGrants": {
     "title": "Granted backends",

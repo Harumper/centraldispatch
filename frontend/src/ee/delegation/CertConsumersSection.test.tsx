@@ -110,6 +110,10 @@ describe('CertConsumersSection (lot UI-4a)', () => {
     expect(within(byName('ci-runner')).getByRole('button', { name: 'Rotate the secret' })).toBeInTheDocument();
     expect(within(byName('standby-a')).queryByRole('button', { name: 'Rotate the secret' })).toBeNull();
     expect(within(byName('standby-a')).getByRole('button', { name: 'Revoke' })).toBeInTheDocument(); // still revocable
+    // D3 (b): its ONE identity action is revocation — no broker perimeter to edit; its topology lives in System › HA
+    expect(within(byName('standby-a')).queryByRole('button', { name: 'Edit the perimeter' })).toBeNull();
+    expect(within(byName('standby-a')).getByRole('link', { name: /System › HA/ })).toHaveAttribute('href', '/settings/system/ha');
+    expect(within(byName('ci-runner')).getByRole('button', { name: 'Edit the perimeter' })).toBeInTheDocument();
     expect(within(byName('dispatcher-alpha')).queryAllByRole('button')).toEqual([]);
   });
 });

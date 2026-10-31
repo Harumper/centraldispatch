@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
 import HaStatusSection from './HaStatusSection';
 import type { HaStatus } from './haApi';
@@ -19,7 +20,7 @@ const on: HaStatus = {
     replicas: [{ name: 'traefik-master', server: 'r1', state: 'running', edge: ['UP'] }, { name: 'traefik-master-r2', server: 'r2', state: 'running', edge: ['MAINT'] }],
     standby: [{ id: 's1', name: 'standby-b', online: false, revoked: false, agentVersion: null, host: null, lastSeenAt: null, lastSyncAt: null, lastError: 'digest mismatch' }] }],
 };
-const renderIt = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><HaStatusSection /></QueryClientProvider>);
+const renderIt = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><HaStatusSection /></QueryClientProvider></MemoryRouter>);
 const as = (role: string) => useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role } } as never);
 
 describe('HaStatusSection (lot UI-4c)', () => {
@@ -87,5 +88,17 @@ describe('HaStatusSection (lot UI-4c)', () => {
     expect(await screen.findByTestId('ha-standby-facts')).toHaveTextContent('10.0.0.9');
     expect(screen.getByTestId('ha-standby-facts')).toHaveTextContent('1.4.0');
     expect(screen.getByTestId('ha-status').innerHTML).not.toMatch(/text-yellow|bg-yellow|text-purple/);
+  });
+
+  it('D3 (b) — HA is the topology (members, read only); a standby host\'s revocation is in Machine identities, linked for an admin', async () => {
+    api.status.mockResolvedValue(on);
+    const { unmount } = renderIt();
+    expect(await screen.findByTestId('ha-standby-identities')).toHaveAttribute('href', '/certificates?view=identities');
+    expect(screen.queryByRole('button', { name: /revoke/i })).toBeNull(); // no identity action here
+    unmount();
+    as('OPERATOR');
+    renderIt();
+    await screen.findByTestId('ha-standby');
+    expect(screen.queryByTestId('ha-standby-identities')).toBeNull();
   });
 });

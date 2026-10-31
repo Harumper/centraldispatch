@@ -20,7 +20,8 @@
     "online": "en ligne",
     "offline": "hors ligne",
     "revoked": "révoqué",
-    "facts": "hôte {{host}}, agent {{agent}}, vu {{seen}}"
+    "facts": "hôte {{host}}, agent {{agent}}, vu {{seen}}",
+    "manage": "Révoquer un hôte de secours : Identités machine"
   },
   "canvas": {
     "edge": "Edge HAProxy",

@@ -20,7 +20,8 @@
     "online": "online",
     "offline": "offline",
     "revoked": "revoked",
-    "facts": "host {{host}}, agent {{agent}}, seen {{seen}}"
+    "facts": "host {{host}}, agent {{agent}}, seen {{seen}}",
+    "manage": "Revoke a standby host: Machine identities"
   },
   "canvas": {
     "edge": "HAProxy edge",
