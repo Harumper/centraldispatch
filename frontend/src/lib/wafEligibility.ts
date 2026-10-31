@@ -17,17 +17,19 @@ export const terminatesAtDispatcher = (d: Pick<Domain, 'tlsTermination' | 'tlsTe
 /** The hop the WAF sits on: a Dispatcher behind a Master (the server's own guard). */
 export const isInternalDispatcher = (i?: Pick<TraefikInstance, 'role' | 'parentId'> | null) => i?.role === 'DISPATCHER' && !!i.parentId;
 
-export type WafBlock = { kind: 'terminates' } | { kind: 'conflict'; with: string[] };
+/** `conflict`: the domains terminating on that Dispatcher — named (`with`) and identified (`withIds`, lot IA-2a B2: the fix links to THEM). */
+export type WafBlock = { kind: 'terminates' } | { kind: 'conflict'; with: string[]; withIds: string[] };
 export interface DispatcherDomains<D extends WafSide> { eligible: D[]; blocked: Array<{ domain: D; block: WafBlock }> }
 
 /** An internal Dispatcher's domains: editable vs blocked (with the reason). */
 export function classifyDispatcherDomains<D extends WafSide>(instance: Pick<TraefikInstance, 'wafEnabled'>, domains: readonly D[]): DispatcherDomains<D> {
-  const terminating = domains.filter(terminatesAtDispatcher).map((d) => d.name);
+  const terminatingDomains = domains.filter(terminatesAtDispatcher);
+  const terminating = terminatingDomains.map((d) => d.name);
   const out: DispatcherDomains<D> = { eligible: [], blocked: [] };
   for (const d of domains) {
     if (d.wafEnabled) out.eligible.push(d);
     else if (terminatesAtDispatcher(d)) out.blocked.push({ domain: d, block: { kind: 'terminates' } });
-    else if (!instance.wafEnabled && terminating.length > 0) out.blocked.push({ domain: d, block: { kind: 'conflict', with: terminating } });
+    else if (!instance.wafEnabled && terminating.length > 0) out.blocked.push({ domain: d, block: { kind: 'conflict', with: terminating, withIds: terminatingDomains.map((d) => d.id) } });
     else out.eligible.push(d);
   }
   return out;

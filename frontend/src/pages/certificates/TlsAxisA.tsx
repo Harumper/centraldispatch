@@ -59,15 +59,23 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
   const submit = (e: FormEvent) => { e.preventDefault(); if (f.dirty) f.save.mutate(); };
 
   if (part === 'termination') {
+    // Lot IA-2a — ONE block, two questions: Q1 where the public TLS is decrypted (tlsTermination, this draft), Q2 how the
+    // traffic reaches the backend (the cert agents — their own routes, admin; IA-2b reshapes Q2). Storage stays apart.
     return (
       <form onSubmit={submit} className="space-y-6" data-testid="tls-axis-termination">
-        <Section id="termination" title={t('certificates:house.axisA.where')} help={t('certificates:house.axisA.terminationHelp')} extra={<><TerminationPill v={v} />{agentShown && <Suspense fallback={null}><AgentCoverageMark domainId={d.id} /></Suspense>}</>}>
-          {agentShown && <Suspense fallback={null}><DomainAgentCoverage domainId={d.id} domainName={d.name} backends={domainBackends(v)} /></Suspense>}
+        <Section id="termination" title={t('certificates:house.axisA.unifiedTitle')} help={t('certificates:house.axisA.terminationHelp')}>
           <TerminationGuide domainId={d.id} canMove={f.canMove} onOpenTab={onOpenTab} />
-          {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
-          {f.canMove
-            ? <TerminationSection domain={d} value={f.term} onChange={f.setTerm} />
-            : <p className="text-xs text-content-secondary" data-testid="tls-termination-fixed">{t('certificates:house.axisA.masterOnly')}</p>}
+          <div className="space-y-2" data-testid="termination-q1-block">
+            <div className="flex flex-wrap items-center gap-2"><h5 className="text-sm font-medium text-content-primary">{t('certificates:house.axisA.q1')}</h5><TerminationPill v={v} /></div>
+            {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
+            <TerminationSection domain={d} value={f.term} onChange={f.setTerm} draft={{ certificateType: f.formData.certificateType, certMode: mode }} />
+          </div>
+          {agentShown && (
+            <div className="space-y-2" data-testid="termination-q2-block">
+              <div className="flex flex-wrap items-center gap-2"><h5 className="text-sm font-medium text-content-primary">{t('certificates:house.axisA.q2')}</h5><Suspense fallback={null}><AgentCoverageMark domainId={d.id} /></Suspense></div>
+              <Suspense fallback={null}><DomainAgentCoverage domainId={d.id} domainName={d.name} backends={domainBackends(v)} /></Suspense>
+            </div>
+          )}
         </Section>
       </form>
     );

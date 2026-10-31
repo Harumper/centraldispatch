@@ -17,7 +17,7 @@ describe('wafEligibility', () => {
     const doms = [d('a'), d('b', { tlsTerminationActive: 'DISPATCHER' })];
     const off = classifyDispatcherDomains({ wafEnabled: false }, doms);
     expect(off.eligible).toHaveLength(0);
-    expect(off.blocked[0].block).toEqual({ kind: 'conflict', with: ['b'] });
+    expect(off.blocked[0].block).toEqual({ kind: 'conflict', with: ['b'], withIds: ['b'] }); // lot IA-2a B2: the neighbours identified, the fix links to them
     expect(classifyDispatcherDomains({ wafEnabled: true }, doms).eligible).toHaveLength(1);
   });
   it('a domain whose WAF is already on stays editable (it can always be switched off)', () => {

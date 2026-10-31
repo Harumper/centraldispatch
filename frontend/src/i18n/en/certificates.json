@@ -253,7 +253,6 @@
     "backendHelp": "Strict verification and the probe are set in the service's Backends tab; « skip verification » (insecureSkipVerify) in its General tab.",
     "axisA": {
       "where": "Where TLS ends",
-      "masterOnly": "This domain ends its TLS on the Master: ending it on the Dispatcher is only possible for a Let's Encrypt domain served by a Dispatcher behind a Master.",
       "emission": "$t(glossary:terms.domainCertificate.label)",
       "emissionHelp": "The certificate this domain serves and how it is issued.",
       "wildcards": "Wildcards",
@@ -269,7 +268,10 @@
         "open": {
           "diagnostic": "Diagnostic tab"
         }
-      }
+      },
+      "unifiedTitle": "Termination and hop to the backend",
+      "q1": "Where is the public TLS decrypted?",
+      "q2": "How does the traffic reach the backend?"
     },
     "cert": {
       "none": "No TLS for this domain (certificate type « none »).",

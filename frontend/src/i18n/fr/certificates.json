@@ -253,7 +253,6 @@
     "backendHelp": "La vérification stricte et la sonde se règlent dans l'onglet Backends du service ; « ignorer la vérification » (insecureSkipVerify) dans son onglet Général.",
     "axisA": {
       "where": "Où le TLS termine",
-      "masterOnly": "Ce domaine termine son TLS sur le Master : la terminaison au Dispatcher n'est possible que pour un domaine Let's Encrypt servi par un Dispatcher derrière un Master.",
       "emission": "$t(glossary:terms.domainCertificate.label)",
       "emissionHelp": "Le certificat que sert ce domaine et la façon dont il est émis.",
       "wildcards": "Wildcards",
@@ -269,7 +268,10 @@
         "open": {
           "diagnostic": "onglet Diagnostic"
         }
-      }
+      },
+      "unifiedTitle": "Terminaison et saut vers le backend",
+      "q1": "Où le TLS public est-il déchiffré ?",
+      "q2": "Comment le trafic rejoint-il le backend ?"
     },
     "cert": {
       "none": "Pas de TLS pour ce domaine (type de certificat « aucun »).",

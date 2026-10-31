@@ -37,7 +37,8 @@
     "blocked": {
       "terminates": "Ends its TLS on the Dispatcher: the WAF would only see ciphertext.",
       "conflict": "This Dispatcher already terminates the TLS of {{domains}}: a first WAF domain would be refused — move their termination back to the Master.",
-      "fix": "Termination (TLS / SSL)"
+      "fix": "Termination (TLS / SSL)",
+      "fixOf": "Termination of {{domain}}"
     },
     "impossible": {
       "title": "WAF impossible ({{count}})",

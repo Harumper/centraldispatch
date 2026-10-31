@@ -180,6 +180,10 @@ describe('WafDispatcherRow (U1)', () => {
     expect(lines.map((l) => l.dataset.block)).toEqual(['conflict', 'terminates']);
     expect(lines[0]).toHaveTextContent('beta.example.test');
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    // lot IA-2a B2: the conflict's fix opens the Termination of the domain that TERMINATES (d2), never the blocked one's
+    const fixes = within(lines[0]).getAllByTestId('waf-blocked-fix-neighbour');
+    expect(fixes.map((l) => l.getAttribute('href'))).toEqual(['/certificates/domain/d2?tab=termination']);
+    expect(fixes[0]).toHaveTextContent('overview.blocked.fixOf');
     expect(api.setWaf).not.toHaveBeenCalled();
   });
 

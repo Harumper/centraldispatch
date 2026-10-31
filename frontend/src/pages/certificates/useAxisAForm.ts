@@ -50,8 +50,9 @@ export function useAxisAForm(domain: Domain) {
     domainApi.analyzeWildcards(domain.id).then((r) => setAnalysis(r.data)).catch(() => setAnalysis(null)).finally(() => setAnalyzing(false));
   }, [domain]);
 
-  /** A domain that may end its TLS on its Dispatcher (Let's Encrypt, behind a Master, no WAF there). */
-  const canMove = domain.certificateType === 'LETSENCRYPT' && instance?.role === 'DISPATCHER' && !!instance.parentId;
+  /** A domain that may end its TLS on its Dispatcher (Let's Encrypt, behind a Master, no WAF there) — judged on the DRAFT's
+   *  certificate type (lot IA-2a, A4): switching to Let's Encrypt in the form offers the termination before any save. */
+  const canMove = formData.certificateType === 'LETSENCRYPT' && instance?.role === 'DISPATCHER' && !!instance.parentId;
   const base = certOf(domain);
   const certDirty = CERT_FIELDS.some((k) => JSON.stringify(formData[k]) !== JSON.stringify(base[k]));
   const baseTerm = termOf(domain);

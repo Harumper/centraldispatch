@@ -6,7 +6,7 @@
  * behind a Dispatcher says why it ends on the Master.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { useAuthStore } from '../../stores/authStore';
@@ -18,7 +18,7 @@ const api = vi.hoisted(() => ({
   syncWildcards: vi.fn(), checkDelegation: vi.fn(), getRoutes: vi.fn(async () => ({ data: [] })),
 }));
 vi.mock('../../services/api', () => ({
-  domainApi: { updateDomain: api.updateDomain, analyzeWildcards: api.analyzeWildcards, syncWildcards: api.syncWildcards, checkDelegation: api.checkDelegation },
+  domainApi: { getDomains: async () => ({ data: [] }), updateDomain: api.updateDomain, analyzeWildcards: api.analyzeWildcards, syncWildcards: api.syncWildcards, checkDelegation: api.checkDelegation },
   routeApi: { getRoutes: api.getRoutes },
   settingsApi: { getSettings: async () => ({ data: {} }), getAcmeStatus: async () => ({ data: { dns01Configured: true } }) },
   traefikApi: { getInstances: async () => ({ data: [{ id: 'm', name: 'master', role: 'MASTER', parentId: null }, { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm', wafEnabled: false }, { id: 'wafd', name: 'waf-edge', role: 'DISPATCHER', parentId: 'm', wafEnabled: true }] }) },
@@ -56,9 +56,8 @@ describe('axis A in the TLS home', () => {
   it('where TLS ends: TerminationSection CONTROLLED (no own button), the automatic handover said (no « recreate » by hand); Master → Dispatcher through the ONE save; a server refusal is said as is', async () => {
     api.updateDomain.mockRejectedValueOnce({ response: { data: { error: 'A WAF sits on this Dispatcher: its domains end their TLS on the Master' } } });
     renderIt();
-    const select = await screen.findByLabelText('domains:termination.label') as HTMLSelectElement;
+    fireEvent.click(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' })); // lot IA-2a: Q1 as cards
     expect(screen.queryByTestId('termination-section')!.querySelector('button')).toBeNull(); // no own save: the tab's single form
-    fireEvent.change(select, { target: { value: 'DISPATCHER' } });
     expect(screen.getByTestId('termination-handover-hint')).toHaveTextContent('domains:termination.handoverToDispatcher');
     fireEvent.click(screen.getByTestId('tls-axis-save'));
     await waitFor(() => expect(api.updateDomain).toHaveBeenCalledWith('d1', { tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED' }));
@@ -66,23 +65,23 @@ describe('axis A in the TLS home', () => {
   });
 
   it('guards: a Dispatcher with a WAF → the termination cannot move (said); not behind a Dispatcher → « ends on the Master », no control; a non-admin cannot change it', async () => {
-    const { unmount } = renderIt(domain({ traefikId: 'wafd' }));
-    expect(await screen.findByTestId('termination-waf')).toBeInTheDocument();
-    expect(screen.queryByLabelText('domains:termination.label')).toBeNull();
+    const { unmount } = renderIt(domain({ traefikId: 'wafd' })); // lot IA-2a: the Dispatcher card greyed WITH the reason
+    expect(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' })).toBeDisabled();
+    expect(screen.getByTestId('termination-card-dispatcher-reason')).toHaveTextContent('domains:termination.wafBlocked');
     unmount();
     const second = renderIt(domain({ traefikId: 'm' }));
-    expect(await screen.findByTestId('tls-termination-fixed')).toBeInTheDocument();
+    expect(await screen.findByTestId('termination-card-dispatcher-reason')).toHaveTextContent('domains:termination.why.noDispatcher');
     second.unmount();
     useAuthStore.setState({ user: { id: 'u2', username: 'op', role: 'OPERATOR', permissions: ['domains:write'] } as never });
     renderIt();
     expect(await screen.findByTestId('termination-admin-only')).toBeInTheDocument();
-    expect(screen.getByLabelText('domains:termination.label')).toBeDisabled();
+    expect(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' })).toBeDisabled();
   });
 
   it('ONE PUT for both: a certificate change AND a termination change → a single call carrying both', async () => {
     renderIt();
     fireEvent.click(await screen.findByLabelText('domains:certMode.HTTP_PER_HOST.name'));
-    fireEvent.change(screen.getByLabelText('domains:termination.label'), { target: { value: 'DISPATCHER' } });
+    fireEvent.click(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }));
     fireEvent.click(screen.getByTestId('tls-axis-save'));
     await waitFor(() => expect(api.updateDomain).toHaveBeenCalledTimes(1));
     expect((api.updateDomain.mock.calls[0] as unknown as [string, Record<string, unknown>])[1]).toMatchObject({ certMode: 'HTTP_PER_HOST', tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED' });
@@ -108,16 +107,16 @@ describe('axis A in the TLS home', () => {
   it('lot C — a non-admin reads WHY the control is disabled right beside it (described-by), not only at the bottom', async () => {
     useAuthStore.setState({ user: { id: 'u2', username: 'op', role: 'OPERATOR', permissions: ['domains:write'] } as never });
     renderIt();
-    const select = await screen.findByLabelText('domains:termination.label');
-    expect(select).toHaveAttribute('aria-describedby', 'termination-admin-locked');
+    const group = await screen.findByRole('radiogroup', { name: 'domains:termination.label' });
+    expect(group).toHaveAttribute('aria-describedby', 'termination-admin-locked');
     expect(screen.getByTestId('termination-admin-locked')).toHaveTextContent('domains:termination.adminLocked');
-    expect(select.nextElementSibling).toBe(screen.getByTestId('termination-admin-locked')); // right after the control
+    expect(group.nextElementSibling).toBe(screen.getByTestId('termination-admin-locked')); // right after the choices
   });
 
   it('terminology lot — the section frames where TLS ends only: the hop to the backend (Diagnostic tab) reached from the guide, the VPN said out of the choice, the Dispatcher as the exception; the immediate actions are said apart from the save; « up to date » translated; ✕ named', async () => {
     api.analyzeWildcards.mockResolvedValueOnce({ data: { routesAnalyzed: 3, missingWildcards: [] } });
     renderIt(domain({ wildcardSans: ['*.api.shop.example.net'] }));
-    fireEvent.change(await screen.findByLabelText('domains:termination.label'), { target: { value: 'DISPATCHER' } });
+    fireEvent.click(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }));
     const guide = screen.getByTestId('termination-guide');
     expect(guide).toHaveTextContent('house.axisA.guide.vpn');
     expect(screen.getByTestId('termination-guide-dispatcher')).toHaveTextContent('house.axisA.guide.dispatcher');
@@ -150,5 +149,16 @@ describe('axis A in the TLS home', () => {
     expect(await screen.findByTestId('tls-global-emission')).toHaveAttribute('href', '/settings/certificates/emission');
     expect(screen.getByTestId('tls-issuance-manage-credentials')).toHaveAttribute('href', '/settings/certificates/dns-credentials');
   });
-});
 
+  it('lot IA-2a — ONE block, two questions (Q1 where the public TLS is decrypted); A4: judged on the DRAFT — a domain saved without TLS switched to Let\'s Encrypt offers the Dispatcher before any save', async () => {
+    renderIt(domain({ certificateType: 'NONE' }));
+    const block = await screen.findByTestId('axis-a-termination');
+    expect(block).toHaveTextContent('certificates:house.axisA.unifiedTitle');
+    expect(within(block).getByTestId('termination-q1-block')).toHaveTextContent('certificates:house.axisA.q1');
+    expect(await screen.findByTestId('termination-card-dispatcher-reason')).toHaveTextContent('domains:termination.why.noCert');
+    fireEvent.change(screen.getByTestId('tls-cert-type'), { target: { value: 'LETSENCRYPT' } }); // the draft, not saved
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'domains:termination.DISPATCHER' })).toBeEnabled());
+    expect(screen.queryByTestId('termination-card-dispatcher-reason')).toBeNull();
+    expect(api.updateDomain).not.toHaveBeenCalled();
+  });
+});
