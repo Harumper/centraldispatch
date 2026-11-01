@@ -1,7 +1,1 @@
-{
-  "GHSA-86w9-cpqp-85rv": {
-    "active": true,
-    "notes": "node-forge 1.4.0 (RSA PKCS#1 v1.5 signature verification accepts extra nested DigestAlgorithm elements) \u2014 latest release, no patched version; npm's only 'fix' is a downgrade to acme-client 2.x, rejected. Runtime dependency of acme-client 5, but our ACME code uses acme.crypto (WebCrypto/@peculiar) only, never acme.forge, and an ACME client never verifies RSA signatures (it signs; the CA verifies). Lift when acme-client drops node-forge or node-forge publishes a fix; re-review 2026-12-31.",
-    "expiry": 1798675200000
-  }
-}
+{}

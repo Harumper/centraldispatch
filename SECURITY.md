@@ -204,9 +204,8 @@ are never loaded by the production server. Re-reviewed on **2026-10-06** (~90 da
 Unlike the table above these packages ARE loaded by the production server. Each entry
 documents why the vulnerable code path is not reachable, and expires like the others.
 
-| Package | Sev | Advisory | Why accepted | Lift condition |
-|---|---|---|---|---|
-| `node-forge` (1.4.0) | high | GHSA-86w9-cpqp-85rv | RSA PKCS#1 v1.5 **signature verification** flaw. Pulled by `acme-client` 5 for its legacy `acme.forge` module; our ACME code (`services/acme/`) uses `acme.crypto` (WebCrypto / `@peculiar/x509`) only, and an ACME client signs requests — it never verifies RSA signatures. 1.4.0 is the latest node-forge; npm's only proposed fix is a downgrade to acme-client 2.x, rejected. | `acme-client` drops node-forge, or node-forge ships a fix. Re-review 2026-12-31. |
+None at the moment. The last one — `node-forge` 1.4.0, GHSA-86w9-cpqp-85rv (pulled by `acme-client` 5) — was lifted on
+2026-11-02: node-forge 1.4.2 fixes it, along with the later node-forge advisories.
 
 ## Security Headers
 
