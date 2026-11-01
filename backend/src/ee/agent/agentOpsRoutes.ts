@@ -5,13 +5,16 @@
  *                                          if its operator started it with --allow-remote-update)
  *   GET  /releases                         the verified releases CD serves
  *   GET  /services/:serviceId              read-only: the agents serving a service (the service page)
- *   GET  /domain-coverage[/:domainId]      read-only, admin: the deployments covering each domain (lot T1, derived)
+ *   GET  /domain-coverage[/:domainId]      read-only: the deployments covering each domain (lot T1, derived)
+ * Lot T6b: an admin, a global operator, or a scoped operator under the 1:1 rule (agentGuards.ts, first in each chain).
  */
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
-import { adminOnly } from '../../middleware/adminOnly.js';
+import { agentReader, agentById, accessOf } from './agentGuards.js';
+import { mayManageAgent } from './operatorScope.js';
+import type { DomainCoverage } from './domainCoverage.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { listReleases, findRelease, compareVersions, isValidVersion } from './releases.js';
@@ -27,7 +30,7 @@ function fail(res: Response, e: unknown, what: string) {
 }
 const agentRow = (id: string) => prisma.certConsumer.findFirst({ where: { id, backendId: { not: null } }, select: { id: true, name: true, revokedAt: true, agentPlatform: true, agentVersion: true } });
 
-router.post('/agents/:id/update', requirePermission('settings:write'), adminOnly('order an agent update'), validateBody(Update), async (req, res) => {
+router.post('/agents/:id/update', agentById, requirePermission('certificates:write'), validateBody(Update), async (req, res) => {
   try {
     const { version } = req.body as z.infer<typeof Update>;
     const agent = await agentRow(req.params.id);
@@ -45,7 +48,7 @@ router.post('/agents/:id/update', requirePermission('settings:write'), adminOnly
   } catch (e) { fail(res, e, 'Ordering the update'); }
 });
 
-router.get('/releases', requirePermission('settings:read'), async (_req, res) => {
+router.get('/releases', agentReader, requirePermission('certificates:read'), async (_req, res) => {
   try { res.json(await listReleases()); } catch (e) { fail(res, e, 'Listing releases'); }
 });
 
@@ -56,15 +59,24 @@ router.get('/services/:serviceId', requirePermission('services:read'), async (re
   } catch (e) { fail(res, e, 'Reading the service agents'); }
 });
 
-// Lot T1 — « an agent covers this domain », derived from the deployments' names (provisional until T2's domainId).
-// Admin only, like every agent screen; a delegated account is refused (403 ADMIN_ONLY). Nothing written.
-const coverageAdmin = adminOnly('see which certificate agents cover the domains');
-router.get('/domain-coverage', requirePermission('settings:read'), coverageAdmin, async (_req, res) => {
-  try { res.json(await coverageByDomain()); } catch (e) { fail(res, e, 'Reading the domain coverage'); }
+// Lot T1 — « an agent covers this domain » (by domainId since T3.3b). Lot T6b: a scoped operator sees only the entries
+// whose agent it may manage, for that domain (operatorScope.ts: the domain on its instances). Nothing written.
+async function visibleCoverage(req: Parameters<typeof accessOf>[0]): Promise<Record<string, DomainCoverage[]>> {
+  const all = await coverageByDomain();
+  if (accessOf(req).kind === 'all') return all;
+  const out: Record<string, DomainCoverage[]> = {};
+  for (const [domainId, entries] of Object.entries(all)) {
+    const mine = (await Promise.all(entries.map(async (c) => (c.backend && (await mayManageAgent(req, c.backend.id, domainId)) ? c : null)))).filter((c): c is DomainCoverage => !!c);
+    if (mine.length) out[domainId] = mine;
+  }
+  return out;
+}
+router.get('/domain-coverage', agentReader, requirePermission('certificates:read'), async (req, res) => {
+  try { res.json(await visibleCoverage(req)); } catch (e) { fail(res, e, 'Reading the domain coverage'); }
 });
-router.get('/domain-coverage/:domainId', requirePermission('settings:read'), coverageAdmin, async (req, res) => {
+router.get('/domain-coverage/:domainId', agentReader, requirePermission('certificates:read'), async (req, res) => {
   if (!z.guid().safeParse(req.params.domainId).success) return res.status(400).json({ error: 'invalid domain id' });
-  try { res.json((await coverageByDomain())[req.params.domainId] ?? []); } catch (e) { fail(res, e, 'Reading the domain coverage'); }
+  try { res.json((await visibleCoverage(req))[req.params.domainId] ?? []); } catch (e) { fail(res, e, 'Reading the domain coverage'); }
 });
 
 export default router;

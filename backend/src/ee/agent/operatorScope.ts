@@ -59,8 +59,7 @@ export type AgentAccess = { kind: 'all' } | { kind: 'scoped'; scope: Scope & { g
 
 export async function agentAccess(req: object): Promise<AgentAccess> {
   const user = (req as { session?: { user?: SessionUser } }).session?.user;
-  if (!user) return { kind: 'none' };
-  const { role } = await accessFor(req, user);
+  const { role } = await accessFor(req, user as SessionUser); // like adminOnly: the auth middleware ran before
   if (role === 'ADMIN') return { kind: 'all' };
   if (role !== 'OPERATOR') return { kind: 'none' };
   const scope = await scopeFor(req);

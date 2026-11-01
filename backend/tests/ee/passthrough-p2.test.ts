@@ -6,7 +6,7 @@
  *  - refused BY NAME (409 PASSTHROUGH_BLOCKED + blockers), nothing written: WAF, no agent (none / revoked), no https
  *    junction to the agent's backend, a Dispatcher domain whose TLS ends at the Master, a standalone Dispatcher;
  *  - the termination state is only read: tlsTermination / tlsTerminationActive unchanged by every call;
- *  - BOLA: any other role — a delegated account included — → 403 ADMIN_ONLY, nothing written; unknown id → 404.
+ *  - BOLA: a viewer or a client — a delegated account included — → 403 AGENT_FORBIDDEN, nothing written; unknown id → 404.
  */
 import { it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import express from 'express';
@@ -100,11 +100,11 @@ describeRealDb('lot passthrough P2 — the matrix at the API (real database)', d
     expect(await flag('waf')).toBe(false);
   });
 
-  it('BOLA: any other role — a delegated account included — → 403 ADMIN_ONLY on read and write, nothing written', async () => {
-    for (const who of ['OPERATOR', 'VIEWER', 'CLIENT']) {
+  it('BOLA: a viewer or a client — a delegated account included — → 403 AGENT_FORBIDDEN on read and write, nothing written', async () => {
+    for (const who of ['VIEWER', 'CLIENT']) { // lot T6b: a global OPERATOR is like an admin, a scoped one under the 1:1 rule (agent-t6b-bola)
       role = who;
       const res = [await put('ok', true), await supertest(app).get(`/api/agent/routes/${id.ok}/passthrough`)];
-      for (const r of res) expect([who, r.status, r.body.code]).toEqual([who, 403, 'ADMIN_ONLY']);
+      for (const r of res) expect([who, r.status, r.body.code]).toEqual([who, 403, 'AGENT_FORBIDDEN']);
     }
     role = 'ADMIN';
     expect(await flag('ok')).toBe(false);

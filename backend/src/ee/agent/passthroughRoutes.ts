@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Lot passthrough (option B), P2 — under /api/agent, ADMIN only (403 ADMIN_ONLY otherwise; lot T6 opens it):
+ * Lot passthrough (option B), P2 — under /api/agent; lot T6b: an admin, a global operator, or a scoped operator whose
+ * host's domain is on its instances and whose attached agent it may manage (agentGuards.ts; 403 AGENT_FORBIDDEN otherwise):
  *   GET /routes/:routeId/passthrough            { tlsPassthrough, blockers } — what the matrix says, nothing written
  *   PUT /routes/:routeId/passthrough { enabled } set (409 PASSTHROUGH_BLOCKED, the blockers by name) or clear
  * The core route API refuses the field (its schema is strict): this is the only way to set it.
@@ -9,7 +10,7 @@ import { Router, type Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
-import { adminOnly } from '../../middleware/adminOnly.js';
+import { agentByRoute } from './agentGuards.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { passthroughBlockers } from '../../services/traefik/passthroughGuard.js';
@@ -17,7 +18,6 @@ import { passthroughContext, setPassthrough, PassthroughError } from './passthro
 
 const router = Router();
 const Body = z.object({ enabled: z.boolean() }).strict();
-const admin = adminOnly('set where a host\'s TLS ends');
 const validId = (id: string) => z.guid().safeParse(id).success;
 
 function fail(res: Response, e: unknown) {
@@ -28,7 +28,7 @@ function fail(res: Response, e: unknown) {
   return res.status(500).json({ error: 'Setting the passthrough failed' });
 }
 
-router.get('/routes/:routeId/passthrough', requirePermission('settings:read'), admin, async (req, res) => {
+router.get('/routes/:routeId/passthrough', agentByRoute, requirePermission('certificates:read'), async (req, res) => {
   try {
     const ctx = validId(req.params.routeId) ? await passthroughContext(req.params.routeId) : null;
     if (!ctx) return res.status(404).json({ error: 'route not found' });
@@ -37,7 +37,7 @@ router.get('/routes/:routeId/passthrough', requirePermission('settings:read'), a
   } catch (e) { fail(res, e); }
 });
 
-router.put('/routes/:routeId/passthrough', requirePermission('settings:write'), admin, validateBody(Body), async (req, res) => {
+router.put('/routes/:routeId/passthrough', agentByRoute, requirePermission('certificates:write'), validateBody(Body), async (req, res) => {
   try {
     if (!validId(req.params.routeId)) return res.status(404).json({ error: 'route not found' });
     const out = await setPassthrough(req.params.routeId, (req.body as z.infer<typeof Body>).enabled);

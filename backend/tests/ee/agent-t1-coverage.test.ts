@@ -3,7 +3,7 @@
  * Lot T1 — « an agent covers this domain », READ-ONLY, REAL database (DELEGATION_DB_URL; skipped otherwise):
  *  - a deployment covers the domain it is attached to (domainId — lot T3.3b, NOT NULL; was derived from the names);
  *  - a revoked agent covers nothing; a domain no deployment covers → absent / [];
- *  - admin only: any other role (a delegated account included) → 403 ADMIN_ONLY; nothing is written.
+ *  - admin only: a viewer or a client (a delegated account included) → 403 AGENT_FORBIDDEN; nothing is written.
  */
 import { it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import express from 'express';
@@ -65,11 +65,11 @@ describeRealDb('lot T1 — domain coverage (real database)', dbUrl, () => {
     expect((await r.get('/api/agent/domain-coverage/not-a-uuid')).status).toBe(400);
   });
 
-  it('any other role — a delegated account included — → 403 ADMIN_ONLY', async () => {
+  it('a viewer or a client — a delegated account included — → 403 AGENT_FORBIDDEN', async () => {
     const r = supertest(app);
-    for (const who of ['OPERATOR', 'VIEWER', 'CLIENT']) {
+    for (const who of ['VIEWER', 'CLIENT']) { // lot T6b: a global OPERATOR is like an admin, a scoped one under the 1:1 rule (agent-t6b-bola)
       role = who;
-      for (const res of [await r.get('/api/agent/domain-coverage'), await r.get(`/api/agent/domain-coverage/${id.d}`)]) expect([who, res.status, res.body.code]).toEqual([who, 403, 'ADMIN_ONLY']);
+      for (const res of [await r.get('/api/agent/domain-coverage'), await r.get(`/api/agent/domain-coverage/${id.d}`)]) expect([who, res.status, res.body.code]).toEqual([who, 403, 'AGENT_FORBIDDEN']);
     }
     role = 'ADMIN';
   });

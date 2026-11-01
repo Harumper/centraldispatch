@@ -5,7 +5,7 @@
  *    requested one; names spread over two domains, or not belonging to the requested one → 400;
  *  - a domain already attached (an active agent, or a revoked one's leftover row) → 409 DOMAIN_TAKEN, never a crash;
  *  - coverage is read from domainId (lot T3.3b: NOT NULL, no fallback by names);
- *  - admin only: any other role, a delegated account included → 403 ADMIN_ONLY;
+ *  - admin only: a viewer or a client, a delegated account included → 403 AGENT_FORBIDDEN;
  *  - lot T3.3a (option D): a revoked agent's row keeps its domain — no double after a re-enrollment; deleting that row
  *    frees the domain, the agent's identity stays.
  */
@@ -96,12 +96,12 @@ describeRealDb('lot T3.1 — deployment attached to its domain (real database)',
     expect(deps('root')).toEqual([]);
   });
 
-  it('any other role — a delegated account included — → 403 ADMIN_ONLY on every write', async () => {
-    for (const who of ['OPERATOR', 'VIEWER', 'CLIENT']) {
+  it('a viewer or a client — a delegated account included — → 403 AGENT_FORBIDDEN on every write', async () => {
+    for (const who of ['VIEWER', 'CLIENT']) { // lot T6b: a global OPERATOR is like an admin, a scoped one under the 1:1 rule (agent-t6b-bola)
       role = who;
       const res = [await post('a2', dep([`q.${T}-f.example.com`])), await supertest(app).put(`/api/agent/agents/${id.a1}/deployments/${id.wild}`).send(dep([`q.${T}-o.example.com`])),
         await supertest(app).delete(`/api/agent/agents/${id.a1}/deployments/${id.wild}`)];
-      for (const r of res) expect([who, r.status, r.body.code]).toEqual([who, 403, 'ADMIN_ONLY']);
+      for (const r of res) expect([who, r.status, r.body.code]).toEqual([who, 403, 'AGENT_FORBIDDEN']);
     }
     role = 'ADMIN';
   });

@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Backend cert agent (lot 6) — administration, admin only (settings:*), under /api/agent:
+ * Backend cert agent (lot 6) — administration, under /api/agent (lot T6b: an admin, a global operator, or a scoped
+ * operator under the 1:1 rule — agentGuards.ts, first in each chain; certificates:*):
  *   POST /backends/:backendId/registration       one-time registration command (nonce shown ONCE)
  *   GET  /agents · GET /agents/:id                identity, version, host, online, perimeter, deployments
  *   PUT  /agents/:id/domains { domainIds }        broker perimeter
  *   POST /agents/:id/revoke                       certificate refused from now on, channel cut
  *   POST /agents/:id/deployments · PUT|DELETE /agents/:id/deployments/:depId
- * Lot UI-4b: every write is an ADMIN's (403 ADMIN_ONLY otherwise); each deployment says whether it
+ * Lot UI-4b: each deployment says whether it
  * fell outside a narrowed perimeter (`outOfPerimeter`: nothing issued nor pushed for it any more).
  */
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import prisma from '../../config/database.js';
 import { requirePermission } from '../../middleware/roleAuth.js';
-import { adminOnly } from '../../middleware/adminOnly.js';
+import { agentReader, agentByBackend, agentById, scopedPerimeterBody, scopedDeploymentBody, accessOf } from './agentGuards.js';
+import { mayManageAgent } from './operatorScope.js';
 import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
@@ -49,23 +51,27 @@ const shape = async <R extends Row>(r: R, all: string[]) => {
   const outside = new Set(outsidePerimeter(r.agentDeployments, r.domains.map((d) => d.domain.name), all)); // lot UI-4b
   return { ...r, domains: r.domains.map((d) => d.domain), agentDeployments: r.agentDeployments.map((d) => ({ ...d, outOfPerimeter: outside.has(d.id) })), online: isOnline(r.id), health: agentHealth(r, r.agentDeployments), availableVersion: await availableFor(r.agentPlatform) };
 };
-const admin = adminOnly('administer a backend certificate agent');
 async function agentOr404(id: string, res: Response) {
   const row = await prisma.certConsumer.findFirst({ where: { id, backendId: { not: null } }, select: { id: true } });
   if (!row) res.status(404).json({ error: 'agent not found' });
   return row;
 }
 
-router.post('/backends/:backendId/registration', requirePermission('settings:write'), admin, async (req, res) => {
+router.post('/backends/:backendId/registration', agentByBackend, requirePermission('certificates:write'), async (req, res) => {
   try { const out = await mint(req.params.backendId); await audit(AuditAction.CREATE, out.consumerId, req.session?.user?.id); res.status(201).set('Cache-Control', 'no-store').json(out); } catch (e) { fail(res, e, 'Minting the registration'); }
 });
-router.get('/agents', requirePermission('settings:read'), async (_req, res) => {
-  try { const all = await allDomainNames(); res.json(await Promise.all((await prisma.certConsumer.findMany({ where: { backendId: { not: null } }, select: view, orderBy: { createdAt: 'asc' } })).map((r) => shape(r, all)))); } catch (e) { fail(res, e, 'Listing agents'); }
+router.get('/agents', agentReader, requirePermission('certificates:read'), async (req, res) => {
+  try {
+    const all = await allDomainNames();
+    const rows = await prisma.certConsumer.findMany({ where: { backendId: { not: null } }, select: view, orderBy: { createdAt: 'asc' } });
+    const mine = accessOf(req).kind === 'all' ? rows : (await Promise.all(rows.map(async (r) => ((await mayManageAgent(req, r.backendId as string)) ? r : null)))).filter((r): r is (typeof rows)[number] => !!r); // lot T6b
+    res.json(await Promise.all(mine.map((r) => shape(r, all))));
+  } catch (e) { fail(res, e, 'Listing agents'); }
 });
-router.get('/agents/:id', requirePermission('settings:read'), async (req, res) => {
+router.get('/agents/:id', agentById, requirePermission('certificates:read'), async (req, res) => {
   try { const row = await prisma.certConsumer.findFirst({ where: { id: req.params.id, backendId: { not: null } }, select: view }); return row ? res.json(await shape(row, await allDomainNames())) : res.status(404).json({ error: 'agent not found' }); } catch (e) { fail(res, e, 'Reading the agent'); }
 });
-router.put('/agents/:id/domains', requirePermission('settings:write'), admin, validateBody(Domains), async (req, res) => {
+router.put('/agents/:id/domains', agentById, requirePermission('certificates:write'), validateBody(Domains), scopedPerimeterBody, async (req, res) => {
   try {
     if (!(await agentOr404(req.params.id, res))) return;
     const after = await setDomains(req.params.id, (req.body as z.infer<typeof Domains>).domainIds);
@@ -76,16 +82,16 @@ router.put('/agents/:id/domains', requirePermission('settings:write'), admin, va
     res.json({ ok: true, outOfPerimeter: outsidePerimeter(deployments, after.domains.map((d) => d.name), await allDomainNames()) }); // lot UI-4b: said at once
   } catch (e) { fail(res, e, 'Setting the perimeter'); }
 });
-router.post('/agents/:id/revoke', requirePermission('settings:write'), admin, async (req, res) => {
+router.post('/agents/:id/revoke', agentById, requirePermission('certificates:write'), async (req, res) => {
   try { if (!(await agentOr404(req.params.id, res))) return; await revokeConsumer(req.params.id); cut(req.params.id); syncAgentTransportSoon(); await audit(AuditAction.UPDATE, req.params.id, req.session?.user?.id); res.json({ ok: true }); } catch (e) { fail(res, e, 'Revoking the agent'); }
 });
-router.post('/agents/:id/deployments', requirePermission('settings:write'), admin, validateBody(Deployment), async (req, res) => {
+router.post('/agents/:id/deployments', agentById, requirePermission('certificates:write'), validateBody(Deployment), scopedDeploymentBody, async (req, res) => {
   try { if (!(await agentOr404(req.params.id, res))) return; const out = await createDeployment(req.params.id, req.body as z.infer<typeof Deployment>); await audit(AuditAction.CREATE, out.id, req.session?.user?.id); await pushConfig(req.params.id); syncAgentTransportSoon(); reconcileCentral(req.params.id).catch(() => {}); /* CENTRAL, always: issue what it lacks, then push */ res.status(201).json(out); } catch (e) { fail(res, e, 'Creating the deployment'); }
 });
-router.put('/agents/:id/deployments/:depId', requirePermission('settings:write'), admin, validateBody(Deployment), async (req, res) => {
+router.put('/agents/:id/deployments/:depId', agentById, requirePermission('certificates:write'), validateBody(Deployment), scopedDeploymentBody, async (req, res) => {
   try { const out = await updateDeployment(req.params.id, req.params.depId, req.body as z.infer<typeof Deployment>); await audit(AuditAction.UPDATE, out.id, req.session?.user?.id); await pushConfig(req.params.id); syncAgentTransportSoon(); reconcileCentral(req.params.id).catch(() => {}); /* CENTRAL, always: issue what it lacks, then push */ res.json(out); } catch (e) { fail(res, e, 'Updating the deployment'); }
 });
-router.delete('/agents/:id/deployments/:depId', requirePermission('settings:write'), admin, async (req, res) => {
+router.delete('/agents/:id/deployments/:depId', agentById, requirePermission('certificates:write'), async (req, res) => {
   try { await deleteDeployment(req.params.id, req.params.depId); await audit(AuditAction.DELETE, req.params.depId, req.session?.user?.id); await pushConfig(req.params.id); syncAgentTransportSoon(); res.status(204).end(); } catch (e) { fail(res, e, 'Deleting the deployment'); }
 });
 

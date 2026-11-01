@@ -1,6 +1,7 @@
 /**
  * Lot UI-4b — editing a backend certificate agent from the UI, REAL database (DELEGATION_DB_URL;
- * skipped otherwise): every write reserved to an administrator (403 ADMIN_ONLY); deployments created,
+ * skipped otherwise): lot T6b — a viewer / client refused everywhere, reads included (403 AGENT_FORBIDDEN), a global
+ * operator like an admin (a scoped one: tests/ee/agent-t6b-bola.test.ts); deployments created,
  * updated, deleted (a name outside the perimeter refused); narrowing the perimeter re-scopes at once —
  * the response and the agent's view name the deployments that fell outside (nothing issued nor pushed
  * for them any more, lot C3) — and the new config is pushed.
@@ -46,14 +47,16 @@ describeRealDb('lot UI-4b — agent edition (real database)', dbUrl, () => {
     await prisma.$disconnect();
   });
 
-  it('any other role → 403 ADMIN_ONLY on every write; reading stays open', async () => {
-    role = 'OPERATOR';
+  it('lot T6b — a viewer → 403 AGENT_FORBIDDEN on every write AND on reading; a global operator reads like an admin', async () => {
+    role = 'VIEWER';
     const r = supertest(app); const a = `/api/agent/agents/${id.agent}`;
     for (const res of [await r.put(`${a}/domains`).send({ domainIds: [id.a] }), await r.post(`${a}/deployments`).send(dep([`${T}-a.example.com`])),
       await r.put(`${a}/deployments/x`).send(dep([`${T}-a.example.com`])), await r.delete(`${a}/deployments/x`), await r.post(`${a}/revoke`),
       await r.post(`${a}/update`).send({ version: '1.0.0' })]) {
-      expect([res.status, res.body.code]).toEqual([403, 'ADMIN_ONLY']);
+      expect([res.status, res.body.code]).toEqual([403, 'AGENT_FORBIDDEN']);
     }
+    expect([(await r.get(a)).status, (await r.get('/api/agent/agents')).status]).toEqual([403, 403]);
+    role = 'OPERATOR'; // global (no scope): every agent, like an admin (decision 2)
     expect((await r.get(a)).status).toBe(200);
     role = 'ADMIN';
     expect((await r.put(`${a}/custody`).send({ custody: 'ISOLATED' })).status).toBe(404); // agents are CENTRAL only: no such route
