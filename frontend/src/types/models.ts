@@ -433,6 +433,8 @@ export interface AppSettings {
   // ACME / Let's Encrypt
   acmeEmail?: string | null;
   acmeServer: string;
+  /** Where the Master's certificates come from (read by Settings › Emission, lot IA-4a B6; switched in its own sub-view). */
+  masterTlsSource?: 'TRAEFIK_ACME' | 'CD_FILES';
   acmeChallengeType: AcmeChallengeType;
   dnsProvider?: DnsProviderType | null;
   dnsDelayBeforeCheck: number;

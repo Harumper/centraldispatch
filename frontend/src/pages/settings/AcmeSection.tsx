@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { settingsApi } from '../../services/api';
+import { settingsApi, domainApi } from '../../services/api';
+import { emissionSplit } from '../../lib/emissionSplit';
 import AcmeHubSettings from './AcmeHubSettings';
 import AcmeSummaryCard from './AcmeSummaryCard';
 import AcmeServerSelector, { StagingBadge } from './AcmeServerSelector';
@@ -31,6 +32,9 @@ export default function AcmeSection() {
     queryFn: () => settingsApi.getSettings().then((res) => res.data),
   });
   const { data: acmeStatus } = useAcmeStatus();
+  // lot IA-4a: the domains' real split (hub / direct issuance / HTTP-01), from the list the TLS home reads too
+  const { data: domains } = useQuery({ queryKey: ['domains'], queryFn: () => domainApi.getDomains().then((r) => r.data as Array<{ certificateType?: string; certMode?: string; acmeCredentialId?: string | null }>) });
+  const split = domains ? emissionSplit(domains) : undefined;
 
   useEffect(() => {
     if (!appSettings) return;
@@ -95,7 +99,7 @@ export default function AcmeSection() {
           {t(ready ? 'settings:acmeSection.statusReady' : 'settings:acmeSection.statusNeedEmail')}
         </span>}>
         <StagingBadge active={isStagingServer(appSettings?.acmeServer)} />
-        <AcmeSummaryCard status={acmeStatus} />
+        <AcmeSummaryCard status={acmeStatus} masterTlsSource={appSettings?.masterTlsSource} />
       </SettingsSection>
 
       <SettingsSection title={t('settings:acmeSection.accountTitle')} testId="acme-account">
@@ -111,7 +115,7 @@ export default function AcmeSection() {
 
       {/* A4: no global challenge radio any more — each domain picks DNS-01 (wildcard) or HTTP-01 (per host). This
           section is the DNS-01 emitter configuration (credential + hub zone, owned by AcmeHubSettings). */}
-      <AcmeHubSettings appSettings={appSettings} lead={
+      <AcmeHubSettings appSettings={appSettings} split={split} lead={
         <div data-testid="dns01-state" className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-sm ${dns01 ? 'border-success-border bg-success-bg text-success' : 'border-warning-border bg-warning-bg text-warning'}`}>
           {dns01 ? <CheckCircleIcon className="h-5 w-5 shrink-0" /> : <ExclamationTriangleIcon className="h-5 w-5 shrink-0" />}
           <span>

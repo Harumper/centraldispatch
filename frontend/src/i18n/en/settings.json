@@ -326,7 +326,7 @@
     "dns01Ok": "DNS-01 configured: hub credential and delegation zone are set. Domains in DNS-01 (wildcard) mode can be issued.",
     "dns01Missing": "DNS-01 not configured: select a hub credential and a delegation zone below. Until then, domains in DNS-01 (wildcard) mode cannot get certificates — HTTP-01 (per host) domains are unaffected.",
     "dns01Counts": "Domains: {{dns}} in DNS-01, {{http}} in HTTP-01.",
-    "perDomainHelp": "The certificate mode is chosen per domain (TLS / SSL › domain › Termination tab, or the creation wizard). HTTP-01 needs no DNS setting at all; DNS-01 uses the emission credential and hub zone below, injected into the Master.",
+    "perDomainHelp": "The certificate mode is chosen per domain (TLS / SSL › domain › Certificate tab, or the creation wizard). HTTP-01 needs no DNS setting at all; DNS-01 uses the emission credential and hub zone below.",
     "propagationHelp": "DNS-01 propagation (advanced): how long Traefik waits before checking the TXT record, and which resolvers it asks.",
     "delayLabel": "Delay Before Check (seconds)",
     "resolversLabel": "DNS Resolvers",
@@ -346,11 +346,17 @@
     "accountEmail": "Account email",
     "emissionCredential": "Emission credential",
     "notSelected": "not selected",
-    "hubZone": "Hub zone"
+    "hubZone": "Hub zone",
+    "masterSource": "Master TLS source",
+    "source": {
+      "TRAEFIK_ACME": "Traefik (the Master's ACME)",
+      "CD_FILES": "CentralDispatch (files)"
+    },
+    "masterSourceLink": "Master TLS source"
   },
   "acmeHub": {
     "emissionLabel": "Emission credential (hub account)",
-    "emissionHelp": "This credential is injected into the Master and issues the certificates of <strong>every</strong> domain it routes. It must be the DNS account (OVH or Cloudflare) of the hub zone that receives the <code>_acme-challenge</code> delegations.",
+    "emissionHelp": "It must be the DNS account (OVH or Cloudflare) of the hub zone that receives the <code>_acme-challenge</code> delegations.",
     "selectPlaceholder": "Select the emission credential…",
     "noCredentials": "No DNS credentials configured. Add one in the DNS Credentials page.",
     "zoneLabel": "Hub zone (delegation target)",
@@ -361,7 +367,13 @@
     "noneSelected": "No emission credential selected",
     "savedUnverified": "Saved, but the hub zone could not be verified against the DNS provider ({{reason}}). Check it manually.",
     "saved": "ACME emission settings saved — redeploy the Master to apply",
-    "saveFailed": "Failed to save ACME emission settings"
+    "saveFailed": "Failed to save ACME emission settings",
+    "split": "It issues the certificates of the domains under DNS delegation to the hub ({{hub}}); {{direct}} in direct issuance use their own credential.",
+    "noHubTraefik_one": "No hub configured while a domain issues directly: with the Master's own Traefik ACME, its direct credential is not injected into the Master — it will get no DNS-01 certificate until a hub is chosen below.",
+    "noHubTraefik_other": "No hub configured while {{count}} domains issue directly: with the Master's own Traefik ACME, their direct credentials are not injected into the Master — they will get no DNS-01 certificate until a hub is chosen below.",
+    "noHubFiles_one": "No hub configured: one domain issues directly, through CentralDispatch (Master TLS source: files) with its own credential.",
+    "noHubFiles_other": "No hub configured: {{count}} domains issue directly, through CentralDispatch (Master TLS source: files) with their own credential.",
+    "redeployFiles": "Master TLS source: files — CentralDispatch issues with this credential; nothing to redeploy, the change applies to the next issuances."
   },
   "acmeServer": {
     "stagingBadge": "<strong>Staging mode active</strong> — certificates come from the Let's Encrypt test CA and are not trusted by browsers. Switch back to Production after your tests.",

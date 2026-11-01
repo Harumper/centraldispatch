@@ -326,7 +326,7 @@
     "dns01Ok": "DNS-01 configuré : identifiant hub et zone de délégation définis. Les domaines en mode DNS-01 (wildcard) peuvent être émis.",
     "dns01Missing": "DNS-01 non configuré : choisissez un identifiant hub et une zone de délégation ci-dessous. D'ici là, les domaines en mode DNS-01 (wildcard) ne peuvent pas obtenir de certificat — les domaines HTTP-01 (par sous-domaine) ne sont pas affectés.",
     "dns01Counts": "Domaines : {{dns}} en DNS-01, {{http}} en HTTP-01.",
-    "perDomainHelp": "Le mode de certificat se choisit par domaine (TLS / SSL › domaine › onglet Terminaison, ou l'assistant de création). HTTP-01 ne demande aucun réglage DNS ; DNS-01 utilise l'identifiant d'émission et la zone hub ci-dessous, injectés dans le Master.",
+    "perDomainHelp": "Le mode de certificat se choisit par domaine (TLS / SSL › domaine › onglet Certificat, ou l'assistant de création). HTTP-01 ne demande aucun réglage DNS ; DNS-01 utilise l'identifiant d'émission et la zone hub ci-dessous.",
     "propagationHelp": "Propagation DNS-01 (avancé) : combien de temps Traefik attend avant de vérifier l'enregistrement TXT, et quels résolveurs il interroge.",
     "delayLabel": "Délai avant vérification (secondes)",
     "resolversLabel": "Résolveurs DNS",
@@ -346,11 +346,17 @@
     "accountEmail": "Email du compte",
     "emissionCredential": "Identifiant d'émission",
     "notSelected": "non choisi",
-    "hubZone": "Zone hub"
+    "hubZone": "Zone hub",
+    "masterSource": "Source TLS du Master",
+    "source": {
+      "TRAEFIK_ACME": "Traefik (ACME du Master)",
+      "CD_FILES": "CentralDispatch (fichiers)"
+    },
+    "masterSourceLink": "Source TLS du Master"
   },
   "acmeHub": {
     "emissionLabel": "Identifiant d'émission (compte hub)",
-    "emissionHelp": "Cet identifiant est injecté dans le Master et émet les certificats de <strong>tous</strong> les domaines qu'il route. Ce doit être le compte DNS (OVH ou Cloudflare) de la zone hub qui reçoit les délégations <code>_acme-challenge</code>.",
+    "emissionHelp": "Ce doit être le compte DNS (OVH ou Cloudflare) de la zone hub qui reçoit les délégations <code>_acme-challenge</code>.",
     "selectPlaceholder": "Choisir l'identifiant d'émission…",
     "noCredentials": "Aucun identifiant DNS configuré. Ajoutez-en un dans la page Identifiants DNS.",
     "zoneLabel": "Zone hub (cible de délégation)",
@@ -361,7 +367,13 @@
     "noneSelected": "Aucun identifiant d'émission choisi",
     "savedUnverified": "Enregistré, mais la zone hub n'a pas pu être vérifiée auprès du fournisseur DNS ({{reason}}). Vérifiez-la manuellement.",
     "saved": "Réglages d'émission ACME enregistrés — redéployez le Master pour appliquer",
-    "saveFailed": "Échec de l'enregistrement des réglages d'émission ACME"
+    "saveFailed": "Échec de l'enregistrement des réglages d'émission ACME",
+    "split": "Il émet les certificats des domaines en délégation DNS vers le hub ({{hub}}) ; {{direct}} en émission directe utilisent leur propre identifiant.",
+    "noHubTraefik_one": "Aucun hub configuré alors qu'un domaine émet directement : avec l'ACME de Traefik sur le Master, son identifiant direct n'est pas injecté dans le Master — il n'obtiendra pas de certificat DNS-01 tant qu'un hub n'est pas choisi ci-dessous.",
+    "noHubTraefik_other": "Aucun hub configuré alors que {{count}} domaines émettent directement : avec l'ACME de Traefik sur le Master, leurs identifiants directs ne sont pas injectés dans le Master — ils n'obtiendront pas de certificat DNS-01 tant qu'un hub n'est pas choisi ci-dessous.",
+    "noHubFiles_one": "Aucun hub configuré : un domaine émet directement, par CentralDispatch (source TLS du Master : fichiers) avec son propre identifiant.",
+    "noHubFiles_other": "Aucun hub configuré : {{count}} domaines émettent directement, par CentralDispatch (source TLS du Master : fichiers) avec leur propre identifiant.",
+    "redeployFiles": "Source TLS du Master : fichiers — c'est CentralDispatch qui émet avec cet identifiant ; rien à redéployer, le changement vaut pour les prochaines émissions."
   },
   "acmeServer": {
     "stagingBadge": "<strong>Mode staging actif</strong> — les certificats proviennent de la CA de test Let's Encrypt et ne sont pas reconnus par les navigateurs. Repassez en Production après vos tests.",
