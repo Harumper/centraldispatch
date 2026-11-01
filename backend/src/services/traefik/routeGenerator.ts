@@ -14,6 +14,7 @@ import { plainBehindMaster, terminatesAtDispatcher, httpsEntryPointsFor, dispatc
 import { generateTcpRoute, generateUdpRoute } from './tcpUdpRouteGenerator.js';
 import { buildRouteMiddlewares, buildServiceConfig } from './httpRouteHelpers.js';
 import { applyLanOnly, applyLanOnlyTcp, type LanOnlyPolicy } from './lanOnly.js';
+import { emitHostPassthrough } from './hostPassthrough.js';
 import { DNS_RESOLVER, resolverForDomain } from './acmeModes.js';
 import { CATCH_ALL_PRIORITY } from './errorPagesConfig.js';
 import { verifyTransport, type VerifyService } from './backendVerify.js';
@@ -156,6 +157,8 @@ export function generateDomainRoutes(
       } else {
         generateHttpRoute(config, route, domain, instance, routerName, serviceName, entryPointSets, options);
         if (route.brandAllErrors) options.brandAllRouters?.push(routerName);
+        // lot passthrough P3: ON TOP (additive) — the backend ends the host's public TLS where this instance terminates
+        emitHostPassthrough(config, instance as never, domain as never, route as never, { routerName, serviceName, httpsEntryPoints: entryPointSets.httpsEntryPoints, lanOnly: options.lanOnly });
       }
     }
   }
