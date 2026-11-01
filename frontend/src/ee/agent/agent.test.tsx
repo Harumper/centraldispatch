@@ -2,7 +2,8 @@
 /**
  * Lot 6b UI: the agent page orders a PRECISE signed version above the running one (never a
  * downgrade, nothing to order when none is newer); the service page is read-only (link, no update
- * button); the backend tab shows the single-use registration command.
+ * button); lot T4′: re-enrolling an existing agent lives on ITS page (the backend's tab is gone), and the backend's
+ * page only carries a read-only note.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
@@ -30,7 +31,7 @@ vi.mock('../../hooks/useConfirm', () => ({ useConfirm: () => async () => true })
 const { useAuthStore } = await import('../../stores/authStore');
 const { default: AgentPage } = await import('./AgentPage');
 const { default: ServiceAgents } = await import('./ServiceAgents');
-const { default: AgentPanel } = await import('./AgentPanel');
+const { default: BackendAgentNote } = await import('./BackendAgentNote');
 
 const agent = (over: Partial<Agent> = {}): Agent => ({
   id: 'a1', name: 'agent:web-1', backendId: 'b1', revokedAt: null, lastUsedAt: new Date().toISOString(),
@@ -91,11 +92,43 @@ describe('agent UI', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('backend tab: the registration command is shown once generated', async () => {
-    api.agent = agent({ backendId: 'other' });
-    wrap(<AgentPanel backendId="b1" />);
-    await userEvent.click(await screen.findByRole('button', { name: 'agent:panel.register' }));
+  it('lot T4′ — agent page: an admin re-enrolls an active agent there (its backend\'s registration route), the command shown once', async () => {
+    api.agent = agent();
+    wrap(<AgentPage />, '/agents/a1', { agent: api.agent, releases: [] });
+    expect(screen.getByTestId('agent-reregister')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'agent:panel.reRegisterButton' }));
     expect((await screen.findByTestId('agent-registration')).textContent).toMatch(/cd-agent register --url https:\/\/cd:4245/);
     expect(api.register).toHaveBeenCalledWith('b1');
+  });
+
+  it.each([
+    ['a revoked agent', () => { api.agent = agent({ revokedAt: '2026-10-01T00:00:00Z' }); }],
+    ['a non-admin', () => { api.agent = agent(); useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'VIEWER' } } as never); }],
+  ])('lot T4′ — agent page: no re-enroll block for %s', (_l, setup) => {
+    setup();
+    wrap(<AgentPage />, '/agents/a1', { agent: api.agent, releases: [] });
+    expect(screen.getByText('agent:web-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('agent-reregister')).toBeNull();
+  });
+
+  it('lot T4′ — backend note: its live agent, linked to its page; read only (no button)', async () => {
+    api.agent = agent({ agentCertExpiresAt: '2027-01-01T00:00:00Z' });
+    wrap(<BackendAgentNote backendId="b1" />);
+    expect(await screen.findByTestId('backend-agent-link')).toHaveAttribute('href', '/agents/a1');
+    expect(screen.getByTestId('backend-agent-note')).toHaveTextContent('agent:backendNote.has');
+    expect(screen.getByTestId('backend-agent-note')).toHaveTextContent('agent:health.healthy');
+    expect(screen.queryByText('agent:backendNote.pending')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it.each([
+    ['no agent on this backend', () => agent({ backendId: 'other' })],
+    ['its agent revoked', () => agent({ revokedAt: '2026-10-01T00:00:00Z' })],
+  ])('lot T4′ — backend note, %s: the hint pointing at a domain\'s Termination tab, no link', async (_l, make) => {
+    api.agent = make();
+    wrap(<BackendAgentNote backendId="b1" />);
+    expect(await screen.findByTestId('backend-agent-hint')).toHaveTextContent('agent:backendNote.none');
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

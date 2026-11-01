@@ -21,6 +21,7 @@ import { agentApi, updatableTo, HEALTH_STYLE, type Agent } from './agentApi';
 import { useAuthStore } from '../../stores/authStore';
 import AgentPerimeter from './AgentPerimeter';
 import AgentDeployments from './AgentDeployments';
+import AgentReRegister from './AgentReRegister';
 import { IDENTITIES_PATH } from '../../lib/clientNav';
 
 const row = 'flex flex-wrap items-center justify-between gap-2 py-3';
@@ -124,6 +125,13 @@ export default function AgentPage() {
           <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('agent:page.services')}</h3>
           <AgentDeployments agent={agent} canEdit={isAdmin} />
         </section>
+        {/* lot T4′: re-enrolling an existing agent lives here now (its backend's tab is gone) */}
+        {isAdmin && !agent.revokedAt && (
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('agent:page.reRegister')}</h3>
+            <AgentReRegister backendId={agent.backendId} />
+          </section>
+        )}
       </div>
     </DetailLayout>
   );

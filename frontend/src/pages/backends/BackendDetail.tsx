@@ -7,7 +7,7 @@ import toast from 'react-hot-toast';
 import {
   ServerStackIcon,
   AdjustmentsHorizontalIcon, LinkIcon, SignalIcon,
-  ArrowPathIcon, CheckCircleIcon, XCircleIcon, QuestionMarkCircleIcon, LockClosedIcon, ShieldCheckIcon } from '@heroicons/react/24/outline';
+  ArrowPathIcon, CheckCircleIcon, XCircleIcon, QuestionMarkCircleIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import type { AxiosError, AxiosResponse } from 'axios';
 import { backendApi } from '../../services/api';
 import { useConfirm } from '../../hooks/useConfirm';
@@ -21,15 +21,17 @@ import CommandsDialog from '../../components/CommandsDialog';
 import { reachabilityClasses } from '../../lib/backendReachability';
 import { useBackendLocation } from './useBackendLocation';
 import { useFeatures } from '../../hooks/useFeatures';
-import { eeLazy } from '../../eeModules';
+import { eeLazy, isEeAvailable } from '../../eeModules';
+import { useAuthStore } from '../../stores/authStore';
 import { canEditBackend } from '../../lib/backendAccess';
 
 // VPN tab of a remote backend (module, fetched only when the server reports the feature).
 const RemoteBackendPanel = eeLazy<{ backendId: string }>('vpn', 'RemoteBackendPanel');
-// Certificate agent tab (lot 6, Pro module, only when the server reports the feature).
-const AgentPanel = eeLazy<{ backendId: string }>('agent', 'AgentPanel');
+// Lot T4′: the former « Certificate agent » tab is gone (enrollment lives in a domain's Termination tab, lot T7) — a
+// read-only note in the General tab says whether this backend has an agent (admin + agent module + Pro code).
+const BackendAgentNote = eeLazy<{ backendId: string }>('agent', 'BackendAgentNote');
 
-type TabKey = 'general' | 'usage' | 'health' | 'vpn' | 'agent';
+type TabKey = 'general' | 'usage' | 'health' | 'vpn';
 
 export default function BackendDetail() {
   const { t } = useTranslation(['backends', 'common']);
@@ -94,6 +96,7 @@ export default function BackendDetail() {
 
   const location = useBackendLocation(backend ?? {}); // before the early returns (rules of hooks)
   const { vpn, agent: agentFeature } = useFeatures();
+  const agentNote = useAuthStore((st) => st.isAdmin()) && agentFeature && isEeAvailable('agent');
   const remote = vpn && !!backend?.meshNodeId;
   const back = { label: t('common:back'), onClick: () => navigate('/backends') };
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
@@ -131,11 +134,12 @@ export default function BackendDetail() {
       }
       dangerZone={canEditBackend(backend.access) ? <BackendDangerZone backend={backend} onDelete={handleDelete} isDeleting={deleteMutation.isPending} /> : undefined}
       tabs={{
-        items: [...TAB_KEYS, ...(remote ? [{ key: 'vpn' as const, label: t('backends:tabs.vpn'), Icon: LockClosedIcon }] : []), ...(agentFeature ? [{ key: 'agent' as const, label: t('backends:tabs.agent'), Icon: ShieldCheckIcon }] : [])].map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
+        items: [...TAB_KEYS, ...(remote ? [{ key: 'vpn' as const, label: t('backends:tabs.vpn'), Icon: LockClosedIcon }] : [])].map(({ key, label, Icon }) => ({ key, label, icon: Icon })),
         active: activeTab,
         onChange: (key) => setActiveTab(key as TabKey),
       }}
     >
+      {activeTab === 'general' && agentNote && <Suspense fallback={null}><BackendAgentNote backendId={backend.id} /></Suspense>}
       {activeTab === 'general' && (
         <BackendGeneralTab backend={backend} onSave={(data) => updateMutation.mutate(data)} isSaving={updateMutation.isPending} />
       )}
@@ -144,11 +148,6 @@ export default function BackendDetail() {
       {activeTab === 'vpn' && remote && (
         <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
           <RemoteBackendPanel backendId={backend.id} />
-        </Suspense>
-      )}
-      {activeTab === 'agent' && agentFeature && (
-        <Suspense fallback={<p className="text-sm text-content-muted">{t('common:loading')}</p>}>
-          <AgentPanel backendId={backend.id} />
         </Suspense>
       )}
       {machineCommands && (

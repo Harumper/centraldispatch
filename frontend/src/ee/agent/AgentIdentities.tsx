@@ -3,7 +3,7 @@
  * Lot IA-3a — the « Certificate agents (backends) » section of the TLS page's « Machine identities » tab (the tab's shell
  * is the core's MachineIdentities, its sections each a Pro module). The agents that install certificates on a backend:
  * health, connection, version and the domains each serves (lot IA-3b: supervision) → its page /agents/:id. They are listed HERE only (never again among the DNS-01
- * broker's clients). An agent enrolls from its backend's page (tab « Certificate agent »): no « add » here.
+ * broker's clients). An agent enrolls from a domain's Termination tab (lot T7; the backend's tab is gone, lot T4′): no « add » here.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';

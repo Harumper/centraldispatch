@@ -15,12 +15,14 @@
     "servedBy": "Served by the agent"
   },
   "panel": {
-    "none": "No certificate agent on this backend yet. Generate the enrollment command (cd-agent register) and run it on the backend: the agent creates its key there, the token is single-use and expires after 15 minutes.",
     "reRegister": "Enrolling again replaces the agent's identity (a new key, made on the backend).",
-    "register": "Generate the enrollment command",
     "reRegisterButton": "Enroll again",
-    "open": "Open the agent",
     "commandHint": "Run on the backend (shown once):"
+  },
+  "backendNote": {
+    "has": "This backend has a certificate agent:",
+    "pending": "(enrollment pending)",
+    "none": "No certificate agent on this backend. Agents enroll from the Termination tab of a domain this backend serves."
   },
   "page": {
     "backend": "Backend",
@@ -36,7 +38,8 @@
     "noDeployment": "No certificate configured for this agent yet.",
     "service": "service",
     "validUntil": "valid until {{date}}",
-    "notInstalled": "not installed yet"
+    "notInstalled": "not installed yet",
+    "reRegister": "Enroll again"
   },
   "reload": {
     "NONE": "no reload",
@@ -104,9 +107,9 @@
   "list": {
     "title": "Machine identities",
     "agents": "Certificate agents (backends)",
-    "howToAdd": "The identity that installs certificates on a backend; it enrolls with the cd-agent register command shown on the backend's page.",
+    "howToAdd": "The identity that installs certificates on a backend; it enrolls from the Termination tab of a domain this backend serves (cd-agent register command).",
     "loading": "Loading…",
-    "empty": "No agent enrolled. An agent enrolls from its backend's page (« Certificate agent » tab).",
+    "empty": "No agent enrolled. An agent enrolls from the Termination tab of a domain its backend serves.",
     "deployments_one": "{{count}} deployment",
     "deployments_other": "{{count}} deployments",
     "failing_one": "{{count}} failing",

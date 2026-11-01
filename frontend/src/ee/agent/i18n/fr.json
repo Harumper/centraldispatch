@@ -15,12 +15,14 @@
     "servedBy": "Servi par l'agent"
   },
   "panel": {
-    "none": "Aucun agent de certificats sur ce backend. Générez la commande d'enrôlement (cd-agent register) et lancez-la sur le backend : l'agent y crée sa clé, le jeton est à usage unique et expire au bout de 15 minutes.",
     "reRegister": "Un nouvel enrôlement remplace l'identité de l'agent (nouvelle clé, créée sur le backend).",
-    "register": "Générer la commande d'enrôlement",
     "reRegisterButton": "Enrôler à nouveau",
-    "open": "Ouvrir l'agent",
     "commandHint": "À lancer sur le backend (affichée une seule fois) :"
+  },
+  "backendNote": {
+    "has": "Ce backend a un agent de certificats :",
+    "pending": "(en attente d'enrôlement)",
+    "none": "Aucun agent de certificats sur ce backend. Les agents s'enrôlent depuis l'onglet Terminaison d'un domaine servi par ce backend."
   },
   "page": {
     "backend": "Backend",
@@ -36,7 +38,8 @@
     "noDeployment": "Aucun certificat configuré pour cet agent.",
     "service": "service",
     "validUntil": "valide jusqu'au {{date}}",
-    "notInstalled": "pas encore installé"
+    "notInstalled": "pas encore installé",
+    "reRegister": "Réenrôler"
   },
   "reload": {
     "NONE": "pas de rechargement",
@@ -104,9 +107,9 @@
   "list": {
     "title": "Identités machine",
     "agents": "Agents de certificats (backends)",
-    "howToAdd": "L'identité qui installe les certificats sur un backend ; elle s'enrôle par la commande cd-agent register affichée sur la fiche du backend.",
+    "howToAdd": "L'identité qui installe les certificats sur un backend ; elle s'enrôle depuis l'onglet Terminaison d'un domaine servi par ce backend (commande cd-agent register).",
     "loading": "Chargement…",
-    "empty": "Aucun agent enrôlé. Un agent s'enrôle depuis la fiche de son backend (onglet « Agent de certificats »).",
+    "empty": "Aucun agent enrôlé. Un agent s'enrôle depuis l'onglet Terminaison d'un domaine servi par son backend.",
     "deployments_one": "{{count}} déploiement",
     "deployments_other": "{{count}} déploiements",
     "failing_one": "{{count}} en échec",

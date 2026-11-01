@@ -60,8 +60,7 @@
     "general": "Général",
     "usage": "Utilisation",
     "health": "Santé",
-    "vpn": "VPN",
-    "agent": "Agent de certificats"
+    "vpn": "VPN"
   },
   "general": {
     "information": "Informations",
