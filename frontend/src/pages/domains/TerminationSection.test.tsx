@@ -35,13 +35,13 @@ const enabledDispatcher = async () => { const r = await screen.findByRole('radio
 describe('TerminationSection — Q1 cards', () => {
   beforeEach(() => { api.change.mockClear(); api.delegation = true; api.domains = []; api.instances = [EDGE]; useAuthStore.setState({ user: { role: 'ADMIN' } as never }); });
 
-  it('three cards: Master (picked), Dispatcher, Backend (passthrough) greyed « to come »', async () => {
+  it('two cards: Master (picked), Dispatcher — lot passthrough P4: no Backend card (a per-host flag, its own section)', async () => {
     renderIt();
     expect(await screen.findByRole('radiogroup', { name: 'domains:termination.label' })).toBeInTheDocument();
     expect(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' })).toBeEnabled(); // once the instances are read
     expect(radio('domains:termination.MASTER')).toBeChecked();
-    expect(radio('domains:termination.BACKEND')).toBeDisabled();
-    expect(screen.getByTestId('termination-card-backend-reason')).toHaveTextContent('domains:termination.why.passthrough');
+    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER']);
+    expect(screen.queryByTestId('termination-card-backend')).toBeNull();
   });
 
   it('Dispatcher picked → the custody cards; the draft handed back; no own save button', async () => {

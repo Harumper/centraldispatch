@@ -24,7 +24,7 @@ import TerminationGuide from './TerminationGuide';
 import BackendHopQ2 from './BackendHopQ2';
 import type { AxisAForm } from './useAxisAForm';
 import { TerminationPill } from './tlsLook';
-import { AgentCoverageMark, DomainAgentCoverage, domainBackends, useAgentCoverageShown } from './useAgentCoverage';
+import { AgentCoverageMark, DomainAgentCoverage, HostPassthrough, domainBackends, useAgentCoverageShown } from './useAgentCoverage';
 import type { DomainTls } from '../../lib/tlsHouse';
 import type { AppSettings, CertificateType } from '../../types';
 
@@ -63,7 +63,7 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
     // Lots IA-2a/2b — ONE block, two questions: Q1 where the public TLS is decrypted (tlsTermination, this draft); Q2 how
     // the traffic reaches the backend — per service (read + links: set on each service) and, the domain's lever, the cert
     // agent (« re-encrypted, certificate installed by an agent »: its own routes, admin). Storage stays apart: no AGENT
-    // value in tlsTermination, ever.
+    // value in tlsTermination, ever. Lot passthrough P4: per HOST, the backend may end the public TLS (its own section).
     return (
       <form onSubmit={submit} className="space-y-6" data-testid="tls-axis-termination">
         <Section id="termination" title={t('certificates:house.axisA.unifiedTitle')} help={t('certificates:house.axisA.terminationHelp')}>
@@ -79,6 +79,8 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
             <BackendHopQ2 v={v} onOpenTab={onOpenTab} />
             {agentShown && <Suspense fallback={null}><DomainAgentCoverage domainId={d.id} domainName={d.name} backends={domainBackends(v)} /></Suspense>}
           </div>
+          {/* lot passthrough P4: per host, ADDED to Q1's edge (never a termination value); once an agent is attached (Q2) */}
+          {agentShown && <Suspense fallback={null}><HostPassthrough domainId={d.id} domainName={d.name} routes={f.routes} /></Suspense>}
         </Section>
       </form>
     );

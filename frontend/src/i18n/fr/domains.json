@@ -393,8 +393,6 @@
     "DISPATCHER_ANY": "Sur le Dispatcher",
     "MASTERDesc": "Le Master déchiffre le trafic, applique lan-only, la redirection HTTPS, www/apex et les pages d'erreur, puis transmet en HTTP au Dispatcher.",
     "DISPATCHERDesc": "Le Master laisse passer le flux chiffré selon le nom (SNI) et ne détient aucune clé pour ce domaine. Le Dispatcher termine sur son propre port 443 et applique lui-même lan-only, la redirection HTTPS, www/apex et les pages d'erreur.",
-    "BACKEND": "Sur le backend (passthrough)",
-    "BACKENDDesc": "Le Master laisse passer le flux chiffré jusqu'au backend, qui présente lui-même le certificat public (posé par un agent).",
     "custody": "Garde de la clé",
     "ISOLATED": "Isolé (clé née sur le Dispatcher)",
     "CENTRAL": "Centralisé (émis par CentralDispatch)",
@@ -410,7 +408,6 @@
       "noCert": "Sans certificat (type « aucun »), le TLS ne peut pas finir sur le Dispatcher.",
       "waf": "Le WAF de {{domains}} est actif sur ce Dispatcher : un passthrough TLS le contournerait.",
       "wafLink": "Voir le WAF de ce Dispatcher",
-      "passthrough": "À venir : le lot passthrough.",
       "centralHttp01": "Indisponible avec un certificat HTTP-01 : le défi irait au Dispatcher, pas à CentralDispatch. Passez le certificat en DNS-01.",
       "brokerOff": "Brokeur DNS-01 indisponible (module délégation client inactif) : le Dispatcher obtiendra son certificat en HTTP-01 sur le port 80."
     }

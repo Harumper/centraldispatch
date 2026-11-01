@@ -176,7 +176,7 @@ describe('axis A in the TLS home', () => {
     expect(within(perService).getByTestId('q2-open-diagnostic')).toHaveAttribute('href', '/certificates/domain/d1?tab=diagnostic');
     for (const role of ['checkbox', 'radio', 'combobox', 'textbox', 'switch']) expect(within(perService).queryAllByRole(role)).toHaveLength(0);
     const values = within(screen.getByTestId('termination-q1')).getAllByRole('radio').map((r) => (r as HTMLInputElement).value);
-    expect(values).toEqual(['MASTER', 'DISPATCHER', 'BACKEND']); // never an AGENT value; BACKEND is the passthrough, to come
-    expect(screen.getByRole('radio', { name: 'domains:termination.BACKEND' })).toBeDisabled();
+    expect(values).toEqual(['MASTER', 'DISPATCHER']); // never an AGENT value; lot passthrough P4: no BACKEND value either (a per-host flag)
+    expect(screen.queryByTestId('termination-card-backend')).toBeNull();
   });
 });

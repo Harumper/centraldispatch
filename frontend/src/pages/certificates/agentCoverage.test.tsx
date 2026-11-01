@@ -59,6 +59,14 @@ describe('lot T1 — agent coverage marks (core side)', () => {
     expect(screen.queryByTestId('axis-a-bar')).toBeNull(); // nothing to save
   });
 
+  it('lot passthrough P4 — « On the backend » per host: in the Termination block, never inside Q1 (never a termination value)', async () => {
+    wrap(<AxisHost v={v} />);
+    const section = await screen.findByTestId('axis-a-termination');
+    expect(section.querySelector('[data-testid="ee-HostPassthrough"]')).toHaveAttribute('data-domain', 'd1');
+    expect(within(screen.getByTestId('termination-q1-block')).queryByTestId('ee-HostPassthrough')).toBeNull();
+    expect(within(screen.getByTestId('termination-q1')).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER']);
+  });
+
   it.each([
     ['a non-admin (delegated or operator)', () => asRole('OPERATOR')],
     ['the agent module off', () => { st.agent = false; }],
@@ -69,5 +77,6 @@ describe('lot T1 — agent coverage marks (core side)', () => {
     await screen.findByTestId('axis-a-termination');
     expect(screen.queryByTestId('ee-AgentCoverageMark')).toBeNull();
     expect(screen.queryByTestId('ee-DomainAgentCoverage')).toBeNull();
+    expect(screen.queryByTestId('ee-HostPassthrough')).toBeNull(); // lot passthrough P4: admin + module + Pro code
   });
 });

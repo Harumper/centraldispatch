@@ -14,6 +14,9 @@ export const AgentCoverageMark = eeLazy<{ domainId: string }>('agent', 'AgentCov
 /** Lot T3.2: the domain's name (prefilled names) and the backends its services reach (the agents it may attach). */
 export const DomainAgentCoverage = eeLazy<{ domainId: string; domainName: string; backends: Array<{ id: string; name: string }> }>('agent', 'DomainAgentCoverage');
 
+/** Lot passthrough P4: « On the backend (passthrough) », per host — shown once an agent is attached to the domain. */
+export const HostPassthrough = eeLazy<{ domainId: string; domainName: string; routes: Array<{ id: string; type: string; subdomain: string; pathPrefix?: string | null; serviceId?: string | null; enabled?: boolean }> }>('agent', 'HostPassthrough');
+
 /** The backends a domain's services reach (their junctions), once each. */
 export function domainBackends(v: DomainTls): Array<{ id: string; name: string }> {
   const out = new Map<string, string>();

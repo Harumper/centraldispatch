@@ -393,8 +393,6 @@
     "DISPATCHER_ANY": "On the Dispatcher",
     "MASTERDesc": "The Master decrypts the traffic, applies lan-only, the HTTPS redirect, www/apex and the error pages, then forwards plain HTTP to the Dispatcher.",
     "DISPATCHERDesc": "The Master passes the encrypted stream through by name (SNI) and holds no key for this domain. The Dispatcher terminates on its own port 443 and applies lan-only, the HTTPS redirect, www/apex and the error pages itself.",
-    "BACKEND": "On the backend (passthrough)",
-    "BACKENDDesc": "The Master passes the encrypted stream through to the backend, which presents the public certificate itself (installed by an agent).",
     "custody": "Key custody",
     "ISOLATED": "Isolated (key born on the Dispatcher)",
     "CENTRAL": "Centralized (issued by CentralDispatch)",
@@ -410,7 +408,6 @@
       "noCert": "Without a certificate (type « none »), TLS cannot end on the Dispatcher.",
       "waf": "The WAF of {{domains}} is on for this Dispatcher: a TLS passthrough would bypass it.",
       "wafLink": "See this Dispatcher's WAF",
-      "passthrough": "To come: the passthrough lot.",
       "centralHttp01": "Not available with an HTTP-01 certificate: the challenge would reach the Dispatcher, not CentralDispatch. Switch the certificate to DNS-01.",
       "brokerOff": "DNS-01 broker unavailable (client delegation module off): the Dispatcher will get its certificate through HTTP-01 on port 80."
     }

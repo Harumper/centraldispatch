@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 5, IA-2a — Q1 of the Termination block: WHERE the domain's PUBLIC TLS is decrypted, as cards — Master · Dispatcher
- * (the Master then passes the stream through by SNI and holds no key) · Backend (passthrough, to come). CONTROLLED: the
+ * (the Master then passes the stream through by SNI and holds no key) — the EDGE where CD ends it. Lot passthrough P4: no
+ * « Backend » card here any more — the backend ending a host's TLS is a per-HOST flag ADDED to Master or Dispatcher, set in
+ * its own section of the Termination block (Pro, admin), never a value of this choice. CONTROLLED: the
  * TLS home's ONE draft (useAxisAForm) owns the value and saves it (PUT /domains/:id, update-only fields).
  * Each unavailable choice is greyed WITH its reason, computed on the CLIENT from what the page already reads — never by
  * asking the server's termination guard (the server stays the judge at save time):
@@ -60,13 +62,11 @@ export default function TerminationSection({ domain, value, onChange, draft }: P
 
   return (
     <section className="space-y-3" data-testid="termination-section">
-      <div role="radiogroup" aria-label={t('domains:termination.label')} aria-describedby={isAdmin ? undefined : 'termination-admin-locked'} className="grid gap-2 sm:grid-cols-3" data-testid="termination-q1">
+      <div role="radiogroup" aria-label={t('domains:termination.label')} aria-describedby={isAdmin ? undefined : 'termination-admin-locked'} className="grid gap-2 sm:grid-cols-2" data-testid="termination-q1">
         <Card name="tls-termination" value="MASTER" on={termination === 'MASTER'} disabled={!isAdmin} title={t('domains:termination.MASTER')} desc={t('domains:termination.MASTERDesc')} onPick={() => pick({ termination: 'MASTER' })} testId="termination-card-master" />
         <Card name="tls-termination" value="DISPATCHER" on={termination === 'DISPATCHER'} disabled={!isAdmin || loading || !!whyNoDispatcher}
           title={internal ? t('domains:termination.DISPATCHER', { name }) : t('domains:termination.DISPATCHER_ANY')} desc={t('domains:termination.DISPATCHERDesc')}
           reason={whyNoDispatcher ?? undefined} onPick={() => pick({ termination: 'DISPATCHER' })} testId="termination-card-dispatcher" />
-        <Card name="tls-termination" value="BACKEND" on={false} disabled title={t('domains:termination.BACKEND')} desc={t('domains:termination.BACKENDDesc')}
-          reason={t('domains:termination.why.passthrough')} onPick={() => {}} testId="termination-card-backend" />
       </div>
       {/* lot C: the reason right beside the disabled choices, not only at the bottom */}
       {!isAdmin && <p id="termination-admin-locked" className="text-xs text-warning" data-testid="termination-admin-locked">{t('domains:termination.adminLocked')}</p>}

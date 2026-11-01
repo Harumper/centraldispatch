@@ -155,5 +155,30 @@
       "pending": "{{name}} (waiting for registration)",
       "adminOnly": "Enrolling an agent is reserved to administrators."
     }
+  },
+  "passthrough": {
+    "title": "On the backend (passthrough), per host",
+    "help": "The backend ends the host's public TLS itself (certificate installed by the agent): CentralDispatch passes the encrypted stream by SNI, without decrypting it, from the edge chosen above. :80 stays served by CentralDispatch (HTTPS redirect). Each switch applies at once.",
+    "noHost": "No active HTTP host on this domain.",
+    "badge": "passthrough",
+    "on": "Passthrough on for this host",
+    "off": "Passthrough off for this host",
+    "moot": "For this host, now moot (CentralDispatch no longer decrypts the stream):",
+    "errorPages": "error pages",
+    "health": "HTTP health",
+    "www": "www / apex redirect",
+    "blocker": {
+      "NO_INSTANCE": "the domain is served by no Traefik instance",
+      "NOT_HTTP": "only an HTTP route can be passed through",
+      "NO_TLS": "the route has no TLS (or the domain no certificate)",
+      "WILDCARD_HOST": "wildcard host: an SNI router serves one host",
+      "PATH_PREFIX": "path prefix: SNI routes a host, not a path",
+      "HOST_SHARED": "another route serves the same host: the passthrough would capture it",
+      "WAF": "the WAF is on for the domain: the stream would stay encrypted to the backend, ModSecurity would see nothing",
+      "NO_AGENT": "no certificate agent is attached to the domain",
+      "NO_HTTPS_JUNCTION": "the route's service has no https junction to the agent's backend (the internal hop of a handover)",
+      "MASTER_ON_DISPATCHER": "the domain is on a Dispatcher and its TLS ends at the Master: the Master would have to reach the backend's network",
+      "STANDALONE_DISPATCHER": "the domain is on a standalone Dispatcher (no Master): this mechanism never ends its TLS there"
+    }
   }
 }
