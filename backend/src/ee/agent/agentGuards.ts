@@ -64,3 +64,13 @@ export const scopedDeploymentBody: Mw = guard(async (req) => {
   const backendId = await backendOfAgent(req.params.id);
   return !!domainId && !!backendId && mayManageAgent(req, backendId, domainId);
 }, 'domain');
+
+/** Lot T6-renfort — the head guards: every route under /api/agent starts with one of them (tests/ee/agent-routes-guarded). */
+export const AGENT_HEAD_GUARDS: readonly Mw[] = [agentReader, agentByBackend, agentById, agentByRoute];
+/**
+ * Lot T6-renfort — the agent routes deliberately WITHOUT a head guard, each with why. Anything else under /api/agent
+ * without one fails tests/ee/agent-routes-guarded.test.ts, naming the route.
+ */
+export const UNGUARDED_AGENT_ROUTES: Readonly<Record<string, string>> = {
+  'GET /api/agent/services/:serviceId': 'read-only « served by » of the service page (services:read); refused to every scoped / client account by the gate (scopedDeniedRoutes, clientDeniedRoutes)',
+};
