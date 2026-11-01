@@ -2,9 +2,8 @@
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { CloudIcon, ArrowLeftIcon } from '@heroicons/react/24/outline';
-import { DNS_CREDENTIAL_NEW_PATH, DNS_CREDENTIALS_PARENT } from '../lib/dnsCredentialsPaths';
+import { CloudIcon } from '@heroicons/react/24/outline';
+import { DNS_CREDENTIAL_NEW_PATH } from '../lib/dnsCredentialsPaths';
 import { ovhApi } from '../services/api';
 import type { OvhCredential } from '../types/models';
 import { DataView } from '../components/DataView';
@@ -44,10 +43,6 @@ export default function OvhCredentials() {
       subtitle={t('ovh:subtitle')}
       icon={CloudIcon}
       addButton={{ label: t('ovh:addCredential'), to: DNS_CREDENTIAL_NEW_PATH }}
-      headerExtra={/* Lot 5: a sub-page of Certificates → Emission */
-        <Link to={DNS_CREDENTIALS_PARENT} data-testid="dns-credentials-parent" className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">
-          <ArrowLeftIcon className="h-4 w-4" />{t('ovh:parentLink')}
-        </Link>}
       data={filtered}
       isLoading={isLoading}
       keyExtractor={(c) => c.id}

@@ -73,4 +73,12 @@ describe('OvhCredentialNew — provider selector', () => {
     expect([entry(enSettings).title, entry(frSettings).title]).toEqual(['DNS Credentials', 'Identifiants DNS']);
     for (const s of [enSettings, frSettings]) expect(entry(s).help).not.toMatch(/OVH(?!.*Cloudflare)/);
   });
+
+  it('lot IA-4b (C4) — the DNS credentials are a sub-view of their own: the breadcrumb goes up to Certificates, never « back to Emission »', () => {
+    renderIt();
+    const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('/settings/certificates');
+    expect(hrefs).toContain('/settings/certificates/dns-credentials');
+    expect(hrefs).not.toContain('/settings/certificates/emission');
+  });
 });

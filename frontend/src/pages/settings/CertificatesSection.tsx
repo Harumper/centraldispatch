@@ -30,7 +30,8 @@ export default function CertificatesSection({ subsection }: { subsection?: strin
         <MasterTlsPanel />
       </SettingsSection>
     );
-    case 'monitoring': return <div data-testid="cert-monitoring"><MaintenanceSection groups={['certs', 'backendProbe']} /></div>;
+    // Lot IA-4b (C5): two titled blocks, each its own save — served certificates, then the backend probe
+    case 'monitoring': return <div data-testid="cert-monitoring" className="space-y-6"><MaintenanceSection groups={['certs']} /><MaintenanceSection groups={['backendProbe']} /></div>;
     default: return null;
   }
 }

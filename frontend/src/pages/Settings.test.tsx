@@ -44,7 +44,7 @@ const renderAt = (url: string) => render(
 const present = (...ids: string[]) => { for (const id of ids) expect(screen.getByTestId(id)).toBeInTheDocument(); };
 const absent = (...ids: string[]) => { for (const id of ids) expect(screen.queryByTestId(id)).toBeNull(); };
 const ALL = ['general', 'container-updates', 'traefik-image', 'acme', 'cert-manager', 'master-tls', 'maintenance-certs', 'dns-settings', 'local-zones',
-  'local-dns-monitoring', 'import-export', 'snapshots', 'maintenance-backups+logs', 'keycloak', 'prometheus', 'ee-HaStatusSection', 'ee-CertConsumersSection'];
+  'local-dns-monitoring', 'import-export', 'snapshots', 'maintenance-backups+logs', 'maintenance-backendProbe', 'keycloak', 'prometheus', 'ee-HaStatusSection', 'ee-CertConsumersSection'];
 /** Exactly these panels, none of the others: one SHORT view per sub-section. */
 const only = (...ids: string[]) => { present(...ids); absent(...ALL.filter((id) => !ids.includes(id))); };
 
@@ -78,7 +78,7 @@ describe('Settings composition — one short view per sub-section', () => {
     ['emission', ['acme']],
     ['engine', ['cert-manager']],
     ['master-tls', ['master-tls']],
-    ['monitoring', ['maintenance-certs+backendProbe']], // + the backend TLS probe (Track 2 brique 2-bis)
+    ['monitoring', ['maintenance-certs', 'maintenance-backendProbe']], // lot IA-4b (C5): two blocks — served certificates, the backend probe
   ])('Certificates › %s (CertificatesSection) shows only its panels', (sub, ids) => {
     render(<CertificatesSection subsection={sub} />);
     only(...ids);

@@ -9,6 +9,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuthStore } from '../../stores/authStore';
 import TlsProtections from './TlsProtections';
 import TlsDiagnostic from './TlsDiagnostic';
 import type { DomainTls } from '../../lib/tlsHouse';
@@ -66,5 +67,15 @@ describe('lot IA-1b — Diagnostic (Transit + the hop to the backend per service
     expect(within(svc).getByTestId('tls-service-strict')).toHaveAttribute('href', '/services/s1?tab=backends');
     expect(within(svc).getByTestId('tls-service-skip')).toHaveAttribute('href', '/services/s1?tab=general');
     noControls(diag);
+  });
+
+  it('lot IA-4b (C5) — the backend probe\'s settings linked for whoever sees Settings; never for a client', () => {
+    useAuthStore.setState({ user: { id: 'u', role: 'ADMIN', scoped: false } as never });
+    const { unmount } = renderIt(<TlsDiagnostic v={view({})} />);
+    expect(screen.getByTestId('tls-diagnostic-probe-settings')).toHaveAttribute('href', '/settings/certificates/monitoring');
+    unmount();
+    useAuthStore.setState({ user: { id: 'u', role: 'CLIENT', scoped: false } as never });
+    renderIt(<TlsDiagnostic v={view({})} />);
+    expect(screen.queryByTestId('tls-diagnostic-probe-settings')).toBeNull();
   });
 });

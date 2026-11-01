@@ -11,7 +11,10 @@ import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { certificateApi } from '../../services/api';
+import { certificateApi, settingsApi } from '../../services/api';
+import { isStagingServer } from '../../lib/acmeServer';
+import { certSettingsPath } from '../../lib/settingsSections';
+import type { AppSettings } from '../../types';
 import { certManagerApi } from '../../services/certManagerApi';
 import LiveCertPanel, { type LiveCertInfo } from '../domains/LiveCertPanel';
 import AcmeLogsPanel from '../domains/AcmeLogsPanel';
@@ -33,6 +36,9 @@ export default function TlsCertBlock({ v }: { v: DomainTls }) {
   const logs = useQuery<AcmeLogs>({ queryKey: ['domain-acme-logs', d.id], queryFn: () => certificateApi.getAcmeLogs(d.id).then((r: { data: AcmeLogs }) => r.data), enabled: false, retry: false });
   const redundancy = useCertRedundancy();
   const status = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, enabled: v.cert.managed.length > 0, retry: false });
+  // Lot IA-4b (C3): the GLOBAL ACME server, said on the domain when it is Let's Encrypt staging (untrusted certificates)
+  const { data: appSettings } = useQuery<AppSettings>({ queryKey: ['app-settings'], queryFn: () => settingsApi.getSettings().then((r) => r.data), retry: false });
+  const staging = isStagingServer(appSettings?.acmeServer);
   // Lot IA-0b: a link to the ACME logs (`#acme-logs`, the certificate's page) lands on them UNFOLDED, brought into view.
   const logsRef = useRef<HTMLDetailsElement>(null);
   const { hash } = useLocation();
@@ -54,6 +60,11 @@ export default function TlsCertBlock({ v }: { v: DomainTls }) {
   const notServed = d.certCheckStatus === 'DEFAULT_CERT' || (!d.certCheckStatus && v.cert.managed.length === 0);
   return (
     <div className="space-y-3" data-testid="tls-cert-block">
+      {staging && (
+        <p className="rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-warning" role="status" data-testid="tls-staging-banner">
+          {t('house.cert.staging')}{' '}<Link to={certSettingsPath('emission')} className="text-link hover:text-link-hover underline">{t('house.cert.stagingLink')}</Link>
+        </p>
+      )}
       {notServed && <p className="rounded-lg border border-info-border bg-info-bg px-3 py-2 text-xs text-info" data-testid="tls-auto-issuance">{t('house.cert.autoIssuance')}</p>}
       <LiveCertPanel data={live.data} isLoading={live.isLoading} onRefresh={() => live.refetch()} />
       <div className="space-y-1.5">

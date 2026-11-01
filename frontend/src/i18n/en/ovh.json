@@ -84,6 +84,5 @@
     "noDomains": "No domain uses this credential",
     "noDomainsHint": "A domain uses a credential only for a DynHost in OVH_API mode (domain → DynHost tab). ACME uses the hub credential from Settings → ACME."
   },
-  "parentLink": "Certificates → Emission",
   "parentCrumb": "Certificates"
 }

@@ -35,10 +35,17 @@ describe('Settings → Certificates sub-sections', () => {
     expect(screen.queryByTestId('cert-manager')).toBeNull();
   });
 
-  it.each([['engine', 'cert-manager'], ['monitoring', 'maintenance-certs+backendProbe']])('%s shows only its panel', (sub, id) => {
+  it.each([['engine', ['cert-manager']], ['monitoring', ['maintenance-certs', 'maintenance-backendProbe']]])('%s shows only its panel(s)', (sub, ids) => {
     render(<CertificatesSection subsection={sub} />);
-    expect(screen.getByTestId(id)).toBeInTheDocument();
+    for (const id of ids) expect(screen.getByTestId(id)).toBeInTheDocument();
     expect(screen.queryByTestId('acme')).toBeNull();
+  });
+
+  it('lot IA-4b (C5) — monitoring is TWO blocks, each its own instance (its own save): served certificates, then the backend probe — never one shared form', () => {
+    render(<CertificatesSection subsection="monitoring" />);
+    expect(screen.queryByTestId('maintenance-certs+backendProbe')).toBeNull();
+    const blocks = screen.getByTestId('cert-monitoring').querySelectorAll('[data-testid^="maintenance-"]');
+    expect([...blocks].map((b) => b.getAttribute('data-testid'))).toEqual(['maintenance-certs', 'maintenance-backendProbe']);
   });
 
   it('the Master TLS source is a settings section marked as a sensitive operation, around the unchanged panel', () => {

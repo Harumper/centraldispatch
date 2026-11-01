@@ -28,7 +28,7 @@
     },
     "certificates": {
       "emission": "$t(glossary:terms.issuancePolicy.label)",
-      "dnsCredentials": "DNS credentials",
+      "dnsCredentials": "DNS credentials (emission and DynHost)",
       "engine": "Engine",
       "masterTls": "Master TLS source",
       "monitoring": "Monitoring"
@@ -406,7 +406,7 @@
       "scheduleHint": "Default: daily at 4 AM."
     },
     "certs": {
-      "title": "Certificate sweep",
+      "title": "Served certificates",
       "desc": "Probes the certificate really served by each Let's Encrypt domain: expiry, Traefik's default (self-signed) certificate when none was obtained, staging CA. Shown on the canvas and the dashboard; notifies once per transition (Certificate events).",
       "scheduleHint": "Default: daily at 5 AM.",
       "warnDays": "Warn when expiring within (days)",
@@ -424,7 +424,7 @@
       }
     },
     "backendProbe": {
-      "title": "Backend TLS probe",
+      "title": "Backend probe",
       "desc": "CD tests what each backend presents itself (does it speak TLS, is its chain valid for the name Traefik verifies, does it also answer in clear). This is what turns a posture badge from « deduced from the config » into « probed ».",
       "scheduleHint": "Hourly, at most 50 junctions, only those never probed or about to go stale; an unreachable backend is retried after 6 h only. Also on every service save and through « Re-probe ».",
       "freshDays": "A result stays valid for (days)",
@@ -588,7 +588,7 @@
     },
     "certificates": {
       "emission": "The ACME account, server, hub (DNS delegation) and DNS propagation, common to every domain.",
-      "dnsCredentials": "The DNS accounts (OVH, Cloudflare) issuing the DNS-01 certificates.",
+      "dnsCredentials": "The DNS accounts (OVH, Cloudflare): they issue the DNS-01 certificates and update the DynHost records.",
       "engine": "The certificate engine (cd-certs): its state and recreation.",
       "masterTls": "Where the Master gets its certificates from — a sensitive operation.",
       "monitoring": "The scheduled check of the served certificates and the backends' TLS probe."

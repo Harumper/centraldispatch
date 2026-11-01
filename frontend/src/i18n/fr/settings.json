@@ -28,7 +28,7 @@
     },
     "certificates": {
       "emission": "$t(glossary:terms.issuancePolicy.label)",
-      "dnsCredentials": "Identifiants DNS",
+      "dnsCredentials": "Identifiants DNS (émission et DynHost)",
       "engine": "Moteur",
       "masterTls": "Source TLS du Master",
       "monitoring": "Surveillance"
@@ -406,7 +406,7 @@
       "scheduleHint": "Défaut : tous les jours à 4 h."
     },
     "certs": {
-      "title": "Balayage des certificats",
+      "title": "Certificats servis",
       "desc": "Sonde le certificat réellement servi par chaque domaine Let's Encrypt : expiration, certificat par défaut (auto-signé) de Traefik quand aucun n'a été obtenu, CA de staging. Affiché sur le canvas et le tableau de bord ; notifie une fois par transition (événements Certificats).",
       "scheduleHint": "Défaut : tous les jours à 5 h.",
       "warnDays": "Alerter quand l'expiration est sous (jours)",
@@ -424,7 +424,7 @@
       }
     },
     "backendProbe": {
-      "title": "Sonde TLS des backends",
+      "title": "Sonde des backends",
       "desc": "CD teste lui-même ce que chaque backend présente (parle-t-il TLS, chaîne valide pour le nom vérifié par Traefik, répond-il aussi en clair). C'est ce qui fait passer un badge de posture de « déduit de la config » à « sondé ».",
       "scheduleHint": "Toutes les heures, au plus 50 jonctions, seulement celles jamais sondées ou bientôt périmées ; un backend injoignable n'est retenté qu'après 6 h. Toujours aussi à l'enregistrement d'un service et via « Re-sonder ».",
       "freshDays": "Un résultat reste valable (jours)",
@@ -588,7 +588,7 @@
     },
     "certificates": {
       "emission": "Le compte ACME, le serveur, le hub (délégation DNS) et la propagation DNS, communs à tous les domaines.",
-      "dnsCredentials": "Les comptes DNS (OVH, Cloudflare) qui émettent les certificats DNS-01.",
+      "dnsCredentials": "Les comptes DNS (OVH, Cloudflare) : ils émettent les certificats DNS-01 et mettent à jour les enregistrements DynHost.",
       "engine": "Le moteur de certificats (cd-certs) : son état et sa recréation.",
       "masterTls": "D'où le Master tire ses certificats — opération sensible.",
       "monitoring": "La vérification planifiée des certificats servis et la sonde TLS des backends."

@@ -17,10 +17,12 @@ const api = vi.hoisted(() => ({
   live: vi.fn(async () => ({ data: { ok: true, subject: 'CN=*.example.net', issuer: "Let's Encrypt", daysRemaining: 60 } })),
   logs: vi.fn(async () => ({ data: { lines: [{ type: 'info', message: 'obtained' }] } })),
   status: { alive: true, state: { active: true, summary: { issuer: true } } },
+  acmeServer: 'https://acme-v02.api.letsencrypt.org/directory',
 }));
 vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { getStatus: async () => api.status, renew: api.renew, getJob: api.getJob } }));
 vi.mock('../../services/api', () => ({
   certificateApi: { getLiveCertificate: api.live, getAcmeLogs: api.logs },
+  settingsApi: { getSettings: async () => ({ data: { acmeServer: api.acmeServer } }) }, // lot IA-4b (C3)
   certManagerApi: { getStatus: async () => api.status, renew: api.renew, getJob: api.getJob },
 }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
@@ -94,5 +96,18 @@ describe('the certificates block', () => {
     renderIt(view({ certCheckStatus: 'OK' }));
     expect(screen.queryByTestId('tls-auto-issuance')).toBeNull(); // a served certificate: no note
   });
-});
 
+  it('lot IA-4b (C3) — the GLOBAL ACME server in staging is said on the domain (untrusted certificates), linked to the common setting; production: nothing', async () => {
+    api.acmeServer = 'https://acme-staging-v02.api.letsencrypt.org/directory';
+    const { unmount } = renderIt();
+    const banner = await screen.findByTestId('tls-staging-banner');
+    expect(banner).toHaveTextContent('house.cert.staging');
+    expect(banner.querySelector('a')).toHaveAttribute('href', '/settings/certificates/emission');
+    unmount();
+    api.acmeServer = 'https://acme-v02.api.letsencrypt.org/directory';
+    renderIt();
+    await waitFor(() => expect(api.live).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId('tls-staging-banner')).toBeNull();
+  });
+});

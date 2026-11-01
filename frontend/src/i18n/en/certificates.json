@@ -282,7 +282,9 @@
       "inventory": "Inventory certificates covering it",
       "acmeLogs": "ACME logs",
       "autoIssuance": "No certificate served yet: issuance is automatic, missing certificates are issued within about 15 min. Nothing to do here; re-check afterwards.",
-      "changeType": "Change the type below"
+      "changeType": "Change the type below",
+      "staging": "ACME server in staging (common setting): the certificates issued for this domain are not trusted by browsers.",
+      "stagingLink": "Change the ACME server"
     },
     "renewalFailing": "renewal failing",
     "noDomains": "No domain yet — create one from the Domains page.",
@@ -329,7 +331,8 @@
     "diagnostic": {
       "services": "$t(glossary:terms.backendHop.label) — per service",
       "strict": "Strict verification (Backends tab)",
-      "skip": "Skip verification (General tab)"
+      "skip": "Skip verification (General tab)",
+      "probeSettings": "Backend probe settings"
     }
   },
   "redundant": {

@@ -282,7 +282,9 @@
       "inventory": "Certificats de l'inventaire qui le couvrent",
       "acmeLogs": "Journaux ACME",
       "autoIssuance": "Aucun certificat servi pour l'instant : l'émission est automatique, les certificats manquants sont émis en environ 15 min. Rien à faire ici ; revérifiez ensuite.",
-      "changeType": "Changer le type ci-dessous"
+      "changeType": "Changer le type ci-dessous",
+      "staging": "Serveur ACME en staging (réglage commun) : les certificats émis pour ce domaine ne sont pas reconnus par les navigateurs.",
+      "stagingLink": "Changer le serveur ACME"
     },
     "renewalFailing": "renouvellement en échec",
     "noDomains": "Aucun domaine pour l'instant — créez-en un depuis la page Domaines.",
@@ -329,7 +331,8 @@
     "diagnostic": {
       "services": "$t(glossary:terms.backendHop.label) — par service",
       "strict": "Vérification stricte (onglet Backends)",
-      "skip": "Ignorer la vérification (onglet Général)"
+      "skip": "Ignorer la vérification (onglet Général)",
+      "probeSettings": "Réglages de la sonde des backends"
     }
   },
   "redundant": {
