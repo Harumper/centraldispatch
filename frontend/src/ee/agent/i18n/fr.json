@@ -132,9 +132,7 @@
       "agent": "Agent",
       "choose": "Choisir un agent…",
       "outOfPerimeter": "{{name}} (domaine hors de son périmètre — à étendre sur sa page)",
-      "noAgent": "Aucun agent enrôlé sur les backends de ce domaine. L'enrôlement se fait depuis la fiche du backend, onglet « Agent de certificats ».",
       "noBackend": "Ce domaine ne sert aucun backend : aucun agent à rattacher.",
-      "openBackend": "Ouvrir le backend {{name}}",
       "detach": "Détacher",
       "detachText": "Détacher cet agent du domaine ? Il ne gère plus ce certificat.",
       "attached": "Agent rattaché au domaine",
@@ -143,6 +141,16 @@
       "free": "Supprimer la ligne de l'agent révoqué",
       "freeText": "Supprimer ce déploiement de l'agent révoqué ? Le domaine est libéré ; l'identité de l'agent reste (un réenrôlement ne retrouvera pas ce rattachement).",
       "freed": "Domaine libéré"
+    },
+    "enroll": {
+      "title": "Aucun agent inscrit sur le backend de ce domaine : enrôlez-en un. L'identité est celle du backend, réutilisée par tous les domaines qu'il sert.",
+      "backend": "Backend à équiper",
+      "chooseBackend": "Choisir le backend…",
+      "generate": "Générer la commande d'enrôlement",
+      "hint": "À lancer sur l'hôte du backend {{name}} — jeton à usage unique, valable jusqu'au {{at}}. L'agent y crée sa clé.",
+      "waiting": "En attente de l'inscription de l'agent… Il apparaîtra ici, prêt à être rattaché.",
+      "pending": "{{name}} (en attente d'inscription)",
+      "adminOnly": "L'enrôlement d'un agent est réservé aux administrateurs."
     }
   }
 }

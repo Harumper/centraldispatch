@@ -7,15 +7,16 @@
  * a revoked agent's row still holding the domain is said, with « delete it » (confirmed), and blocks « attach ».
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Agent, DomainCoverage } from './agentApi';
+import { useAuthStore } from '../../stores/authStore';
 
-const st = vi.hoisted(() => ({ coverage: {} as Record<string, unknown[]>, agents: [] as unknown[], calls: 0, create: vi.fn(async () => ({})), update: vi.fn(async () => ({})), remove: vi.fn(async () => ({})) }));
+const st = vi.hoisted(() => ({ coverage: {} as Record<string, unknown[]>, agents: [] as unknown[], calls: 0, register: vi.fn(async (id: string) => ({ consumerId: `k-${id}`, url: 'https://cd.lan:4245', command: `sudo cd-agent register --url https://cd.lan:4245 --ca Q0E= --token tok-${id}`, expiresAt: '2026-11-01T10:15:00Z' })), create: vi.fn(async () => ({})), update: vi.fn(async () => ({})), remove: vi.fn(async () => ({})) }));
 vi.mock('./agentApi', async (orig) => ({ ...(await orig<typeof import('./agentApi')>()), agentApi: {
   coverage: async () => { st.calls += 1; return st.coverage; }, list: async () => st.agents,
-  createDeployment: st.create, updateDeployment: st.update, deleteDeployment: st.remove,
+  register: st.register, createDeployment: st.create, updateDeployment: st.update, deleteDeployment: st.remove,
 } }));
 vi.mock('../../services/api', () => ({ serviceApi: { getServices: async () => ({ data: [] }) } }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
@@ -28,12 +29,12 @@ const cov = (over: Partial<DomainCoverage> = {}): DomainCoverage => ({
   agent: { id: 'a1', name: 'agent-web', health: 'healthy' }, backend: { id: 'b1', name: 'web-1' }, ...over,
 });
 const dep = (id: string, domainId: string | null) => ({ id, names: ['www.d.com'], certPath: '/etc/ssl/a.crt', keyPath: '/etc/ssl/a.key', serviceId: null, reloadKind: 'NONE', reloadTarget: null, lastFingerprint: null, lastNotAfter: null, lastInstalledAt: null, lastError: null, domainId });
-const agent = (id: string, over: Partial<Agent> = {}) => ({ id, name: `agent-${id}`, backendId: 'b1', revokedAt: null, domains: [{ id: 'd1', name: 'd.com' }], agentDeployments: [], health: 'healthy', ...over }) as unknown as Agent;
+const agent = (id: string, over: Partial<Agent> = {}) => ({ id, name: `agent-${id}`, backendId: 'b1', revokedAt: null, agentCertExpiresAt: '2027-01-01T00:00:00Z', /* registered on its host */ domains: [{ id: 'd1', name: 'd.com' }], agentDeployments: [], health: 'healthy', ...over }) as unknown as Agent;
 const BACKENDS = [{ id: 'b1', name: 'web-1' }];
-const renderIt = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+const renderIt = (ui: React.ReactNode, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => render(<QueryClientProvider client={client}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 const section = (backends = BACKENDS) => <DomainAgentCoverage domainId="d1" domainName="d.com" backends={backends} />;
 
-beforeEach(() => { st.coverage = {}; st.agents = []; st.calls = 0; st.create.mockClear(); st.update.mockClear(); st.remove.mockClear(); });
+beforeEach(() => { useAuthStore.setState({ user: { id: 'u', role: 'ADMIN' } as never }); st.register.mockClear(); st.coverage = {}; st.agents = []; st.calls = 0; st.create.mockClear(); st.update.mockClear(); st.remove.mockClear(); });
 
 describe('lot T1 — agent coverage of a domain', () => {
   it('covered: the mark and the list (agent link, health, backend, names, installed or not), one request for both', async () => {
@@ -105,15 +106,51 @@ describe('lot T3.2 — attach / edit / detach from the domain', () => {
     await waitFor(() => expect(st.create).toHaveBeenCalledWith('a1', expect.objectContaining({ names: ['d.com'], certPath: '/etc/ssl/d.crt', domainId: 'd1' })));
   });
 
-  it('no enrolled agent on the domain\'s backends → said, with the backend\'s page; no form', async () => {
+  it('T7 step 1 — no registered agent on the domain\'s backend: the enrollment inline — the CURRENT command for THAT backend, no one-liner', async () => {
     st.agents = [agent('a4', { backendId: 'elsewhere' })];
     renderIt(section());
     fireEvent.click(await screen.findByTestId('tls-agent-attach-open'));
-    expect(await screen.findByTestId('attach-no-agent')).toHaveTextContent('coverage.attach.noAgent');
-    expect(screen.getByRole('link', { name: 'coverage.attach.openBackend:web-1' })).toHaveAttribute('href', '/backends/b1');
+    expect(await screen.findByTestId('attach-enroll')).toHaveTextContent('coverage.enroll.title');
+    expect(screen.queryByTestId('enroll-backend')).toBeNull(); // one backend: no choice to make
+    fireEvent.click(screen.getByTestId('enroll-generate'));
+    await waitFor(() => expect(st.register).toHaveBeenCalledWith('b1')); // the backend's identity, through its existing route
+    const cmd = await screen.findByTestId('enroll-command-text');
+    expect(cmd).toHaveTextContent(/^sudo cd-agent register --url \S+ --ca \S+ --token tok-b1$/);
+    expect(cmd.textContent).not.toMatch(/curl|wget|\|\s*sh|install/); // the one-liner is step 2
+    expect(screen.getByTestId('enroll-waiting')).toBeInTheDocument();
     expect(screen.queryByTestId('deployment-form')).toBeNull();
-    fireEvent.click(screen.getByTestId('attach-cancel')); // closes, back to « attach »
+    fireEvent.click(screen.getByTestId('attach-cancel'));
     expect(await screen.findByTestId('tls-agent-attach-open')).toBeInTheDocument();
+  });
+
+  it('T7 step 1 — several backends: choose which one to equip', async () => {
+    renderIt(section([{ id: 'b1', name: 'web-1' }, { id: 'b2', name: 'db-2' }]));
+    fireEvent.click(await screen.findByTestId('tls-agent-attach-open'));
+    expect(screen.getByTestId('enroll-generate')).toBeDisabled();
+    fireEvent.change(screen.getByTestId('enroll-backend'), { target: { value: 'b2' } });
+    fireEvent.click(screen.getByTestId('enroll-generate'));
+    await waitFor(() => expect(st.register).toHaveBeenCalledWith('b2'));
+  });
+
+  it('T7 step 1 — a minted identity waiting for its registration is no agent to attach yet; once registered, the attachment is offered (agent preselected)', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    st.agents = [agent('a1', { agentCertExpiresAt: null } as never)];
+    renderIt(section(), client);
+    fireEvent.click(await screen.findByTestId('tls-agent-attach-open'));
+    expect(await screen.findByTestId('attach-enroll')).toBeInTheDocument();
+    act(() => client.setQueryData(['agents'], [agent('a1')])); // the agent registered on its host
+    const select = await screen.findByTestId('attach-agent') as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe('a1'));
+    expect(screen.getByTestId('deployment-form')).toBeInTheDocument();
+  });
+
+  it('T7 step 1 — admin only: a non-admin gets no enrollment (said), no command generated', async () => {
+    useAuthStore.setState({ user: { id: 'u', role: 'OPERATOR' } as never });
+    renderIt(section());
+    fireEvent.click(await screen.findByTestId('tls-agent-attach-open'));
+    expect(await screen.findByTestId('enroll-admin-only')).toHaveTextContent('coverage.enroll.adminOnly');
+    expect(screen.queryByTestId('enroll-generate')).toBeNull();
+    expect(st.register).not.toHaveBeenCalled();
   });
 
   it('a domain serving no backend → said; no form', async () => {

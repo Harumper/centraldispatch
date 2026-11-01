@@ -132,9 +132,7 @@
       "agent": "Agent",
       "choose": "Choose an agent…",
       "outOfPerimeter": "{{name}} (domain outside its perimeter — extend it on its page)",
-      "noAgent": "No agent enrolled on this domain's backends. Enrollment is done from the backend's page, « Certificate agent » tab.",
       "noBackend": "This domain serves no backend: no agent to attach.",
-      "openBackend": "Open the backend {{name}}",
       "detach": "Detach",
       "detachText": "Detach this agent from the domain? It no longer manages this certificate.",
       "attached": "Agent attached to the domain",
@@ -143,6 +141,16 @@
       "free": "Delete the revoked agent's row",
       "freeText": "Delete this deployment of the revoked agent? The domain is freed; the agent's identity stays (a re-enrollment will not find this attachment again).",
       "freed": "Domain freed"
+    },
+    "enroll": {
+      "title": "No agent registered on this domain's backend: enroll one. The identity is the backend's, reused by every domain it serves.",
+      "backend": "Backend to equip",
+      "chooseBackend": "Choose the backend…",
+      "generate": "Generate the enrollment command",
+      "hint": "Run it on the host of the backend {{name}} — single-use token, valid until {{at}}. The agent makes its key there.",
+      "waiting": "Waiting for the agent to register… It will appear here, ready to be attached.",
+      "pending": "{{name}} (waiting for registration)",
+      "adminOnly": "Enrolling an agent is reserved to administrators."
     }
   }
 }
