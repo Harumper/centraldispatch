@@ -94,4 +94,12 @@ describe('AcmeHubSettings', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('nothing to redeploy');
     expect(screen.queryByRole('link', { name: 'Open instances' })).toBeNull();
   });
+
+  it('lot IA-finition — the hub zone help shows <domain>, never the escaped entity', async () => {
+    renderIt();
+    const zone = await screen.findByLabelText(/Hub zone/);
+    const help = zone.closest('[data-testid]') ?? document.body;
+    expect(document.body.textContent).toContain('_acme-challenge.<domain> CNAME _acme-challenge.<hub zone>');
+    expect(help.textContent).not.toContain('&lt;');
+  });
 });

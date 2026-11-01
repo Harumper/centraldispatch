@@ -153,5 +153,7 @@
     "manualShort": "Copiez manuellement (Ctrl+C / ⌘C)"
   },
   "copy": "Copier",
-  "copied": "Copié dans le presse-papiers"
+  "copied": "Copié dans le presse-papiers",
+  "activate": "Activer",
+  "deactivate": "Désactiver"
 }

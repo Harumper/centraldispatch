@@ -17,4 +17,11 @@ describe('DNS credentials list', () => {
     expect(screen.queryAllByRole('link').map((a) => a.getAttribute('href'))).not.toContain('/settings/certificates/emission');
     expect(i18n.t('settings:subsections.certificates.dnsCredentials', { lng: 'fr' })).toBe('Identifiants DNS (émission et DynHost)');
   });
+
+  it('lot IA-finition — the search field speaks French (no English fallback)', async () => {
+    await i18n.changeLanguage('fr');
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><OvhCredentials /></MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByPlaceholderText('Rechercher un identifiant…')).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/Search credentials/)).toBeNull();
+  });
 });

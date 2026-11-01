@@ -84,5 +84,6 @@
     "noDomains": "Aucun domaine n'utilise cet identifiant",
     "noDomainsHint": "Un domaine n'utilise un identifiant que pour un DynHost en mode OVH_API (domaine → onglet DynHost). L'ACME utilise l'identifiant hub des Réglages → ACME."
   },
-  "parentCrumb": "Certificats"
+  "parentCrumb": "Certificats",
+  "searchPlaceholder": "Rechercher un identifiant…"
 }

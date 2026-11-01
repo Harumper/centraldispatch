@@ -99,7 +99,7 @@ export default function AcmeHubSettings({ appSettings, lead, split }: AcmeHubSet
             {selected ? <>{t('settings:acmeHub.current')} <span className="text-content-primary">{selected.name}</span> · {selected.endpoint}</> : t('settings:acmeHub.noneSelected')}
           </p>
         </FormRow>
-        <FormRow id="acme-zone" label={t('settings:acmeHub.zoneLabel')} hint={<Trans i18nKey="settings:acmeHub.zoneHelp" components={{ code: <code /> }} />}>
+        <FormRow id="acme-zone" label={t('settings:acmeHub.zoneLabel')} hint={<Trans i18nKey="settings:acmeHub.zoneHelp" shouldUnescape components={{ code: <code /> }} />}>
           <input id="acme-zone" type="text" value={zone} list="acme-zone-suggestions" placeholder="hub.example.com" className={INPUT_CLASS_FORM}
             onChange={(e) => { setZone(e.target.value); setDirty(true); }} disabled={!credentialId} />
           <datalist id="acme-zone-suggestions">{zones?.map((z) => <option key={z} value={z} />)}</datalist>

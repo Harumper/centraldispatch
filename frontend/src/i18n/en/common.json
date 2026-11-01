@@ -153,5 +153,7 @@
     "manualShort": "Copy manually (Ctrl+C / ⌘C)"
   },
   "copy": "Copy",
-  "copied": "Copied to the clipboard"
+  "copied": "Copied to the clipboard",
+  "activate": "Activate",
+  "deactivate": "Deactivate"
 }
