@@ -144,11 +144,19 @@ describe('lot T3.2 — attach / edit / detach from the domain', () => {
     expect(screen.getByTestId('deployment-form')).toBeInTheDocument();
   });
 
-  it('T7 step 1 — admin only: a non-admin gets no enrollment (said), no command generated', async () => {
+  it('T7 step 1, lot T6c — an operator is offered the enrollment (the server applies the 1:1 rule)', async () => {
     useAuthStore.setState({ user: { id: 'u', role: 'OPERATOR' } as never });
     renderIt(section());
     fireEvent.click(await screen.findByTestId('tls-agent-attach-open'));
-    expect(await screen.findByTestId('enroll-admin-only')).toHaveTextContent('coverage.enroll.adminOnly');
+    expect(await screen.findByTestId('attach-enroll')).toBeInTheDocument();
+    expect(screen.queryByTestId('enroll-restricted')).toBeNull();
+  });
+
+  it('T7 step 1 — a viewer gets no enrollment (said who may), no command generated', async () => {
+    useAuthStore.setState({ user: { id: 'u', role: 'VIEWER' } as never });
+    renderIt(section());
+    fireEvent.click(await screen.findByTestId('tls-agent-attach-open'));
+    expect(await screen.findByTestId('enroll-restricted')).toHaveTextContent('coverage.enroll.restricted');
     expect(screen.queryByTestId('enroll-generate')).toBeNull();
     expect(st.register).not.toHaveBeenCalled();
   });

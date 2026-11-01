@@ -83,10 +83,18 @@ describe('agent edition (lot UI-4b)', () => {
     expect(api.deleteDeployment).toHaveBeenCalledWith('a1', 'd1');
   });
 
-  it('any other role: told the changes are an admin\'s, no edit control', async () => {
+  it('lot T6c — an operator: the edit controls (the server keeps a scoped one to its exclusive agents)', async () => {
     as('OPERATOR');
     renderIt();
-    expect(await screen.findByTestId('agent-admin-only')).toHaveTextContent('reserved to administrators');
+    expect(await screen.findByRole('button', { name: 'Edit the perimeter' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add a deployment' })).toBeInTheDocument();
+    expect(screen.queryByTestId('agent-restricted')).toBeNull();
+  });
+
+  it('a viewer: told who may change an agent, no edit control', async () => {
+    as('VIEWER');
+    renderIt();
+    expect(await screen.findByTestId('agent-restricted')).toHaveTextContent('reserved to administrators and to operators its backend is exclusively granted to');
     expect(screen.queryByRole('button', { name: 'Edit the perimeter' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add a deployment' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();

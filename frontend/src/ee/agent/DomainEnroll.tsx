@@ -19,14 +19,14 @@ const SELECT = 'w-full px-3 py-2 bg-surface-tertiary border border-border-second
 
 export default function DomainEnroll({ backends, onCancel }: { backends: DomainBackend[]; onCancel: () => void }) {
   const { t } = useTranslation('agent');
-  const isAdmin = useAuthStore((s) => s.isAdmin());
+  const isAdmin = useAuthStore((s) => s.isOperator()); // lot T6c: admin or operator (the server applies the 1:1 rule)
   const [backendId, setBackendId] = useState(backends.length === 1 ? backends[0].id : '');
   const [reg, setReg] = useState<Registration | null>(null);
   // while a command is out, watch the agents: the registered one appears and the domain offers the attachment
   useQuery({ queryKey: ['agents'], queryFn: agentApi.list, refetchInterval: 5_000, enabled: !!reg });
   const mint = useMutation({ mutationFn: (id: string) => agentApi.register(id), onSuccess: setReg, onError: () => toast.error(t('errors.generic')) });
   const cancel = <button type="button" onClick={onCancel} className="px-2 py-1 text-xs rounded-lg bg-surface-secondary text-content-primary" data-testid="attach-cancel">{t('perimeter.cancel')}</button>;
-  if (!isAdmin) return <div className="flex flex-wrap items-center gap-2 text-xs text-warning" data-testid="enroll-admin-only"><p className="flex-1">{t('coverage.enroll.adminOnly')}</p>{cancel}</div>;
+  if (!isAdmin) return <div className="flex flex-wrap items-center gap-2 text-xs text-warning" data-testid="enroll-restricted"><p className="flex-1">{t('coverage.enroll.restricted')}</p>{cancel}</div>;
   const name = backends.find((b) => b.id === backendId)?.name ?? '';
   return (
     <div className="space-y-3 text-xs" data-testid="attach-enroll">

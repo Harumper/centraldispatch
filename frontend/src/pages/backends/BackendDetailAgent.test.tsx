@@ -43,8 +43,13 @@ describe('BackendDetail — lot T4′: no agent tab, a read-only note', () => {
     expect(await screen.findByTestId('ee-BackendAgentNote')).toHaveTextContent('b1');
     expect(screen.queryByTestId('ee-AgentPanel')).toBeNull();
   });
+  it('lot T6c — an operator: the note too (the server filters a scoped one\'s agents)', async () => {
+    asRole('OPERATOR');
+    renderPage();
+    expect(await screen.findByTestId('ee-BackendAgentNote')).toHaveTextContent('b1');
+  });
   it.each([
-    ['a non-admin', () => asRole('VIEWER')],
+    ['a viewer', () => asRole('VIEWER')],
     ['the agent module off', () => { state.agent = false; }],
     ['no Pro code (pure core)', () => { state.ee = false; }],
   ])('%s: no note, no agent tab', async (_l, setup) => {

@@ -58,9 +58,9 @@ describe('machine identities — a TLS / SSL tab, no menu entry', () => {
     expect(shown()).toEqual(['ee-AgentIdentities', 'ee-CertConsumersSection']);
   });
 
-  it('an operator, a viewer, no module, a module without its Pro code, the core edition: NO tab — ?view=identities falls back to « By domain »', () => {
+  it('a viewer, a client, no module, a module without its Pro code, the core edition: NO tab — ?view=identities falls back to « By domain »', () => {
     const cases: Array<() => void> = [
-      () => { st.role = 'OPERATOR'; }, () => { st.role = 'VIEWER'; },
+      () => { st.role = 'CLIENT'; }, () => { st.role = 'VIEWER'; },
       () => { st.features = { agent: false, delegation: false }; },
       () => { st.ee = { agent: false, delegation: true }; }, // the agent module on, its code absent
       () => { st.features = { agent: true, delegation: true }; st.ee = { agent: false, delegation: false }; }, // core edition
@@ -75,11 +75,12 @@ describe('machine identities — a TLS / SSL tab, no menu entry', () => {
     }
   });
 
-  it('the rule itself: admin + module + Pro code, per section; the tab when one section exists', () => {
+  it('the rule itself: admin (agents: or operator, T6c) + module + Pro code, per section; the tab when one section exists', () => {
     const code = { agent: true, delegation: true };
     expect(identitySections('ADMIN', { agent: true, delegation: false }, code)).toEqual({ agents: true, broker: false });
     expect(identitySections('ADMIN', { agent: false, delegation: true }, { agent: false, delegation: true })).toEqual({ agents: false, broker: true });
-    expect(identitySections('OPERATOR', { agent: true, delegation: true }, code)).toEqual({ agents: false, broker: false });
+    expect(identitySections('OPERATOR', { agent: true, delegation: true }, code)).toEqual({ agents: true, broker: false }); // lot T6c: its agents (server-filtered), never the broker's clients
+    expect(identitySections('VIEWER', { agent: true, delegation: true }, code)).toEqual({ agents: false, broker: false });
     expect(identitiesTabVisible(identitySections('ADMIN', { agent: true, delegation: true }, { agent: false, delegation: false }))).toBe(false); // core edition
     expect(identitiesTabVisible(identitySections(undefined, { agent: true, delegation: true }, code))).toBe(false);
   });

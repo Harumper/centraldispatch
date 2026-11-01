@@ -23,12 +23,12 @@ export const isScopedPath = (path: string) => SCOPED_PATHS.some((p) => path === 
 /**
  * Lot agent-2, NAV-1, IA-3a — the « Machine identities » tab of the TLS page and its TWO sections, each its own Pro
  * module: the certificate agents (agent) and the DNS-01 broker's clients (client delegation). A section is offered to an
- * ADMIN (its API needs settings:read, refused to every delegated account) when its module is ON and its Pro code is
+ * ADMIN (the broker's API needs settings:read; lot T6c: the agents' also to an OPERATOR, the server applying the 1:1 rule) when its module is ON and its Pro code is
  * PRESENT; the tab exists when at least one section does — never in the core edition (no section: no tab at all).
  */
 export interface IdentitySections { agents: boolean; broker: boolean }
 export const identitySections = (role: string | undefined, features: { agent: boolean; delegation: boolean }, code: { agent: boolean; delegation: boolean }): IdentitySections => ({
-  agents: role === 'ADMIN' && features.agent && code.agent,
+  agents: (role === 'ADMIN' || role === 'OPERATOR') && features.agent && code.agent, // lot T6c: the server filters a scoped operator's agents
   broker: role === 'ADMIN' && features.delegation && code.delegation,
 });
 export const identitiesTabVisible = (s: IdentitySections): boolean => s.agents || s.broker;

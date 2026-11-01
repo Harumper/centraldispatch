@@ -68,7 +68,7 @@
   "errors": {
     "generic": "The agent operation failed"
   },
-  "adminOnly": "Changing an agent (perimeter, deployments, custody, update, revocation) is reserved to administrators.",
+  "restricted": "Changing an agent (perimeter, deployments, update, revocation) is reserved to administrators and to operators its backend is exclusively granted to.",
   "perimeter": {
     "edit": "Edit the perimeter",
     "save": "Save",
@@ -153,7 +153,7 @@
       "hint": "Run it on the host of the backend {{name}} — single-use token, valid until {{at}}. The agent makes its key there.",
       "waiting": "Waiting for the agent to register… It will appear here, ready to be attached.",
       "pending": "{{name}} (waiting for registration)",
-      "adminOnly": "Enrolling an agent is reserved to administrators."
+      "restricted": "Enrolling an agent is reserved to administrators and to operators the backend is exclusively granted to."
     }
   },
   "passthrough": {

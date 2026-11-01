@@ -59,6 +59,13 @@ describe('lot T1 — agent coverage marks (core side)', () => {
     expect(screen.queryByTestId('axis-a-bar')).toBeNull(); // nothing to save
   });
 
+  it('lot T6c — an operator: the marks, the attachment and the per-host passthrough are mounted (the server judges each)', async () => {
+    asRole('OPERATOR');
+    wrap(<AxisHost v={v} />);
+    const section = await screen.findByTestId('axis-a-termination');
+    for (const name of ['AgentCoverageMark', 'DomainAgentCoverage', 'HostPassthrough']) expect(section.querySelector(`[data-testid="ee-${name}"]`)).toHaveAttribute('data-domain', 'd1');
+  });
+
   it('lot passthrough P4 — « On the backend » per host: in the Termination block, never inside Q1 (never a termination value)', async () => {
     wrap(<AxisHost v={v} />);
     const section = await screen.findByTestId('axis-a-termination');
@@ -68,7 +75,7 @@ describe('lot T1 — agent coverage marks (core side)', () => {
   });
 
   it.each([
-    ['a non-admin (delegated or operator)', () => asRole('OPERATOR')],
+    ['a viewer (lot T6c: an operator sees them, the server filters)', () => asRole('VIEWER')],
     ['the agent module off', () => { st.agent = false; }],
     ['the core edition (no Pro code)', () => { st.ee = false; }],
   ])('%s: no mark, no list', async (_label, setup) => {

@@ -68,7 +68,7 @@
   "errors": {
     "generic": "L'opération sur l'agent a échoué"
   },
-  "adminOnly": "Les modifications d'un agent (périmètre, déploiements, garde, mise à jour, révocation) sont réservées aux administrateurs.",
+  "restricted": "Les modifications d'un agent (périmètre, déploiements, mise à jour, révocation) sont réservées aux administrateurs et aux opérateurs à qui son backend est exclusivement attribué.",
   "perimeter": {
     "edit": "Modifier le périmètre",
     "save": "Enregistrer",
@@ -153,7 +153,7 @@
       "hint": "À lancer sur l'hôte du backend {{name}} — jeton à usage unique, valable jusqu'au {{at}}. L'agent y crée sa clé.",
       "waiting": "En attente de l'inscription de l'agent… Il apparaîtra ici, prêt à être rattaché.",
       "pending": "{{name}} (en attente d'inscription)",
-      "adminOnly": "L'enrôlement d'un agent est réservé aux administrateurs."
+      "restricted": "L'enrôlement d'un agent est réservé aux administrateurs et aux opérateurs à qui le backend est exclusivement attribué."
     }
   },
   "passthrough": {

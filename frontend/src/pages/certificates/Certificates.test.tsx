@@ -61,7 +61,7 @@ describe('Certificates (lot UI-1)', () => {
       expect(identities).toHaveLength(4);
       for (const row of identities) expect(within(row).getByTestId('cert-owner-link')).toHaveAttribute('href', '/certificates?view=identities');
       r.unmount();
-      useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'OPERATOR' } } as never); // not offered the tab: plain text
+      useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'VIEWER' } } as never); // not offered the tab: plain text (lot T6c: an operator is)
       const o = renderIt();
       expect(screen.queryAllByTestId('cert-owner-link')).toHaveLength(0);
       await rows();

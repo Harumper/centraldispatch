@@ -4,8 +4,8 @@
  * serves, its mode (isolated / centralized), host, perimeter and revocation. The update button
  * orders a PRECISE signed version — never « the latest » blindly — and the agent applies it only if
  * the operator of its machine allowed remote updates (--allow-remote-update).
- * Lot UI-4b: the perimeter and the deployments are edited here; every change is an admin's — any
- * other role reads the page and is told so.
+ * Lot UI-4b: the perimeter and the deployments are edited here. Lot T6c: by an admin or an operator (a scoped one reaches
+ * only its exclusive agents: the server answers 404 otherwise); any other role reads nothing (403).
  */
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -85,7 +85,7 @@ export default function AgentPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const queryClient = useQueryClient();
-  const isAdmin = useAuthStore((s) => s.isAdmin());
+  const isAdmin = useAuthStore((s) => s.isOperator()); // lot T6c: may manage = admin or operator (the server judges)
   const { data: agent, isLoading } = useQuery({ queryKey: ['agent', id], queryFn: () => agentApi.get(id), refetchInterval: 10_000 });
   const refresh = () => { queryClient.invalidateQueries({ queryKey: ['agent', id] }); queryClient.invalidateQueries({ queryKey: ['agents'] }); };
   const revoke = useMutation({ mutationFn: () => agentApi.revoke(id), onSuccess: refresh, onError: () => toast.error(t('agent:errors.generic')) });
@@ -105,7 +105,7 @@ export default function AgentPage() {
         </button>
       )}>
       <div className="space-y-8">
-        {!isAdmin && <p className="text-sm text-warning" data-testid="agent-admin-only">{t('agent:adminOnly')}</p>}
+        {!isAdmin && <p className="text-sm text-warning" data-testid="agent-restricted">{t('agent:restricted')}</p>}
         <Info agent={agent} />
         <section className="space-y-3">
           <h3 className="text-sm font-semibold text-content-secondary uppercase tracking-wider">{t('agent:page.perimeter')}</h3>

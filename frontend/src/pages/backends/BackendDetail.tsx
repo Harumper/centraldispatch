@@ -28,7 +28,7 @@ import { canEditBackend } from '../../lib/backendAccess';
 // VPN tab of a remote backend (module, fetched only when the server reports the feature).
 const RemoteBackendPanel = eeLazy<{ backendId: string }>('vpn', 'RemoteBackendPanel');
 // Lot T4′: the former « Certificate agent » tab is gone (enrollment lives in a domain's Termination tab, lot T7) — a
-// read-only note in the General tab says whether this backend has an agent (admin + agent module + Pro code).
+// read-only note in the General tab says whether this backend has an agent (admin or operator — T6c — + agent module + Pro code).
 const BackendAgentNote = eeLazy<{ backendId: string }>('agent', 'BackendAgentNote');
 
 type TabKey = 'general' | 'usage' | 'health' | 'vpn';
@@ -96,7 +96,7 @@ export default function BackendDetail() {
 
   const location = useBackendLocation(backend ?? {}); // before the early returns (rules of hooks)
   const { vpn, agent: agentFeature } = useFeatures();
-  const agentNote = useAuthStore((st) => st.isAdmin()) && agentFeature && isEeAvailable('agent');
+  const agentNote = useAuthStore((st) => st.isOperator()) && agentFeature && isEeAvailable('agent'); // lot T6c: admin or operator
   const remote = vpn && !!backend?.meshNodeId;
   const back = { label: t('common:back'), onClick: () => navigate('/backends') };
   if (isLoading) return <DetailLayout back={back} icon={null} title="" loading />;
