@@ -12,6 +12,7 @@ import { resolveCertMode } from '../../services/acme/certMode.js';
 import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
 import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
 import { custodyDecision } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
+import { custodyByMode } from '../../services/traefik/custodyByMode.js';
 import { logWafOutcome, reconcileDispatcherWaf } from '../../services/waf/domainWaf.js';
 import { masterSideConflict } from '../../services/traefik/dispatcherTls/http01Guard.js';
 import { terminationChangeRefusal } from '../../middleware/terminationGuard.js';
@@ -130,6 +131,10 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
     const effectiveMode = mode?.certMode ?? previous.certMode;
     const direct = await validateDirectIssuance(updates.acmeCredentialId !== undefined ? updates.acmeCredentialId : previous.acmeCredentialId, { certMode: effectiveMode, isLocal: await isInternalName(previous.name) });
     if (!direct.ok) return res.status(400).json({ error: direct.error });
+    // Lot R5: a Dispatcher's custody is deduced from the certificate mode (custodyByMode.ts), before the checks below
+    const byMode = custodyByMode({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, certMode: effectiveMode, requested: updates.dispatcherCustody });
+    if (!byMode.ok) return res.status(400).json({ error: byMode.error, code: byMode.code });
+    if (byMode.custody) updates.dispatcherCustody = byMode.custody;
     const termination = await validateTermination({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, dispatcherCustody: updates.dispatcherCustody ?? previous.dispatcherCustody, traefikId: updates.traefikId !== undefined ? updates.traefikId : previous.traefikId, certificateType: updates.certificateType ?? previous.certificateType, certMode: effectiveMode, domainId: id });
     if (!termination.ok) return res.status(400).json({ error: termination.error }); // lot 5
     const custody = custodyDecision({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, tlsTerminationActive: previous.tlsTerminationActive, requested: updates.dispatcherCustody, stored: previous.dispatcherCustody });
