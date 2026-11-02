@@ -61,6 +61,5 @@ describe('Settings → Certificates sub-sections', () => {
     features.delegation = true;
     const { container } = render(<CertificatesSection subsection="consumers" />);
     expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByTestId('ee-CertConsumersSection')).toBeNull();
   });
 });

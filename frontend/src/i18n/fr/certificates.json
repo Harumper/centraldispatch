@@ -264,7 +264,7 @@
       "guide": {
         "axisB": "Le saut vers le backend (VPN, TLS vers le backend) se règle par service et par jonction, pas ici :",
         "vpn": "Un backend joint par le VPN est déjà chiffré par le tunnel, quel que soit le point de terminaison : rester sur le Master est correct.",
-        "dispatcher": "Ne choisir le Dispatcher que si la clé privée ne doit pas exister sur le Master (conformité, ou un client de la délégation client qui détient sa clé) — via le brokeur DNS-01 (Pro) ou la garde CENTRAL, sans WAF. Sinon : le Master.",
+        "dispatcher": "Ne choisir le Dispatcher que si la clé privée ne doit pas exister sur le Master (conformité) — le Dispatcher sert alors le certificat que CentralDispatch émet pour lui (wildcard) ou émet lui-même ses certificats par hôte (HTTP-01), sans WAF. Sinon : le Master.",
         "open": {
           "diagnostic": "onglet Diagnostic"
         }
@@ -344,8 +344,6 @@
     "raw": "état brut : {{state}} ({{error}}) — la ligne existe toujours ; ses tentatives de renouvellement continuent côté moteur"
   },
   "identities": {
-    "subtitle": "Les machines qui s'authentifient auprès de CentralDispatch : les agents de certificats installent les certificats sur les backends ; les clients du brokeur DNS-01 obtiennent les leurs par défi DNS-01, sans détenir d'identifiant DNS.",
-    "subtitleAgents": "Les machines qui s'authentifient auprès de CentralDispatch : les agents de certificats installent les certificats sur les backends.",
-    "subtitleBroker": "Les machines qui s'authentifient auprès de CentralDispatch : les clients du brokeur DNS-01 obtiennent leurs certificats par défi DNS-01, sans détenir d'identifiant DNS."
+    "subtitle": "Les machines qui s'authentifient auprès de CentralDispatch : les agents de certificats installent les certificats sur les backends."
   }
 }

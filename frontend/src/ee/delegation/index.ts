@@ -3,4 +3,3 @@
 export { default as ClientPerimeter } from './ClientPerimeter';
 export { default as ScopeSection } from './ScopeSection';
 export { default as BackendGrantsSection } from './BackendGrantsSection'; // P1 v2-c
-export { default as CertConsumersSection } from './CertConsumersSection'; // lot UI-4a

@@ -44,7 +44,7 @@ const renderAt = (url: string) => render(
 const present = (...ids: string[]) => { for (const id of ids) expect(screen.getByTestId(id)).toBeInTheDocument(); };
 const absent = (...ids: string[]) => { for (const id of ids) expect(screen.queryByTestId(id)).toBeNull(); };
 const ALL = ['general', 'container-updates', 'traefik-image', 'acme', 'cert-manager', 'master-tls', 'maintenance-certs', 'dns-settings', 'local-zones',
-  'local-dns-monitoring', 'import-export', 'snapshots', 'maintenance-backups+logs', 'maintenance-backendProbe', 'keycloak', 'prometheus', 'ee-HaStatusSection', 'ee-CertConsumersSection'];
+  'local-dns-monitoring', 'import-export', 'snapshots', 'maintenance-backups+logs', 'maintenance-backendProbe', 'keycloak', 'prometheus', 'ee-HaStatusSection'];
 /** Exactly these panels, none of the others: one SHORT view per sub-section. */
 const only = (...ids: string[]) => { present(...ids); absent(...ALL.filter((id) => !ids.includes(id))); };
 

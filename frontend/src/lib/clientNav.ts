@@ -22,16 +22,16 @@ export const isScopedPath = (path: string) => SCOPED_PATHS.some((p) => path === 
 
 /**
  * Lot agent-2, NAV-1, IA-3a — the « Machine identities » tab of the TLS page and its TWO sections, each its own Pro
- * module: the certificate agents (agent) and the DNS-01 broker's clients (client delegation). A section is offered to an
- * ADMIN (the broker's API needs settings:read; lot T6c: the agents' also to an OPERATOR, the server applying the 1:1 rule) when its module is ON and its Pro code is
+ * module: the certificate agents (agent; lot R4: the DNS-01 broker's clients are gone with the broker). Offered to an
+ * ADMIN or, lot T6c, an OPERATOR (the server applying the 1:1 rule) when the module is ON and its Pro code is
  * PRESENT; the tab exists when at least one section does — never in the core edition (no section: no tab at all).
  */
-export interface IdentitySections { agents: boolean; broker: boolean }
-export const identitySections = (role: string | undefined, features: { agent: boolean; delegation: boolean }, code: { agent: boolean; delegation: boolean }): IdentitySections => ({
+export interface IdentitySections { agents: boolean }
+export const identitySections = (role: string | undefined, features: { agent: boolean }, code: { agent: boolean }): IdentitySections => ({
   agents: (role === 'ADMIN' || role === 'OPERATOR') && features.agent && code.agent, // lot T6c: the server filters a scoped operator's agents
-  broker: role === 'ADMIN' && features.delegation && code.delegation,
 });
-export const identitiesTabVisible = (s: IdentitySections): boolean => s.agents || s.broker;
+/** Lot R4: the DNS-01 broker's clients are gone (the cert broker was removed) — the tab is the agents' section. */
+export const identitiesTabVisible = (s: IdentitySections): boolean => s.agents;
 
 /** Lot NAV-1 — the home of the machine identities: the TLS / SSL page's tab (/agents and the settings' former Consumers redirect here). */
 export const IDENTITIES_PATH = '/certificates?view=identities';

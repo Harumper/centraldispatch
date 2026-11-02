@@ -23,7 +23,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Re
 const domain = { id: 'd1', name: 'lab.example.fr', traefikId: 'lab', certificateType: 'LETSENCRYPT', tlsTermination: 'MASTER', dispatcherCustody: 'ISOLATED' } as unknown as Domain;
 const EDGE = { id: 'lab', name: 'lab', role: 'DISPATCHER', parentId: 'm', wafEnabled: false };
 function Host({ draft = { certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD' } }: { draft?: { certificateType: string; certMode: string } }) {
-  const [v, setV] = useState({ termination: 'MASTER', custody: 'ISOLATED' } as TerminationValue);
+  const [v, setV] = useState({ termination: 'MASTER' } as TerminationValue);
   return <TerminationSection domain={domain} value={v} draft={draft} onChange={(n) => { api.change(n); setV(n); }} />;
 }
 const renderIt = (draft?: { certificateType: string; certMode: string }) => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Host draft={draft} /></QueryClientProvider></MemoryRouter>);
@@ -44,11 +44,13 @@ describe('TerminationSection — Q1 cards', () => {
     expect(screen.queryByTestId('termination-card-backend')).toBeNull();
   });
 
-  it('Dispatcher picked → the custody cards; the draft handed back; no own save button', async () => {
+  it('Dispatcher picked → the custody SAID, deduced from the draft\'s mode (lot R4: never chosen); the draft handed back; no own save button', async () => {
     renderIt();
     await userEvent.click(await enabledDispatcher());
-    await userEvent.click(within(screen.getByTestId('termination-custody')).getByRole('radio', { name: 'domains:termination.CENTRAL' }));
-    expect(api.change).toHaveBeenLastCalledWith({ termination: 'DISPATCHER', custody: 'CENTRAL' });
+    expect(api.change).toHaveBeenLastCalledWith({ termination: 'DISPATCHER' });
+    expect(screen.queryByTestId('termination-custody')).toBeNull(); // no custody cards any more
+    expect(screen.getByTestId('termination-custody-deduced')).toHaveAttribute('data-custody', 'CENTRAL');
+    expect(screen.getByTestId('termination-custody-deduced')).toHaveTextContent('domains:termination.custodyDeduced.CENTRAL');
     expect(screen.getByTestId('termination-handover-hint')).toHaveTextContent('domains:termination.handoverToDispatcher');
     expect(screen.queryByRole('button')).toBeNull();
   });
@@ -76,13 +78,12 @@ describe('TerminationSection — Q1 cards', () => {
     expect(radio('domains:termination.DISPATCHER')).toBeDisabled();
   });
 
-  it('A3 — an HTTP-01 draft → CENTRAL greyed with its reason; A5 — client delegation off → the broker said off on ISOLATED', async () => {
+  it('lot R4 — an HTTP-01 draft → the custody said ISOLATED (the Dispatcher\'s own HTTP-01); no broker mention, no custody radio', async () => {
     api.delegation = false;
     renderIt({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST' });
     await userEvent.click(await enabledDispatcher());
-    expect(radio('domains:termination.CENTRAL')).toBeDisabled();
-    expect(screen.getByTestId('termination-card-central-reason')).toHaveTextContent('domains:termination.why.centralHttp01');
-    expect(screen.getByTestId('termination-card-isolated-reason')).toHaveTextContent('domains:termination.why.brokerOff');
+    expect(screen.getByTestId('termination-custody-deduced')).toHaveAttribute('data-custody', 'ISOLATED');
+    expect(screen.queryAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER']);
   });
 
   it('lot C3 (decision 1): a non-admin sees the choices read-only with the reason, and no save', async () => {

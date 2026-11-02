@@ -3,7 +3,7 @@
  * Maison TLS — a domain's ONE TLS draft (which certificate + where TLS ends), shown by the Certificate AND Termination tabs
  * (lot IA-1a: owned by the page, so a tab switch never loses it nor splits it), and its ONE save: PUT /domains/:id
  * with what changed — the certificate fields (allowlisted by pickDomainFormFields) and, for an ADMIN on a domain that
- * may move its termination, tlsTermination (+ the custody with a Dispatcher termination); a non-admin's save carries
+ * may move its termination, tlsTermination (lot R4: never the custody — deduced by the server); a non-admin's save carries
  * the certificate only. The server's guards (resolveCertMode, validateDirectIssuance, validateTermination) run on that
  * same route. « Synchronise » (wildcards) and « Verify the zone » stay immediate, apart from this save.
  */
@@ -27,7 +27,7 @@ const certOf = (d: Domain): DomainFormData => ({
   certMode: d.certMode || 'DNS_WILDCARD', wildcardSans: d.wildcardSans || [], wwwRedirect: d.wwwRedirect || 'NONE',
   forceHttps: d.forceHttps !== false, disableLanOnly: d.disableLanOnly === true, acmeCredentialId: d.acmeCredentialId || '',
 });
-const termOf = (d: Domain): TerminationValue => ({ termination: d.tlsTermination ?? 'MASTER', custody: d.dispatcherCustody ?? 'ISOLATED' });
+const termOf = (d: Domain): TerminationValue => ({ termination: d.tlsTermination ?? 'MASTER' });
 
 export type AxisAForm = ReturnType<typeof useAxisAForm>;
 
@@ -56,15 +56,15 @@ export function useAxisAForm(domain: Domain) {
   const base = certOf(domain);
   const certDirty = CERT_FIELDS.some((k) => JSON.stringify(formData[k]) !== JSON.stringify(base[k]));
   const baseTerm = termOf(domain);
-  const termDirty = term.termination !== baseTerm.termination || (term.termination === 'DISPATCHER' && term.custody !== baseTerm.custody);
+  const termDirty = term.termination !== baseTerm.termination;
   const sendsTermination = isAdmin && canMove && !instance?.wafEnabled && termDirty;
 
   const refresh = () => { for (const k of [['domains'], ['domain', domain.id]]) queryClient.invalidateQueries({ queryKey: k }); };
   const save = useMutation({
     mutationFn: () => {
       const body: Record<string, unknown> = certDirty ? pickDomainFormFields(Object.fromEntries(CERT_FIELDS.map((k) => [k, formData[k]]))) : {};
-      // Track 1 lot 2: the custody only goes with a Dispatcher termination (the server stores none on the Master).
-      if (sendsTermination) Object.assign(body, term.termination === 'DISPATCHER' ? { tlsTermination: term.termination, dispatcherCustody: term.custody } : { tlsTermination: term.termination });
+      // Lot R4: the termination only — the server deduces a Dispatcher's custody from the certificate mode (lot R5).
+      if (sendsTermination) Object.assign(body, { tlsTermination: term.termination });
       return domainApi.updateDomain(domain.id, body);
     },
     onSuccess: () => {

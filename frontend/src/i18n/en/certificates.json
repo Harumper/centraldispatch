@@ -264,7 +264,7 @@
       "guide": {
         "axisB": "The hop to the backend (VPN, TLS to the backend) is set per service and junction, not here:",
         "vpn": "A backend reached through the VPN is already encrypted by the tunnel, whatever the termination: staying on the Master is right.",
-        "dispatcher": "Choose the Dispatcher only when the private key must not exist on the Master (compliance, or a client under client delegation owning its key) — through the DNS-01 broker (Pro) or CENTRAL custody, without WAF. Otherwise: the Master.",
+        "dispatcher": "Choose the Dispatcher only when the private key must not exist on the Master (compliance) — the Dispatcher then serves the certificate CentralDispatch issues for it (wildcard) or issues its own per-host certificates (HTTP-01), without WAF. Otherwise: the Master.",
         "open": {
           "diagnostic": "Diagnostic tab"
         }
@@ -344,8 +344,6 @@
     "raw": "raw state: {{state}} ({{error}}) — the row still exists; its renewal attempts go on in the engine"
   },
   "identities": {
-    "subtitle": "The machines authenticating to CentralDispatch: certificate agents install the certificates on the backends; DNS-01 broker clients get theirs through a DNS-01 challenge, without holding a DNS credential.",
-    "subtitleAgents": "The machines authenticating to CentralDispatch: certificate agents install the certificates on the backends.",
-    "subtitleBroker": "The machines authenticating to CentralDispatch: DNS-01 broker clients get their certificates through a DNS-01 challenge, without holding a DNS credential."
+    "subtitle": "The machines authenticating to CentralDispatch: certificate agents install the certificates on the backends."
   }
 }

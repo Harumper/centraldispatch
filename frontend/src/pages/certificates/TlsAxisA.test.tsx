@@ -64,7 +64,7 @@ describe('axis A in the TLS home', () => {
     expect(screen.queryByTestId('termination-section')!.querySelector('button')).toBeNull(); // no own save: the tab's single form
     expect(screen.getByTestId('termination-handover-hint')).toHaveTextContent('domains:termination.handoverToDispatcher');
     fireEvent.click(screen.getByTestId('tls-axis-save'));
-    await waitFor(() => expect(api.updateDomain).toHaveBeenCalledWith('d1', { tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED' }));
+    await waitFor(() => expect(api.updateDomain).toHaveBeenCalledWith('d1', { tlsTermination: 'DISPATCHER' })); // lot R4: never the custody (deduced by the server)
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('A WAF sits on this Dispatcher: its domains end their TLS on the Master'));
   });
 
@@ -88,7 +88,9 @@ describe('axis A in the TLS home', () => {
     fireEvent.click(await enabledDispatcher());
     fireEvent.click(screen.getByTestId('tls-axis-save'));
     await waitFor(() => expect(api.updateDomain).toHaveBeenCalledTimes(1));
-    expect((api.updateDomain.mock.calls[0] as unknown as [string, Record<string, unknown>])[1]).toMatchObject({ certMode: 'HTTP_PER_HOST', tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED' });
+    const sent = (api.updateDomain.mock.calls[0] as unknown as [string, Record<string, unknown>])[1];
+    expect(sent).toMatchObject({ certMode: 'HTTP_PER_HOST', tlsTermination: 'DISPATCHER' });
+    expect(sent).not.toHaveProperty('dispatcherCustody'); // lot R4
   });
 
   it('a non-admin\'s save carries the certificate ONLY (the termination fields excluded); « Cancel » restores the draft', async () => {

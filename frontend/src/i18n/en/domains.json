@@ -393,11 +393,6 @@
     "DISPATCHER_ANY": "On the Dispatcher",
     "MASTERDesc": "The Master decrypts the traffic, applies lan-only, the HTTPS redirect, www/apex and the error pages, then forwards plain HTTP to the Dispatcher.",
     "DISPATCHERDesc": "The Master passes the encrypted stream through by name (SNI) and holds no key for this domain. The Dispatcher terminates on its own port 443 and applies lan-only, the HTTPS redirect, www/apex and the error pages itself.",
-    "custody": "Key custody",
-    "ISOLATED": "Isolated (key born on the Dispatcher)",
-    "CENTRAL": "Centralized (issued by CentralDispatch)",
-    "ISOLATEDDesc": "The Dispatcher obtains its own certificate: DNS-01 through CentralDispatch's DNS-01 broker when available (Pro, client delegation module), otherwise HTTP-01 on port 80. The private key never leaves the Dispatcher.",
-    "CENTRALDesc": "CentralDispatch issues and renews the certificate and places it, with its key, in the Dispatcher's own certificate folder (its domains only). Needs the certificate socle.",
     "wafBlocked": "This Dispatcher is behind a WAF: a TLS passthrough would bypass it, so TLS termination stays on the Master.",
     "adminOnly": "Administrators only: CENTRAL custody takes a key out of CentralDispatch and the termination changes the trust topology.",
     "adminLocked": "Administrators only — you see this setting but cannot change it.",
@@ -407,9 +402,11 @@
       "noDispatcher": "This domain is served by the Master itself: there is no Dispatcher to end TLS on.",
       "noCert": "Without a certificate (type « none »), TLS cannot end on the Dispatcher.",
       "waf": "The WAF of {{domains}} is on for this Dispatcher: a TLS passthrough would bypass it.",
-      "wafLink": "See this Dispatcher's WAF",
-      "centralHttp01": "Not available with an HTTP-01 certificate: the challenge would reach the Dispatcher, not CentralDispatch. Switch the certificate to DNS-01.",
-      "brokerOff": "DNS-01 broker unavailable (client delegation module off): the Dispatcher will get its certificate through HTTP-01 on port 80."
+      "wafLink": "See this Dispatcher's WAF"
+    },
+    "custodyDeduced": {
+      "CENTRAL": "Custody deduced from the certificate mode: central — CentralDispatch issues the wildcard certificate (DNS-01) and drops it in the Dispatcher's certificate folder. Needs the certificate socle.",
+      "ISOLATED": "Custody deduced from the certificate mode: the Dispatcher issues its own certificates, one per host (HTTP-01); the key never leaves the Dispatcher."
     }
   },
   "transit": {

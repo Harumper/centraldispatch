@@ -8,7 +8,9 @@
  * Each unavailable choice is greyed WITH its reason, computed on the CLIENT from what the page already reads — never by
  * asking the server's termination guard (the server stays the judge at save time):
  *  - Dispatcher: not behind a Master; no certificate in the DRAFT; a WAF on that Dispatcher — the WAF domains NAMED (B1);
- *  - CENTRAL custody: not with an HTTP-01 draft (A3); ISOLATED: says when the DNS-01 broker is off (client delegation, A5).
+ * Lot R4: the Dispatcher's custody is no longer chosen — the server DEDUCES it from the certificate mode (lot R5,
+ * custodyByMode): DNS_WILDCARD → CENTRAL (CentralDispatch issues), HTTP_PER_HOST → ISOLATED (the Dispatcher's own HTTP-01);
+ * it is SAID here, from the draft's mode.
  * The full HTTP-01 eligibility (global settings + every neighbour of the Master tree) is NOT predicted here.
  */
 import type { ReactNode } from 'react';
@@ -16,11 +18,10 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { domainApi, traefikApi } from '../../services/api';
-import { useFeatures } from '../../hooks/useFeatures';
-import type { Domain, TraefikInstance, TlsTermination, CertCustody } from '../../types';
+import type { Domain, TraefikInstance, TlsTermination } from '../../types';
 import { useAuthStore } from '../../stores/authStore';
 
-export interface TerminationValue { termination: TlsTermination; custody: CertCustody }
+export interface TerminationValue { termination: TlsTermination }
 /** `draft`: the certificate fields of the SAME draft (A3, A4: judged on what is being edited, not on what is saved). */
 interface Props { domain: Domain; value: TerminationValue; onChange: (v: TerminationValue) => void; draft: { certificateType: string; certMode: string } }
 
@@ -42,8 +43,7 @@ function Card({ name, value, on, disabled, title, desc, reason, onPick, testId }
 export default function TerminationSection({ domain, value, onChange, draft }: Props) {
   const { t } = useTranslation(['domains']);
   const isAdmin = useAuthStore((s) => s.isAdmin()); // lot C3 (decision 1): termination and custody are admin decisions
-  const { delegation } = useFeatures();
-  const { termination, custody } = value;
+  const { termination } = value;
   const { data: instances } = useQuery<TraefikInstance[]>({ queryKey: ['traefik-instances'], queryFn: () => traefikApi.getInstances().then((r) => r.data) });
   const { data: domains } = useQuery<Domain[]>({ queryKey: ['domains'], queryFn: () => domainApi.getDomains().then((r) => r.data) });
   const instance = instances?.find((i) => i.id === domain.traefikId);
@@ -55,9 +55,9 @@ export default function TerminationSection({ domain, value, onChange, draft }: P
     : draft.certificateType === 'NONE' ? t('domains:termination.why.noCert')
     : wafOn ? <>{wafNames.length ? t('domains:termination.why.waf', { domains: wafNames.join(', ') }) : t('domains:termination.wafBlocked')}{' '}
       <Link to={`/waf/${domain.traefikId}?tab=domains`} className="text-link hover:text-link-hover underline" data-testid="termination-waf-link">{t('domains:termination.why.wafLink')}</Link></> : null;
-  const centralRefused = draft.certMode === 'HTTP_PER_HOST';
-  const dirty = termination !== (domain.tlsTermination ?? 'MASTER') || (termination === 'DISPATCHER' && custody !== (domain.dispatcherCustody ?? 'ISOLATED'));
-  const pick = (v: Partial<TerminationValue>) => onChange({ termination, custody, ...v });
+  const deduced = draft.certMode === 'HTTP_PER_HOST' ? 'ISOLATED' : 'CENTRAL'; // lot R5: custodyByMode, server side
+  const dirty = termination !== (domain.tlsTermination ?? 'MASTER');
+  const pick = (v: Partial<TerminationValue>) => onChange({ termination, ...v });
   const name = instance?.name ?? '';
 
   return (
@@ -71,12 +71,7 @@ export default function TerminationSection({ domain, value, onChange, draft }: P
       {/* lot C: the reason right beside the disabled choices, not only at the bottom */}
       {!isAdmin && <p id="termination-admin-locked" className="text-xs text-warning" data-testid="termination-admin-locked">{t('domains:termination.adminLocked')}</p>}
       {termination === 'DISPATCHER' && (
-        <div role="radiogroup" aria-label={t('domains:termination.custody')} className="grid gap-2 sm:grid-cols-2" data-testid="termination-custody">
-          <Card name="dispatcher-custody" value="ISOLATED" on={custody === 'ISOLATED'} disabled={!isAdmin} title={t('domains:termination.ISOLATED')} desc={t('domains:termination.ISOLATEDDesc')}
-            reason={delegation ? undefined : t('domains:termination.why.brokerOff')} onPick={() => pick({ custody: 'ISOLATED' })} testId="termination-card-isolated" />
-          <Card name="dispatcher-custody" value="CENTRAL" on={custody === 'CENTRAL'} disabled={!isAdmin || centralRefused} title={t('domains:termination.CENTRAL')} desc={t('domains:termination.CENTRALDesc')}
-            reason={centralRefused ? t('domains:termination.why.centralHttp01') : undefined} onPick={() => pick({ custody: 'CENTRAL' })} testId="termination-card-central" />
-        </div>
+        <p className="text-xs text-content-secondary" data-testid="termination-custody-deduced" data-custody={deduced}>{t(`domains:termination.custodyDeduced.${deduced}`)}</p>
       )}
       {dirty && internal && <p className="text-xs text-content-secondary" data-testid="termination-handover-hint">{t(termination === 'DISPATCHER' ? 'domains:termination.handoverToDispatcher' : 'domains:termination.handoverToMaster', { name })}</p>}
       {!isAdmin && <p className="text-xs text-content-secondary" data-testid="termination-admin-only">{t('domains:termination.adminOnly')}</p>}

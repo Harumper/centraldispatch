@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Lots NAV-1, IA-3a — the machine identities are TLS operations: a TLS / SSL tab (`?view=identities`), a CORE shell of two
- * Pro sections each its own module — the certificate agents (agent), the DNS-01 broker's clients (client delegation).
- * A section shows for an ADMIN with its module ON and its Pro code PRESENT; the tab exists when one section does. An
- * operator, a viewer, no module — or the core edition (no Pro code at all) — never get the tab: it is ABSENT, not empty.
+ * Lots NAV-1, IA-3a, R4 — the machine identities are TLS operations: a TLS / SSL tab (`?view=identities`), a CORE shell of
+ * the certificate agents' section (agent module; lot R4: the DNS-01 broker's clients are gone with the broker). It shows
+ * for an ADMIN or an OPERATOR (lot T6c) with the module ON and its Pro code PRESENT. A viewer, a client, no module — or
+ * the core edition — never get the tab: it is ABSENT, not empty. Client delegation alone no longer opens it.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -38,30 +38,20 @@ describe('machine identities — a TLS / SSL tab, no menu entry', () => {
     expect(document.querySelector('[data-tour="nav-certificates"]')).not.toBeNull();
   });
 
-  it('sections per module: agent only → the agents\' section; client delegation only (even without the agent\'s code) → the broker\'s; both → both, in order', async () => {
-    const shown = () => ['ee-AgentIdentities', 'ee-CertConsumersSection'].filter((id) => screen.queryByTestId(id));
-    let r = tls('/certificates?view=identities');
+  it('the agents\' section only (lot R4: no broker section, even with client delegation on)', async () => {
+    st.features = { agent: true, delegation: true };
+    tls('/certificates?view=identities');
     expect(screen.getByTestId('tls-view-identities')).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByTestId('ee-AgentIdentities')).toBeInTheDocument();
-    expect(shown()).toEqual(['ee-AgentIdentities']);
-    expect(screen.getByTestId('identities-intro')).toHaveTextContent('identities.subtitleAgents');
-    r.unmount();
-    st.features = { agent: false, delegation: true }; st.ee = { agent: false, delegation: true };
-    r = tls('/certificates?view=identities');
-    expect(await screen.findByTestId('ee-CertConsumersSection')).toBeInTheDocument();
-    expect(shown()).toEqual(['ee-CertConsumersSection']);
-    expect(screen.getByTestId('identities-intro')).toHaveTextContent('identities.subtitleBroker'); // never an intro promising the agents
-    r.unmount();
-    st.features = { agent: true, delegation: true }; st.ee = { agent: true, delegation: true };
-    tls('/certificates?view=identities');
-    await screen.findByTestId('ee-CertConsumersSection');
-    expect(shown()).toEqual(['ee-AgentIdentities', 'ee-CertConsumersSection']);
+    expect(screen.queryByTestId('ee-CertConsumersSection')).toBeNull();
+    expect(screen.getByTestId('identities-intro')).toHaveTextContent('identities.subtitle');
   });
 
   it('a viewer, a client, no module, a module without its Pro code, the core edition: NO tab — ?view=identities falls back to « By domain »', () => {
     const cases: Array<() => void> = [
       () => { st.role = 'CLIENT'; }, () => { st.role = 'VIEWER'; },
       () => { st.features = { agent: false, delegation: false }; },
+      () => { st.features = { agent: false, delegation: true }; st.ee = { agent: false, delegation: true }; }, // lot R4: client delegation alone opens nothing
       () => { st.ee = { agent: false, delegation: true }; }, // the agent module on, its code absent
       () => { st.features = { agent: true, delegation: true }; st.ee = { agent: false, delegation: false }; }, // core edition
     ];
@@ -75,13 +65,13 @@ describe('machine identities — a TLS / SSL tab, no menu entry', () => {
     }
   });
 
-  it('the rule itself: admin (agents: or operator, T6c) + module + Pro code, per section; the tab when one section exists', () => {
-    const code = { agent: true, delegation: true };
-    expect(identitySections('ADMIN', { agent: true, delegation: false }, code)).toEqual({ agents: true, broker: false });
-    expect(identitySections('ADMIN', { agent: false, delegation: true }, { agent: false, delegation: true })).toEqual({ agents: false, broker: true });
-    expect(identitySections('OPERATOR', { agent: true, delegation: true }, code)).toEqual({ agents: true, broker: false }); // lot T6c: its agents (server-filtered), never the broker's clients
-    expect(identitySections('VIEWER', { agent: true, delegation: true }, code)).toEqual({ agents: false, broker: false });
-    expect(identitiesTabVisible(identitySections('ADMIN', { agent: true, delegation: true }, { agent: false, delegation: false }))).toBe(false); // core edition
-    expect(identitiesTabVisible(identitySections(undefined, { agent: true, delegation: true }, code))).toBe(false);
+  it('the rule itself: admin or operator (T6c) + agent module + Pro code; the tab when the section exists', () => {
+    const code = { agent: true };
+    expect(identitySections('ADMIN', { agent: true }, code)).toEqual({ agents: true });
+    expect(identitySections('OPERATOR', { agent: true }, code)).toEqual({ agents: true }); // lot T6c: its agents (server-filtered)
+    expect(identitySections('VIEWER', { agent: true }, code)).toEqual({ agents: false });
+    expect(identitySections('ADMIN', { agent: false }, code)).toEqual({ agents: false });
+    expect(identitiesTabVisible(identitySections('ADMIN', { agent: true }, { agent: false }))).toBe(false); // core edition
+    expect(identitiesTabVisible(identitySections(undefined, { agent: true }, code))).toBe(false);
   });
 });

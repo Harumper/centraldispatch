@@ -10,7 +10,7 @@ import { isEeAvailable } from '../../eeModules';
  */
 export function useIdentitySections(): IdentitySections {
   const role = useAuthStore((s) => s.user?.role);
-  return identitySections(role, useFeatures(), { agent: isEeAvailable('agent'), delegation: isEeAvailable('delegation') });
+  return identitySections(role, useFeatures(), { agent: isEeAvailable('agent') });
 }
 
 export function useIdentitiesTab(): boolean {
