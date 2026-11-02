@@ -13,7 +13,8 @@ import { requirePermission } from '../../../middleware/roleAuth.js';
 import { adminOnly } from '../../../middleware/adminOnly.js';
 import { validateBody } from '../../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../../utils/audit.js';
-import { createConsumer, listConsumers, setDomains, rotateSecret, revokeConsumer, brokerRefusals, ConsumerError } from './consumerService.js';
+import { setDomains, revokeConsumer, ConsumerError } from '../../machineIdentity/identityService.js';
+import { createConsumer, listConsumers, rotateSecret, brokerRefusals } from './consumerService.js';
 import { cut } from '../../agent/agentRegistry.js';
 
 const router = Router();

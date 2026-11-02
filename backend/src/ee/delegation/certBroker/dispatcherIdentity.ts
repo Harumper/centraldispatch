@@ -9,7 +9,7 @@
  */
 import prisma from '../../../config/database.js';
 import { encrypt, decrypt } from '../../../utils/encryption.js';
-import { newSecret, hashSecret } from './consumerToken.js';
+import { newSecret, hashSecret } from '../../machineIdentity/identityToken.js';
 import { brokerSecretHash } from '../../../services/traefik/dispatcherTls/identityLabel.js';
 import type { BrokerIdentityState } from '../../../eeRegistry.js';
 

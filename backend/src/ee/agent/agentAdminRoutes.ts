@@ -19,7 +19,7 @@ import { mayManageAgent } from './operatorScope.js';
 import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
-import { setDomains, revokeConsumer, ConsumerError } from '../delegation/certBroker/consumerService.js';
+import { setDomains, revokeConsumer, ConsumerError } from '../machineIdentity/identityService.js';
 import { mint, BackendNotFoundError } from './registrationService.js';
 import { createDeployment, updateDeployment, deleteDeployment, outsidePerimeter, DeploymentError } from './deploymentService.js';
 import { syncAgentTransportSoon } from './agentTransport.js'; // brique 3 Part B

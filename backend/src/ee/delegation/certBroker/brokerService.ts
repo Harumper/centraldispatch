@@ -20,7 +20,8 @@ import prisma from '../../../config/database.js';
 import { logAudit } from '../../../utils/audit.js';
 import { leafFacts, saveIssued } from '../../../services/certSocle/certStore.js';
 import { buildBrokerTxt, type BrokerTxt } from '../../../services/certSocle/dnsPort.js';
-import { inPerimeter, type AuthedConsumer } from './consumerService.js';
+import { inPerimeter } from '../../machineIdentity/identityService.js';
+import { type AuthedConsumer } from './consumerService.js';
 import { allDomainNames } from '../../../services/certSocle/domainOwnership.js';
 import { verifyChain, UntrustedChainError } from '../../../services/certSocle/chainTrust.js';
 

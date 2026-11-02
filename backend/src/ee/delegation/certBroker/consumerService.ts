@@ -1,32 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Cert broker (lot 4) — the consumers: create (the secret is shown ONCE), perimeter (CD domains),
- * custody (ISOLATED default / CENTRAL), rotate, revoke, authenticate. A revoked consumer, an unknown
- * id or a wrong secret all get the same answer (no oracle). The perimeter is checked on the NAME
- * asked: a domain of the perimeter or one of its subdomains (a wildcard counts as its base name).
+ * Cert broker (lot 4) — the consumers: create (the secret is shown ONCE), rotate, authenticate. A revoked consumer,
+ * an unknown id or a wrong secret all get the same answer (no oracle). Lot R1: the identity's view, perimeter and
+ * revocation, shared with the agents and the standby hosts, live in ee/machineIdentity.
  */
 import prisma from '../../../config/database.js';
-import { newSecret, hashSecret, secretMatches } from './consumerToken.js';
+import { secretMatches } from './consumerToken.js';
+import { newSecret, hashSecret } from '../../machineIdentity/identityToken.js';
+import { type Custody, ConsumerError, view, flat, checkDomains, existing } from '../../machineIdentity/identityService.js';
 import { encrypt } from '../../../utils/encryption.js';
-import { belongsTo } from '../../../services/certSocle/domainOwnership.js';
 import { logAudit } from '../../../utils/audit.js';
 
-export type Custody = 'ISOLATED' | 'CENTRAL';
-export class ConsumerError extends Error { constructor(public code: 'NOT_FOUND' | 'UNKNOWN_DOMAIN' | 'NAME_TAKEN' | 'MANAGED' | 'REVOKED', message: string) { super(message); } }
 
-const view = {
-  id: true, name: true, custody: true, instanceId: true, revokedAt: true, lastUsedAt: true, createdAt: true, domains: { select: { domain: { select: { id: true, name: true } } } },
-  // Lot UI-4a: what the admin screen shows — the kind of machine (agent / Dispatcher / standby), an agent's version and host, the last refused call (C2). Never a secret.
-  backendId: true, agentVersion: true, agentHost: true, lastAuthFailureAt: true, lastAuthFailure: true, standbyHost: { select: { id: true } },
-} as const;
-const flat = <R extends { domains: Array<{ domain: { id: string; name: string } }> }>(r: R): Omit<R, 'domains'> & { domains: Array<{ id: string; name: string }> } => ({ ...r, domains: r.domains.map((d) => d.domain) });
 
-async function checkDomains(domainIds: string[]): Promise<string[]> {
-  const ids = [...new Set(domainIds)];
-  const found = await prisma.domain.findMany({ where: { id: { in: ids } }, select: { id: true } });
-  if (found.length !== ids.length) throw new ConsumerError('UNKNOWN_DOMAIN', 'unknown domain in the perimeter');
-  return ids;
-}
 
 export async function createConsumer(input: { name: string; domainIds: string[]; custody?: Custody }) {
   const ids = await checkDomains(input.domainIds);
@@ -51,19 +37,7 @@ export const brokerRefusals = async (take = 100) => prisma.auditLog.findMany({
   select: { id: true, createdAt: true, resourceId: true, resourceName: true, message: true },
 });
 
-async function existing(id: string) {
-  const row = await prisma.certConsumer.findUnique({ where: { id }, select: { instanceId: true } });
-  if (!row) throw new ConsumerError('NOT_FOUND', 'consumer not found');
-  return row;
-}
 
-export async function setDomains(id: string, domainIds: string[]) {
-  // lot 5: a Dispatcher's identity follows its Dispatcher-terminated domains (dispatcherIdentity.ts)
-  if ((await existing(id)).instanceId) throw new ConsumerError('MANAGED', 'the perimeter of a Dispatcher identity follows its domains');
-  const ids = await checkDomains(domainIds);
-  await prisma.$transaction([prisma.certConsumerDomain.deleteMany({ where: { consumerId: id } }), prisma.certConsumerDomain.createMany({ data: ids.map((domainId) => ({ consumerId: id, domainId })) })]);
-  return flat(await prisma.certConsumer.findUniqueOrThrow({ where: { id }, select: view }));
-}
 
 export async function rotateSecret(id: string) {
   const { instanceId } = await existing(id);
@@ -75,11 +49,6 @@ export async function rotateSecret(id: string) {
   return { username: id, password: secret };
 }
 
-export async function revokeConsumer(id: string) {
-  await existing(id);
-  // lot C3: the agent's rotation-overlap certificate goes too (the live channel is cut by the caller)
-  return flat(await prisma.certConsumer.update({ where: { id }, data: { revokedAt: new Date(), agentPrevFingerprint: null }, select: view }));
-}
 
 export interface AuthedConsumer { id: string; name: string; custody: Custody; domains: string[] }
 
@@ -109,11 +78,3 @@ export async function authenticate(user: string, pass: string): Promise<AuthedCo
   return { id: row.id, name: row.name, custody: row.custody as Custody, domains: row.domains.map((d) => d.domain.name.toLowerCase()) };
 }
 
-/**
- * Is `name` in the perimeter? Lot C2: its MOST SPECIFIC CD domain must be a perimeter domain — `api.x`
- * declared apart from `x` is not `x`'s — and a wildcard must not also cover a foreign domain. `all` =
- * every CD domain (domainOwnership.allDomainNames); without it only the perimeter is known.
- */
-export function inPerimeter(name: string, domains: string[], all: string[] = domains): boolean {
-  return belongsTo(name, domains, all);
-}

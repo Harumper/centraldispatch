@@ -30,7 +30,7 @@ describeRealDb('cert broker C2 (real database)', dbUrl, () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = dbUrl;
     prisma = (await import('../../src/config/database.js')).default;
-    const svc = await import('../../src/ee/delegation/certBroker/consumerService.js');
+    const svc = { ...(await import('../../src/ee/delegation/certBroker/consumerService.js')), ...(await import('../../src/ee/machineIdentity/identityService.js')) }; // lot R1: the shared part moved
     const { encrypt } = await import('../../src/utils/encryption.js');
     credentialId = (await prisma.dnsCredential.create({ data: { name: `${T}-hub`, provider: 'OVH', appKey: encrypt('k'), appSecret: encrypt('s'), consumerKey: encrypt('c'), isActive: true } })).id;
     await prisma.appSettings.upsert({ where: { id: 'default' }, update: { acmeCredentialId: credentialId }, create: { id: 'default', acmeCredentialId: credentialId } });

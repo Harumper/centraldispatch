@@ -11,8 +11,9 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-const { parseBasic, secretMatches, hashSecret, newSecret } = await import('../../src/ee/delegation/certBroker/consumerToken.js');
-const { inPerimeter } = await import('../../src/ee/delegation/certBroker/consumerService.js');
+const { parseBasic, secretMatches } = await import('../../src/ee/delegation/certBroker/consumerToken.js');
+const { hashSecret, newSecret } = await import('../../src/ee/machineIdentity/identityToken.js'); // lot R1
+const { inPerimeter } = await import('../../src/ee/machineIdentity/identityService.js');
 const { txtValueOf, reportCertificate, MalformedError } = await import('../../src/ee/delegation/certBroker/brokerService.js');
 const { selfSignedLeaf } = await import('../helpers/testChain.js');
 const { parseProxySource } = await import('../../src/ee/delegation/certBroker/brokerVpnSocket.js');

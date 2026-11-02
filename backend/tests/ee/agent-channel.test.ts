@@ -148,7 +148,7 @@ describeRealDb('backend cert agent — registration and channel (real database)'
   it('revocation cuts the live channel and refuses the next upgrade', async () => {
     const { ws } = await open(agent.certPem, agent.keyPem);
     const closed = new Promise<number>((r) => ws!.on('close', (code) => r(code)));
-    const { revokeConsumer } = await import('../../src/ee/delegation/certBroker/consumerService.js');
+    const { revokeConsumer } = await import('../../src/ee/machineIdentity/identityService.js'); // lot R1
     const { cut } = await import('../../src/ee/agent/agentRegistry.js');
     await revokeConsumer(agent.consumerId!); cut(agent.consumerId!);
     expect(await closed).toBe(4001);

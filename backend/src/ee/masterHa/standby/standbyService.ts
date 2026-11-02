@@ -11,7 +11,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import prisma from '../../../config/database.js';
-import { hashSecret, newSecret } from '../../delegation/certBroker/consumerToken.js';
+import { hashSecret, newSecret } from '../../machineIdentity/identityToken.js';
 import { mintFor, type MintedRegistration } from '../../agent/registrationService.js';
 import { isOnline, send } from '../../agent/agentRegistry.js';
 import { haActive, MAX_REPLICAS } from '../haTopology.js';

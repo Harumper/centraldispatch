@@ -4,10 +4,9 @@
  * username = the consumer's id, password = its secret (32 random bytes, base64url). Only the secret's
  * SHA-256 is stored (a high-entropy random secret needs no slow hash); compared in constant time.
  */
-import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
+import { hashSecret } from '../../machineIdentity/identityToken.js';
 
-export const newSecret = (): string => randomBytes(32).toString('base64url');
-export const hashSecret = (secret: string): string => createHash('sha256').update(secret, 'utf8').digest('hex');
 
 export function secretMatches(secret: string, storedHash: string): boolean {
   const a = Buffer.from(hashSecret(secret), 'hex'); const b = Buffer.from(storedHash, 'hex');

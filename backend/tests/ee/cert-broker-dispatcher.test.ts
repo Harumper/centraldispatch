@@ -20,7 +20,7 @@ const KA = `${'t'.repeat(20)}1.${'p'.repeat(20)}`;
 describeRealDb('cert broker — Dispatcher identity (real database)', dbUrl, () => {
   let prisma: typeof import('../../src/config/database.js').default;
   let ident: typeof import('../../src/ee/delegation/certBroker/dispatcherIdentity.js');
-  let svc: typeof import('../../src/ee/delegation/certBroker/consumerService.js');
+  let svc: typeof import('../../src/ee/delegation/certBroker/consumerService.js') & typeof import('../../src/ee/machineIdentity/identityService.js'); // lot R1: the shared part moved
   let app: express.Express;
   const written: string[] = [];
   const ids: Record<string, string> = {};
@@ -30,7 +30,7 @@ describeRealDb('cert broker — Dispatcher identity (real database)', dbUrl, () 
     process.env.DATABASE_URL = dbUrl;
     prisma = (await import('../../src/config/database.js')).default;
     ident = await import('../../src/ee/delegation/certBroker/dispatcherIdentity.js');
-    svc = await import('../../src/ee/delegation/certBroker/consumerService.js');
+    svc = { ...(await import('../../src/ee/delegation/certBroker/consumerService.js')), ...(await import('../../src/ee/machineIdentity/identityService.js')) };
     (await import('../../src/ee/delegation/certBroker/brokerService.js')).setBrokerTxtFactory(async () => ({
       locate: async (id) => ({ record: `_acme-challenge.${id}`, fqdn: `_acme-challenge.${id}`, zone: 'z', credentialId: 'c', via: 'hub' as const }),
       present: async (t) => { written.push(t.fqdn); },

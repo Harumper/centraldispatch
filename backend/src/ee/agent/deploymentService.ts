@@ -14,7 +14,7 @@
  */
 import prisma from '../../config/database.js';
 import { normalizeNames } from '../../services/certSocle/certNames.js';
-import { inPerimeter } from '../delegation/certBroker/consumerService.js';
+import { inPerimeter } from '../machineIdentity/identityService.js';
 import { allDomainNames, mostSpecificDomain } from '../../services/certSocle/domainOwnership.js';
 
 export class DeploymentError extends Error { constructor(public code: 'NOT_FOUND' | 'INVALID' | 'OUT_OF_PERIMETER' | 'DOMAIN_TAKEN', message: string) { super(message); } }

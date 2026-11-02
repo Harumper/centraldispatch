@@ -17,7 +17,7 @@ import { centralKey } from '../../services/certSocle/certStore.js';
 import { issueAndStore } from '../../services/certSocle/certIssuance.js';
 import { isOnline, send, sealRecipient } from './agentRegistry.js';
 import { sealForAgent } from './agentSeal.js';
-import { inPerimeter } from '../delegation/certBroker/consumerService.js';
+import { inPerimeter } from '../machineIdentity/identityService.js';
 import { allDomainNames } from '../../services/certSocle/domainOwnership.js';
 
 

@@ -26,12 +26,12 @@ describeRealDb('cert broker — BOLA (real database)', dbUrl, () => {
   let app: express.Express;
   const written: Array<{ fqdn: string; value: string; consumer: string }> = [];
   const creds: Record<string, { username: string; password: string }> = {};
-  let svc: typeof import('../../src/ee/delegation/certBroker/consumerService.js');
+  let svc: typeof import('../../src/ee/delegation/certBroker/consumerService.js') & typeof import('../../src/ee/machineIdentity/identityService.js'); // lot R1: the shared part moved
 
   beforeAll(async () => {
     process.env.DATABASE_URL = dbUrl;
     prisma = (await import('../../src/config/database.js')).default;
-    svc = await import('../../src/ee/delegation/certBroker/consumerService.js');
+    svc = { ...(await import('../../src/ee/delegation/certBroker/consumerService.js')), ...(await import('../../src/ee/machineIdentity/identityService.js')) };
     (await import('../../src/ee/delegation/certBroker/brokerService.js')).setBrokerTxtFactory(async () => ({
       locate: async (id) => ({ record: `_acme-challenge.${id.replace(/^\*\./, '')}`, fqdn: `_acme-challenge.${id.replace(/^\*\./, '')}`, zone: 'z', credentialId: 'c', via: 'hub' as const }),
       present: async (t, value, consumer) => { written.push({ fqdn: t.fqdn, value, consumer }); },

@@ -9,7 +9,7 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import prisma from '../../config/database.js';
-import { hashSecret, newSecret } from '../delegation/certBroker/consumerToken.js';
+import { hashSecret, newSecret } from '../machineIdentity/identityToken.js';
 import { ensureAgentPki, signAgentCsr } from './agentPki.js';
 import { agentPort, REGISTRATION_TTL_MS } from './agentConstants.js';
 import { cut } from './agentRegistry.js';
