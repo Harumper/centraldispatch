@@ -4,6 +4,14 @@ Statut : **livré** (UI-1 → UI-4c, oct. 2026) — document de cadrage conserv�
 l'information ; les mentions « absent » / « vide » / « plus tard » ci-dessous décrivent l'état **d'avant**
 les lots, voir la note de chaque surface. Pendant UI de `ha-certs.md`.
 
+> **Note de retrait — 2 novembre 2026 (lots R1 à R7).** Le **brokeur DNS-01** décrit ci-dessous a été **retiré** :
+> CentralDispatch émet lui-même les certificats (garde centralisée, moteur `cd-certs`), et un Dispatcher émet ses
+> certificats par hôte en HTTP-01. La garde d'un domaine terminé au Dispatcher est **déduite** du mode de certificat
+> (DNS_WILDCARD → CENTRAL, HTTP_PER_HOST → ISOLATED). La valeur ISOLATED reste dans l'enum (valeur neutre d'un domaine
+> terminé au Master). Disparaissent aussi les identités `dispatcher:*`, les clients DNS-01 et le port VPN 4244. La
+> révocation d'un hôte de secours se fait dans Système › HA. Les passages sur le brokeur sont conservés comme
+> **historique de conception**.
+
 ## 1. But
 
 Rendre **lisible** le nouveau modèle de certs, et le **gérer depuis l'UI** plutôt que la CLI.

@@ -22,8 +22,8 @@
       "def": "La zone DNS qui reçoit les CNAME _acme-challenge des domaines en délégation DNS, et l'identifiant qui y écrit les défis DNS-01."
     },
     "broker": {
-      "label": "Brokeur DNS-01",
-      "def": "Le service de CentralDispatch qui écrit les défis DNS-01 pour des machines tierces (clients DNS-01, Dispatchers en garde ISOLATED) sans leur confier d'identifiant DNS. Nécessite le module délégation client (Pro)."
+      "label": "Brokeur DNS-01 (retiré)",
+      "def": "Retiré le 2 novembre 2026 (lots R1 à R7). Il écrivait les défis DNS-01 pour des machines tierces (clients DNS-01, Dispatchers en garde ISOLATED) sans leur confier d'identifiant DNS. Désormais CentralDispatch émet lui-même les certificats wildcard (garde centralisée) et le Dispatcher émet par HTTP-01 ses certificats par hôte."
     },
     "dnsDelegation": {
       "label": "Délégation DNS (CNAME)",
@@ -51,7 +51,7 @@
     },
     "machineIdentity": {
       "label": "Identité machine",
-      "def": "Un agent de certificats ou un client du brokeur DNS-01 : une machine qui s'authentifie auprès de CentralDispatch."
+      "def": "Un agent de certificats ou un hôte de secours : une machine qui s'authentifie auprès de CentralDispatch."
     },
     "domainCertificate": {
       "label": "Certificat de ce domaine",

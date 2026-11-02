@@ -22,8 +22,8 @@
       "def": "The DNS zone receiving the _acme-challenge CNAMEs of the domains under DNS delegation, and the credential writing the DNS-01 challenges there."
     },
     "broker": {
-      "label": "DNS-01 broker",
-      "def": "CentralDispatch's service writing DNS-01 challenges for third-party machines (DNS-01 clients, Dispatchers in ISOLATED custody) without handing them a DNS credential. Needs the client delegation module (Pro)."
+      "label": "DNS-01 broker (removed)",
+      "def": "Removed on November 2, 2026 (lots R1 to R7). It wrote the DNS-01 challenges for third-party machines (DNS-01 clients, Dispatchers in ISOLATED custody) without handing them a DNS credential. CentralDispatch now issues the wildcard certificates itself (central custody) and the Dispatcher issues its per-host certificates over HTTP-01."
     },
     "dnsDelegation": {
       "label": "DNS delegation (CNAME)",
@@ -51,7 +51,7 @@
     },
     "machineIdentity": {
       "label": "Machine identity",
-      "def": "A certificate agent or a DNS-01 broker client: a machine authenticating to CentralDispatch."
+      "def": "A certificate agent or a standby host: a machine authenticating to CentralDispatch."
     },
     "domainCertificate": {
       "label": "This domain's certificate",
