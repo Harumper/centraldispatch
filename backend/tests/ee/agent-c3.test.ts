@@ -142,13 +142,12 @@ describeRealDb('backend agent C3-séc (real database)', dbUrl, () => {
     expect((await prisma.agentDeployment.findUniqueOrThrow({ where: { id: dep.id } })).lastError).toMatch(/outside the agent's perimeter/);
     c.ws!.close();
   });
-  it('generic routes: rotate never lifts a revocation (409); revoke cuts the live channel', async () => {
+  it('revocation (lot R3: the agent\'s own route — the broker\'s generic one is gone) cuts the live channel; the agent can no longer connect', async () => {
     const app = express(); app.use(express.json());
-    app.use('/api/delegation', (await import('../../src/ee/delegation/certBroker/consumerAdminRoutes.js')).default);
+    app.use('/api/agent', (await import('../../src/ee/agent/agentAdminRoutes.js')).default);
     const live = await open(creds.cert, creds.key);
-    expect((await supertest(app).post(`/api/delegation/cert-consumers/${consumerId}/revoke`)).status).toBe(200);
+    expect((await supertest(app).post(`/api/agent/agents/${consumerId}/revoke`)).status).toBe(200);
     expect(await live.closed).toBe(4001);
-    expect((await supertest(app).post(`/api/delegation/cert-consumers/${consumerId}/rotate`)).status).toBe(409);
     expect((await prisma.certConsumer.findUniqueOrThrow({ where: { id: consumerId } })).revokedAt).not.toBeNull();
     expect((await open(creds.cert, creds.key)).status).toBe(401);
   });

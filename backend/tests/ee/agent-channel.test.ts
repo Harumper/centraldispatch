@@ -6,7 +6,7 @@
  *    the issued client certificate chains to the agents' CA, identity = the consumer id;
  *  - channel: only a CA-signed certificate of an ACTIVE agent upgrades (none / unknown → 401);
  *    the desired config is pushed on connect (no ACME block: agents are CENTRAL only); the channel
- *    carries no broker request (present → unknown), nothing written; revocation cuts the live channel and
+ *    carries no broker request (present → unknown; lot R3: the cert broker is gone); revocation cuts the live channel and
  *    refuses the next upgrade;
  *  - deployments: names outside the perimeter, paths that are not absolute, a shell in a target → refused.
  */
@@ -36,7 +36,6 @@ describeRealDb('backend cert agent — registration and channel (real database)'
   let server: HttpsServer;
   let port: number;
   let caPem: string;
-  const written: string[] = [];
   const ids: Record<string, string> = {};
   const agent: { certPem?: string; keyPem?: string; consumerId?: string } = {};
 
@@ -72,10 +71,6 @@ describeRealDb('backend cert agent — registration and channel (real database)'
     process.env.DELEGATION_ENABLED = 'true'; // delegation on: the channel still carries no broker request (CENTRAL only)
     prisma = (await import('../../src/config/database.js')).default;
     reg = await import('../../src/ee/agent/registrationService.js');
-    (await import('../../src/ee/delegation/certBroker/brokerService.js')).setBrokerTxtFactory(async () => ({
-      locate: async (id) => ({ record: `_acme-challenge.${id}`, fqdn: `_acme-challenge.${id}`, zone: 'z', credentialId: 'c', via: 'hub' as const }),
-      present: async (t) => { written.push(t.fqdn); }, withdraw: async () => 0,
-    }));
     const backend = await prisma.backend.create({ data: { name: `${T}-web`, host: `${T}.lan` } });
     ids.backend = backend.id;
     ids.mine = (await prisma.domain.create({ data: { name: `${T}-mine.example.com` } })).id;
@@ -121,7 +116,7 @@ describeRealDb('backend cert agent — registration and channel (real database)'
     expect((await open(stranger.toString('pem'), (await csrAndKey()).keyPem)).status).not.toBe(101);
   });
 
-  it('channel: the agent gets its config on connect (no ACME block: CENTRAL only); no broker request on the channel, nothing written', async () => {
+  it('channel: the agent gets its config on connect (no ACME block: CENTRAL only); no broker request on the channel (present → unknown)', async () => {
     expect((await prisma.certConsumer.findUniqueOrThrow({ where: { id: agent.consumerId! }, select: { custody: true } })).custody).toBe('CENTRAL');
     const { ws, frames } = await open(agent.certPem, agent.keyPem);
     expect(ws).toBeDefined();
@@ -129,7 +124,6 @@ describeRealDb('backend cert agent — registration and channel (real database)'
     expect(config).toMatchObject({ type: 'config', deployments: [] });
     expect(config).not.toHaveProperty('acme');
     expect(await request(ws!, frames, { type: 'present', domain: `www.${T}-mine.example.com`, keyAuth: KA })).toMatchObject({ ok: false, error: 'unknown request' });
-    expect(written).toEqual([]);
     ws!.close();
   });
 
