@@ -89,13 +89,14 @@ const load = (f: string) => (yaml.load(readFileSync(`${ROOT}/${f}`, 'utf8')) as 
       expect(vpn.privileged).toBeUndefined();
       expect(vpn.command).toBeUndefined(); // the image's own -config /config/config.yml
     });
-    it(`${f}: the relay — profile vpn only, no capability, read-only, the two sockets and the relay entrypoint`, () => {
+    it(`${f}: the relay — profile vpn only, no capability, read-only, the phase-2 socket (lot R3-bis: no broker socket) and the relay entrypoint`, () => {
       const relay = load(f)['vpn-enroll'];
       expect(relay).toMatchObject({
         profiles: ['vpn'], container_name: 'traefik-manager-vpn-enroll', network_mode: 'host', cap_drop: ['ALL'],
         security_opt: ['no-new-privileges:true'], read_only: true, volumes: ['vpn_config:/config:ro', 'vpn_enroll:/sock'],
-        environment: { ENROLL_RELAY_CONFIG: '/config/enroll-relay.json', ENROLL_RELAY_SOCKET: '/sock/phase2.sock', ENROLL_RELAY_BROKER_SOCKET: '/sock/broker.sock' },
+        environment: { ENROLL_RELAY_CONFIG: '/config/enroll-relay.json', ENROLL_RELAY_SOCKET: '/sock/phase2.sock' },
       });
+      expect(relay.environment).not.toHaveProperty('ENROLL_RELAY_BROKER_SOCKET');
       expect(relay.cap_add).toBeUndefined();
       expect(String((relay.entrypoint as string[]).join(' '))).toMatch(/enrollRelay\.(js|ts)$/);
     });

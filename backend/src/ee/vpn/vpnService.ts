@@ -17,7 +17,7 @@ import { readHostRoutes } from './hostRoutes.js';
 import { parseCidr, formatCidr, cdNodeAddress, overlaps, pendingPool, intToIp } from './cidr.js';
 import { runPreflight, type PreflightResult } from './preflight.js';
 import { suggestPublicHost, type ZoneSource } from './endpointZone.js';
-import { VPN_CONFIG_DIR, DEFAULT_VPN_CIDR, CA_NAME, CA_DURATION, CD_NODE_NAME, CD_NODE_GROUP, NODE_DURATION, NEBULA_INTERFACE, ENROLL_PORT, ENROLL_RELAY_FILE, BROKER_PORT, listenPort, publicPort } from './vpnConstants.js';
+import { VPN_CONFIG_DIR, DEFAULT_VPN_CIDR, CA_NAME, CA_DURATION, CD_NODE_NAME, CD_NODE_GROUP, NODE_DURATION, NEBULA_INTERFACE, ENROLL_PORT, ENROLL_RELAY_FILE, listenPort, publicPort } from './vpnConstants.js';
 
 const ID = 'vpn';
 
@@ -80,14 +80,12 @@ async function interfaceUp(cidr: string): Promise<boolean | null> {
 
 /**
  * The relay's config (enrollRelay.ts): listen on the CD node's VPN address — phase 2 for the pending
- * pool only; the cert broker (lot 4) for the enrolled machines' addresses only (above the CD node,
- * below the pending pool).
+ * pool only (lot R3-bis: the cert broker's listener is gone).
  */
 function relayConfig(cidr: string): string {
   const range = parseCidr(cidr)!;
   const pool = pendingPool(range);
-  const broker = { port: BROKER_PORT, machinesFirst: intToIp(range.network + 2), machinesLast: intToIp(pool.first - 1) };
-  return `${JSON.stringify({ listenIp: intToIp(range.network + 1), port: ENROLL_PORT, pendingFirst: intToIp(pool.first), pendingLast: intToIp(pool.last), broker })}\n`;
+  return `${JSON.stringify({ listenIp: intToIp(range.network + 1), port: ENROLL_PORT, pendingFirst: intToIp(pool.first), pendingLast: intToIp(pool.last) })}\n`;
 }
 
 /** Write the CD node's files (only those whose content differs); returns the names written. */

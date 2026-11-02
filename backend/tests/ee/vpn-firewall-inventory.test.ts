@@ -42,8 +42,8 @@ describe('Nebula firewall inventory (every generated config)', () => {
     expect(pendingRules).toEqual([{ name: 'cd', port: ENROLL_PORT, proto: 'tcp', group: PENDING_GROUP }]);
   });
 
-  it('CD accepts no inbound connection except phase 2 (pending) and the cert broker (enrolled machines, lot 4); machines only from cd-core; a pending machine nothing', () => {
-    expect(fw(CONFIGS.cd).inbound).toEqual([{ port: ENROLL_PORT, proto: 'tcp', group: PENDING_GROUP }, { port: 4244, proto: 'tcp', group: 'offlan' }]);
+  it('CD accepts no inbound connection except phase 2 (pending; lot R3-bis: the cert broker port is closed); machines only from cd-core; a pending machine nothing', () => {
+    expect(fw(CONFIGS.cd).inbound).toEqual([{ port: ENROLL_PORT, proto: 'tcp', group: PENDING_GROUP }]);
     expect(fw(CONFIGS.machine).inbound).toEqual([{ port: 'any', proto: 'any', group: CD_NODE_GROUP }]);
     expect(fw(CONFIGS.pending).inbound).toEqual([]);
   });

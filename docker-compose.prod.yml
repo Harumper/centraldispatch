@@ -315,14 +315,13 @@ services:
     image: ${CI_REGISTRY_IMAGE:-ghcr.io/harumper/centraldispatch}/api:${IMAGE_TAG:-latest} # the API's image: recreated in the same gesture
     container_name: traefik-manager-vpn-enroll
     restart: unless-stopped
-    network_mode: host # it binds the CD node's VPN address only (4243 phase 2, 4244 cert broker), never 0.0.0.0
+    network_mode: host # it binds the CD node's VPN address only (4243 phase 2), never 0.0.0.0
     user: "2000:2000" # the API's uid — the owner of the 0660 phase-2 / broker sockets
     entrypoint: ["node", "dist/ee/vpn/enrollRelay.js"]
     working_dir: /app
     environment:
       ENROLL_RELAY_CONFIG: /config/enroll-relay.json
       ENROLL_RELAY_SOCKET: /sock/phase2.sock
-      ENROLL_RELAY_BROKER_SOCKET: /sock/broker.sock
     healthcheck:
       disable: true
     cap_drop: [ALL]

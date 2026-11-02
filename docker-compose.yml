@@ -300,14 +300,13 @@ services:
     image: traefik_manager-backend # the dev API's image (built by the backend service)
     container_name: traefik-manager-vpn-enroll
     restart: unless-stopped
-    network_mode: host # it binds the CD node's VPN address only (4243 phase 2, 4244 cert broker), never 0.0.0.0
+    network_mode: host # it binds the CD node's VPN address only (4243 phase 2), never 0.0.0.0
     # no user: the dev API runs as root, so do its phase-2 / broker sockets
     entrypoint: ["npx", "tsx", "src/ee/vpn/enrollRelay.ts"]
     working_dir: /app
     environment:
       ENROLL_RELAY_CONFIG: /config/enroll-relay.json
       ENROLL_RELAY_SOCKET: /sock/phase2.sock
-      ENROLL_RELAY_BROKER_SOCKET: /sock/broker.sock
     healthcheck:
       disable: true
     cap_drop: [ALL]

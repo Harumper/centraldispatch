@@ -7,14 +7,13 @@
  * connection to the API's unix socket, prefixed with a PROXY v1 line (the client's VPN address).
  * Nebula's firewall already restricts that port to the pending group; the pool check is a second
  * lock. Config: <VPN config dir>/enroll-relay.json, written by the API; re-read every 5 s.
- * Cert broker (lot 4): a second listener on the same address, the broker port, accepting only the
- * ENROLLED machines' addresses, forwarded to the broker's unix socket (token + perimeter behind it).
+ * Lot R3-bis: the cert broker's second listener (port 4244, enrolled machines) is gone with the broker (lot R3).
  */
 import net from 'net';
 import { readFileSync } from 'fs';
 import path from 'path';
 
-export interface RelayConfig { listenIp: string; port: number; pendingFirst: string; pendingLast: string; broker?: { port: number; machinesFirst: string; machinesLast: string } }
+export interface RelayConfig { listenIp: string; port: number; pendingFirst: string; pendingLast: string }
 
 const ipNum = (ip: string): number | null => {
   const p = ip.split('.').map(Number);
@@ -29,8 +28,6 @@ export function inRange(remote: string | undefined, first: string, last: string)
 
 /** Is this client inside the pending pool? */
 export const fromPendingPool = (remote: string | undefined, cfg: RelayConfig): boolean => inRange(remote, cfg.pendingFirst, cfg.pendingLast);
-/** Is this client an enrolled machine (cert broker listener)? */
-export const fromMachines = (remote: string | undefined, cfg: RelayConfig): boolean => !!cfg.broker && inRange(remote, cfg.broker.machinesFirst, cfg.broker.machinesLast);
 
 export const proxyLine = (src: string, dst: string, sport: number, dport: number) =>
   `PROXY TCP4 ${src.replace(/^::ffff:/, '')} ${dst.replace(/^::ffff:/, '')} ${sport} ${dport}\r\n`;
@@ -67,18 +64,16 @@ function keepListener(label: string, key: () => string, make: () => net.Server |
   };
 }
 
-/** The phase-2 listener (pending pool) and, when configured, the cert broker listener (enrolled machines). */
-export function runRelay(configFile: string, socketPath: string, brokerSocketPath?: string): void {
+/** The phase-2 listener (pending pool). */
+export function runRelay(configFile: string, socketPath: string): void {
   let cfg: RelayConfig | null = null;
   const phase2 = keepListener('phase 2', () => (cfg ? `${cfg.listenIp}:${cfg.port}` : ''),
     () => net.createServer((c) => relayConnection(c, cfg!, socketPath)), (s, ready) => s.listen(cfg!.port, cfg!.listenIp, ready));
-  const broker = keepListener('cert broker', () => (cfg?.broker && brokerSocketPath ? `${cfg.listenIp}:${cfg.broker.port}` : ''),
-    () => net.createServer((c) => relayConnection(c, cfg!, brokerSocketPath!, fromMachines, 90_000)), (s, ready) => s.listen(cfg!.broker!.port, cfg!.listenIp, ready));
-  const tick = () => { cfg = readConfig(configFile); phase2(); broker(); };
+  const tick = () => { cfg = readConfig(configFile); phase2(); };
   tick();
   setInterval(tick, 5000);
 }
 
 if (process.argv[1] && path.basename(process.argv[1]).startsWith('enrollRelay')) {
-  runRelay(process.env.ENROLL_RELAY_CONFIG || '/config/enroll-relay.json', process.env.ENROLL_RELAY_SOCKET || '/sock/phase2.sock', process.env.ENROLL_RELAY_BROKER_SOCKET);
+  runRelay(process.env.ENROLL_RELAY_CONFIG || '/config/enroll-relay.json', process.env.ENROLL_RELAY_SOCKET || '/sock/phase2.sock');
 }

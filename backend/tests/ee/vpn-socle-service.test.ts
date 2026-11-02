@@ -112,8 +112,10 @@ describe('start-up sync (J4: an upgrade must not keep an older generated config)
     expect(yml).not.toContain('inbound: []');
     // the WRITTEN file, parsed: the phase-2 rule only, never an inbound host:any
     const inbound = (yaml.load(yml.replace(/^#.*\n/, '')) as { firewall: { inbound: Array<Record<string, unknown>> } }).firewall.inbound;
-    expect(inbound).toEqual([{ port: 4243, proto: 'tcp', group: 'enroll-pending' }, { port: 4244, proto: 'tcp', group: 'offlan' }]);
-    expect(JSON.parse(await fs.readFile(path.join(dir, 'enroll-relay.json'), 'utf8'))).toMatchObject({ listenIp: '10.88.0.1', port: 4243, broker: { port: 4244, machinesFirst: '10.88.0.2' } });
+    expect(inbound).toEqual([{ port: 4243, proto: 'tcp', group: 'enroll-pending' }]); // lot R3-bis: no cert broker port
+    const relay = JSON.parse(await fs.readFile(path.join(dir, 'enroll-relay.json'), 'utf8'));
+    expect(relay).toMatchObject({ listenIp: '10.88.0.1', port: 4243 });
+    expect(relay).not.toHaveProperty('broker'); // lot R3-bis
     expect(applyConfig).toHaveBeenCalledTimes(1);
   });
   it('already up to date: nothing written, Nebula NOT signalled (no reload churn on every API restart)', async () => {
