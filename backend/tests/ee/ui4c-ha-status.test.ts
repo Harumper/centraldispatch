@@ -32,7 +32,7 @@ jest.unstable_mockModule('../../src/ee/masterHa/haAdmin.js', () => ({
 }));
 jest.unstable_mockModule('../../src/ee/masterHa/replicas.js', () => ({ pingsInside: async () => true, edgeIp: async () => null, cloneReplica: async () => {}, removeReplica: async () => {} }));
 jest.unstable_mockModule('../../src/ee/masterHa/standby/standbyService.js', () => ({ listStandby: async () => [{ id: 's1', name: 'standby-b', masterId: 'm1', consumerId: 'k9', lastSyncAt: null, lastError: null, consumer: { revokedAt: null, agentVersion: '1.4.0', agentHost: 'host-b', lastUsedAt: null } }] }));
-jest.unstable_mockModule('../../src/ee/agent/agentRegistry.js', () => ({ isOnline: () => true }));
+jest.unstable_mockModule('../../src/ee/agent/agentRegistry.js', () => ({ isOnline: () => true, cut: () => {} }));
 
 const { haRouter } = await import('../../src/ee/masterHa/haRoutes.js');
 const { haSwap } = await import('../../src/ee/masterHa/rolling.js');

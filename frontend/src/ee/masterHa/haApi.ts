@@ -10,6 +10,8 @@ export interface HaStatus { active: boolean; masterTlsSource: string; masterRepl
 export const haApi = {
   status: (): Promise<HaStatus> => api.get('/master-ha/status').then((r) => r.data),
   edgeRecreate: (masterId: string): Promise<HaStatus> => api.post('/master-ha/edge-recreate', { masterId }).then((r) => r.data),
+  /** Lot R2: revoke a standby host (admin): its identity, its agent channel cut. */
+  revokeStandby: (id: string): Promise<{ ok: true }> => api.post(`/master-ha/standby/${id}/revoke`).then((r) => r.data),
 };
 
 /** A replica is serving when the edge sees it UP (and its container runs). */

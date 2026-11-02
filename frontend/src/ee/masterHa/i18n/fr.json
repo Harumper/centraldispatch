@@ -21,7 +21,10 @@
     "offline": "hors ligne",
     "revoked": "révoqué",
     "facts": "hôte {{host}}, agent {{agent}}, vu {{seen}}",
-    "manage": "Révoquer un hôte de secours : Identités machine"
+    "revoke": "Révoquer",
+    "revokeConfirm": "Révoquer l'hôte de secours {{name}} ? Son identité est révoquée et son canal coupé aussitôt ; il cesse de recevoir le miroir du Master.",
+    "revokedOk": "Hôte de secours {{name}} révoqué",
+    "revokeFailed": "La révocation de l'hôte de secours a échoué"
   },
   "canvas": {
     "edge": "Edge HAProxy",

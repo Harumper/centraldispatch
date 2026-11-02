@@ -6,6 +6,9 @@
  *   POST /edge-recreate   { masterId } — the explicit gesture of lot C4 (a drifted edge is never replaced
  *                         automatically): image pulled first, the new edge started before the old goes.
  *                         ADMIN only (403 ADMIN_ONLY), refused (409) while HA is off.
+ *   POST /standby/:id/revoke  lot R2 — revoke a standby host's identity (its agent channel cut at once), from
+ *                         Système › HA: the action lived in the cert broker's section, which goes. ADMIN only;
+ *                         404 for an unknown host, 409 when already revoked. Same effect as before (revokeConsumer).
  */
 import { Router } from 'express';
 import { z } from 'zod';
@@ -16,6 +19,8 @@ import { validateBody } from '../../middleware/validateBody.js';
 import { logAudit, AuditAction, AuditCategory } from '../../utils/audit.js';
 import { haActive, publicEntryPoints, replicaNames } from './haTopology.js';
 import { haStatus } from './haStatus.js';
+import { revokeConsumer } from '../machineIdentity/identityService.js';
+import { cut } from '../agent/agentRegistry.js';
 
 export const haRouter = Router();
 const Recreate = z.object({ masterId: z.guid() }).strict();
@@ -40,5 +45,22 @@ haRouter.post('/edge-recreate', requirePermission('settings:write'), adminOnly('
   } catch (e) {
     console.error('[MasterHa] edge recreate failed:', (e as Error).message);
     res.status(500).json({ error: `Edge recreate failed: ${(e as Error).message}` });
+  }
+});
+
+haRouter.post('/standby/:id/revoke', requirePermission('settings:write'), adminOnly('revoke a standby host'), async (req, res) => {
+  try {
+    const host = z.guid().safeParse(req.params.id).success
+      ? await prisma.haStandbyHost.findUnique({ where: { id: req.params.id }, select: { id: true, name: true, consumerId: true, consumer: { select: { revokedAt: true } } } })
+      : null;
+    if (!host) return res.status(404).json({ error: 'Standby host not found' });
+    if (host.consumer.revokedAt) return res.status(409).json({ error: 'This standby host is already revoked', code: 'ALREADY_REVOKED' });
+    await revokeConsumer(host.consumerId);
+    cut(host.consumerId, 'standby host revoked'); // its live channel too (lot C3)
+    await logAudit({ action: AuditAction.UPDATE, category: AuditCategory.SYSTEM, resourceType: 'HaStandbyHost', resourceId: host.id, resourceName: `${host.name} revoked`, userId: req.session?.user?.id }).catch(() => {});
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('[MasterHa] standby revoke failed:', (e as Error).message);
+    res.status(500).json({ error: 'Revoking the standby host failed' });
   }
 });

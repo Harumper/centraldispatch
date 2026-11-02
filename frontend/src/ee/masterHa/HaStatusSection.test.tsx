@@ -2,7 +2,7 @@
 /** Lot UI-4c — the HA state view: off said; on with the edge's drift, the replicas, a standby, a rolling; the edge recreate an admin's, confirmed. */
 import '../../i18n';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -10,7 +10,7 @@ import { useAuthStore } from '../../stores/authStore';
 import HaStatusSection from './HaStatusSection';
 import type { HaStatus } from './haApi';
 
-const api = vi.hoisted(() => ({ status: vi.fn(), edgeRecreate: vi.fn() }));
+const api = vi.hoisted(() => ({ status: vi.fn(), edgeRecreate: vi.fn(), revokeStandby: vi.fn(async () => ({ ok: true })) }));
 vi.mock('./haApi', async (orig) => ({ ...(await orig<object>()), haApi: api }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
@@ -90,15 +90,27 @@ describe('HaStatusSection (lot UI-4c)', () => {
     expect(screen.getByTestId('ha-status').innerHTML).not.toMatch(/text-yellow|bg-yellow|text-purple/);
   });
 
-  it('D3 (b) — HA is the topology (members, read only); a standby host\'s revocation is in Machine identities, linked for an admin', async () => {
+  it('lot R2 — an admin revokes a standby host HERE, after an inline confirmation; no more link to Machine identities', async () => {
+    api.status.mockResolvedValue(on);
+    renderIt();
+    await userEvent.click(await screen.findByTestId('ha-standby-revoke'));
+    expect(api.revokeStandby).not.toHaveBeenCalled(); // confirmed first
+    await userEvent.click(within(screen.getByTestId('confirm-standby-revoke')).getByRole('button', { name: 'Revoke' }));
+    expect(api.revokeStandby).toHaveBeenCalledWith(on.masters[0].standby[0].id);
+    expect(screen.queryByTestId('ha-standby-identities')).toBeNull();
+  });
+
+  it('lot R2 — no revoke button for a non-admin, nor for a host already revoked', async () => {
+    as('OPERATOR');
     api.status.mockResolvedValue(on);
     const { unmount } = renderIt();
-    expect(await screen.findByTestId('ha-standby-identities')).toHaveAttribute('href', '/certificates?view=identities');
-    expect(screen.queryByRole('button', { name: /revoke/i })).toBeNull(); // no identity action here
+    await screen.findByTestId('ha-standby');
+    expect(screen.queryByTestId('ha-standby-revoke')).toBeNull();
     unmount();
-    as('OPERATOR');
+    as('ADMIN');
+    api.status.mockResolvedValue({ ...on, masters: [{ ...on.masters[0], standby: [{ ...on.masters[0].standby[0], revoked: true }] }] });
     renderIt();
     await screen.findByTestId('ha-standby');
-    expect(screen.queryByTestId('ha-standby-identities')).toBeNull();
+    expect(screen.queryByTestId('ha-standby-revoke')).toBeNull();
   });
 });

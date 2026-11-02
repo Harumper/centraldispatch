@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Lot UI-4c — the Master HA state (read only): on or off, per Master its edge (state, drift) and
- * replicas (container, the edge's view), its standby hosts, a rolling under way. Lot D3 (b): a standby host's identity
- * action (revocation) is in the TLS page's « Machine identities » — linked from here for an admin. The edge recreate is
+ * replicas (container, the edge's view), its standby hosts, a rolling under way. Lot R2: a standby host's identity
+ * action (revocation) is HERE (StandbyRow), for an admin — it lived in the cert broker's section, being removed. The edge recreate is
  * the explicit gesture of lot C4 — an admin's, confirmed, never automatic.
  * Settings socle: an INTENTIONAL status in every case — loading, error (said, with a retry), inactive (the three
  * prerequisites ticked or not, the CLI command that turns it on) — never a blank page; tokens only.
@@ -18,8 +18,7 @@ import { haApi, replicaUp, type HaMaster, type HaStatus } from './haApi';
 import { useAuthStore } from '../../stores/authStore';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { formatDateTime } from '../../utils/formatDate';
-import { Link } from 'react-router-dom';
-import { IDENTITIES_PATH } from '../../lib/clientNav';
+import StandbyRow from './StandbyRow';
 
 const pill = (ok: boolean) => clsx('text-xs px-2 py-0.5 rounded', ok ? 'badge-success' : 'badge-danger');
 
@@ -47,11 +46,7 @@ function MasterHa({ m, active, isAdmin }: { m: HaMaster; active: boolean; isAdmi
       </ul>
       {m.standby.length > 0 && (
         <ul className="text-xs text-content-secondary space-y-1" data-testid="ha-standby">
-          {m.standby.map((h) => <li key={h.id}>{t('standby.line', { name: h.name, state: t(h.revoked ? 'standby.revoked' : h.online ? 'standby.online' : 'standby.offline'), sync: h.lastSyncAt ? formatDateTime(h.lastSyncAt) : '—' })}
-            {(h.host || h.agentVersion || h.lastSeenAt) && <span className="text-content-muted" data-testid="ha-standby-facts"> · {t('standby.facts', { host: h.host ?? '—', agent: h.agentVersion ?? '—', seen: h.lastSeenAt ? formatDateTime(h.lastSeenAt) : '—' })}</span>}
-            {h.lastError && <span className="text-danger"> — {h.lastError}</span>}</li>)}
-          {/* D3 (b): HA = the topology (members, read only); the identity action — revocation — lives in Machine identities */}
-          {isAdmin && <li><Link to={IDENTITIES_PATH} className="text-link hover:text-link-hover" data-testid="ha-standby-identities">{t('standby.manage')} →</Link></li>}
+          {m.standby.map((h) => <StandbyRow key={h.id} h={h} isAdmin={isAdmin} />)}
         </ul>
       )}
       {active && isAdmin && !confirming && <button type="button" className="px-3 py-1 text-sm bg-surface-secondary text-content-primary rounded-lg" onClick={() => setConfirming(true)}>{t('edge.recreate')}</button>}

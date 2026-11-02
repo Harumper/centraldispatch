@@ -21,7 +21,10 @@
     "offline": "offline",
     "revoked": "revoked",
     "facts": "host {{host}}, agent {{agent}}, seen {{seen}}",
-    "manage": "Revoke a standby host: Machine identities"
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke the standby host {{name}}? Its identity is revoked and its channel cut at once; it stops receiving the Master's mirror.",
+    "revokedOk": "Standby host {{name}} revoked",
+    "revokeFailed": "Revoking the standby host failed"
   },
   "canvas": {
     "edge": "HAProxy edge",
