@@ -50,8 +50,7 @@ describeRealDb('lot 1 — the Backend termination of a domain, agent-free (real 
     await prisma.$disconnect();
   });
 
-  it('every host passes (an https junction each): ALL flagged, the instance regenerated; cleared → none — no agent anywhere', async () => {
-    expect(await prisma.agentDeployment.count({ where: { domain: { name: { contains: T } } } })).toBe(0);
+  it('every host passes (an https junction each): ALL flagged, the instance regenerated; cleared → none (no agent involved)', async () => {
     const r = await put('ok', true);
     expect([r.status, r.body.enabled, r.body.partial]).toEqual([200, true, false]);
     expect(await flags('ok')).toEqual([true, true]);

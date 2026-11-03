@@ -32,6 +32,7 @@ const EE_MIGRATIONS = [
   '20261111000000_agents_central_only', // data only: the agents and their deployments ISOLATED → CENTRAL
   '20261112000000_agent_deployment_domain', // lot T2: agent_deployments.domainId (nullable, unique, FK → Domain) + backfill
   '20261113000000_agent_deployment_domain_required', // lot T3.3b: agent_deployments.domainId NOT NULL
+  '20261115000000_drop_agent_tables', // retrait de l'agent, lot 6: the four agent / standby tables and their enums dropped
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;
@@ -55,7 +56,7 @@ function subject(s: string): { kind: string; name: string } | null {
   const rules: Array<[RegExp, string]> = [
     [/^ALTER TABLE "([^"]+)"/, 'alter'], [/^CREATE (?:UNIQUE )?INDEX "[^"]+" ON "([^"]+)"/, 'index'],
     [/^INSERT INTO "([^"]+)"/, 'insert'], [/^UPDATE "([^"]+)"/, 'update'], [/^DELETE FROM "([^"]+)"/, 'delete'],
-    [/^DROP TABLE "([^"]+)"/, 'drop'], [/^ALTER TYPE "([^"]+)"/, 'type'], [/^CREATE TABLE "([^"]+)"/, 'create'],
+    [/^DROP TABLE (?:IF EXISTS )?"([^"]+)"/, 'drop'], [/^ALTER TYPE "([^"]+)"/, 'type'], [/^CREATE TABLE "([^"]+)"/, 'create'],
     [/^CREATE TYPE "([^"]+)"/, 'createType'], [/^DROP INDEX "([^"]+)"/, 'dropIndex'],
   ];
   for (const [re, kind] of rules) { const m = s.match(re); if (m) return { kind, name: m[1] }; }
