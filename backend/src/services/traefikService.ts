@@ -68,8 +68,7 @@ class TraefikService {
                 }
               },
               records: { where: { traefikEnabled: true } },
-              acmeCredential: { select: { id: true, provider: true } },  // L3: direct issuance → resolver per domain
-              agentDeployments: { select: { consumer: { select: { backendId: true, revokedAt: true } } } } // lot passthrough P3
+              acmeCredential: { select: { id: true, provider: true } }  // L3: direct issuance → resolver per domain
             }
           },
           children: {

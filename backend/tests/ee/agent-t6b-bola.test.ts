@@ -2,7 +2,7 @@
 /**
  * Lot T6b — BOLA matrix of every agent route for a SCOPED operator, REAL database (DELEGATION_DB_URL; skipped otherwise),
  * through the REAL gate (clientGate + scopedAllowlist), the real roles and instance grants (no access mock):
- * its exclusive agent is managed like an admin would (read, enroll, perimeter, deployments, passthrough, revoke); another
+ * its exclusive agent is managed like an admin would (read, enroll, perimeter, deployments, revoke); another
  * account's agent and the agent of a SHARED backend answer 404 like a missing id, on read and on write, and nothing is
  * written; the domains a body names (perimeter, deployment) must be on its instances; lists show its agents only. A scoped
  * VIEWER is stopped by the gate on every agent route (the `agent` capability is an operator's).
@@ -44,7 +44,7 @@ describeRealDb('lot T6b — a scoped operator on the agent routes (real database
       next();
     });
     app.use(clientGate);
-    for (const m of ['agentAdminRoutes', 'agentOpsRoutes', 'passthroughRoutes']) app.use('/api/agent', devModeAuth, (await import(`../../src/ee/agent/${m}.js`)).default);
+    for (const m of ['agentAdminRoutes', 'agentOpsRoutes']) app.use('/api/agent', devModeAuth, (await import(`../../src/ee/agent/${m}.js`)).default);
     for (const [k, role] of [['op', 'OPERATOR'], ['other', 'OPERATOR'], ['viewer', 'VIEWER']]) id[k] = (await prisma.user.create({ data: { email: `${k}@${T}.test`, role: role as never, status: 'ACTIVE' } })).id;
     for (const k of ['i1', 'i2']) id[k] = (await prisma.traefikInstance.create({ data: { name: `${T}-${k}`, containerName: `${T}-${k}` } })).id;
     await prisma.userInstanceGrant.createMany({ data: [{ userId: id.op, traefikId: id.i1 }, { userId: id.other, traefikId: id.i2 }, { userId: id.viewer, traefikId: id.i1 }] });
@@ -86,16 +86,15 @@ describeRealDb('lot T6b — a scoped operator on the agent routes (real database
         await r().post(`/api/agent/backends/${id[`b${k}`]}/registration`), await r().put(`${a}/domains`).send({ domainIds: [id.dmine] }),
         await r().post(`${a}/deployments`).send(dep('x.dfree', id.dfree)), await r().put(`${a}/deployments/${id[`dep${k}`]}`).send(dep(`d${k}`, id[`d${k}`])),
         await r().delete(`${a}/deployments/${id[`dep${k}`]}`), await r().post(`${a}/revoke`), await r().post(`${a}/update`).send({ version: '9.9.9' }),
-        await r().get(`/api/agent/routes/${id[`r${k}`]}/passthrough`), await r().put(`/api/agent/routes/${id[`r${k}`]}/passthrough`).send({ enabled: true }),
       ];
-      expect([k, res.map((x) => x.status)]).toEqual([k, Array(9).fill(404)]);
+      expect([k, res.map((x) => x.status)]).toEqual([k, Array(7).fill(404)]);
       const row = await prisma.certConsumer.findUniqueOrThrow({ where: { id: id[`a${k}`] }, select: { revokedAt: true, agentDeployments: { select: { id: true } }, domains: { select: { domainId: true } } } });
       expect(row).toEqual({ revokedAt: null, agentDeployments: [{ id: id[`dep${k}`] }], domains: [{ domainId: id[`d${k}`] }] });
     }
     expect(await prisma.route.count({ where: { id: { in: [id.rother, id.rshared] }, tlsPassthrough: true } })).toBe(0);
   });
 
-  it('its own agent: perimeter and deployments only on ITS domains (the body\'s domains checked), passthrough read', async () => {
+  it('its own agent: perimeter and deployments only on ITS domains (the body\'s domains checked)', async () => {
     const a = `/api/agent/agents/${id.amine}`;
     expect((await r().put(`${a}/domains`).send({ domainIds: [id.dmine, id.dfree] })).status).toBe(200);
     expect((await r().put(`${a}/domains`).send({ domainIds: [id.dmine, id.dother] })).status).toBe(404); // a domain of another instance
@@ -104,16 +103,15 @@ describeRealDb('lot T6b — a scoped operator on the agent routes (real database
     const made = await r().post(`${a}/deployments`).send(dep('x.dfree', id.dfree));
     expect([made.status, made.body.domainId]).toEqual([201, id.dfree]);
     expect((await r().delete(`${a}/deployments/${made.body.id}`)).status).toBe(204);
-    expect((await r().get(`/api/agent/routes/${id.rmine}/passthrough`)).status).toBe(200);
     expect((await prisma.certConsumer.findUniqueOrThrow({ where: { id: id.amine }, select: { domains: { select: { domainId: true }, orderBy: { domainId: 'asc' } } } })).domains.map((d) => d.domainId).sort()).toEqual([id.dmine, id.dfree].sort());
   });
 
   it('a scoped VIEWER: stopped by the gate on every agent route, its instance\'s agent included', async () => {
     as = 'viewer';
     const res = [await r().get('/api/agent/agents'), await r().get(`/api/agent/agents/${id.amine}`), await r().get('/api/agent/domain-coverage'),
-      await r().post(`/api/agent/backends/${id.bmine}/registration`), await r().get(`/api/agent/routes/${id.rmine}/passthrough`)];
+      await r().post(`/api/agent/backends/${id.bmine}/registration`)];
     as = 'op';
-    expect(res.map((x) => x.status)).toEqual([403, 403, 403, 403, 403]);
+    expect(res.map((x) => x.status)).toEqual([403, 403, 403, 403]);
   });
 
   it('its own agent: enroll (the command), then revoke — like an admin', async () => {

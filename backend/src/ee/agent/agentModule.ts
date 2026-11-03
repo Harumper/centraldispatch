@@ -7,7 +7,6 @@
 import { Router } from 'express';
 import agentAdminRoutes from './agentAdminRoutes.js';
 import agentOpsRoutes from './agentOpsRoutes.js';
-import passthroughRoutes from './passthroughRoutes.js';
 import { pushCertificates, startCentralTick } from './centralService.js';
 import { startHousekeeping } from './agentHousekeeping.js';
 import type { CertAgentHooks } from '../../eeRegistry.js';
@@ -18,7 +17,6 @@ import { sweepRegistrations } from './registrationService.js';
 export const router = Router();
 router.use('/', agentAdminRoutes);
 router.use('/', agentOpsRoutes);
-router.use('/', passthroughRoutes); // lot passthrough P2: a host's public TLS ended by its backend
 
 /** Lot 6b: a CENTRAL certificate of an agent was stored by the socle (issuance or renewal) → push it. */
 export const certAgent: CertAgentHooks = { certificateStored: async (consumerId) => { await pushCertificates(consumerId); } };

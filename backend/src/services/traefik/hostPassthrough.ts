@@ -3,7 +3,7 @@
  * Lot passthrough (option B), P3 — the generation of `Route.tlsPassthrough`: the BACKEND terminates the host's public TLS.
  * ADDITIVE: on top of everything already generated (the host's HTTP routers, the https junction — the internal hop the
  * Master falls back to during a handover), one TCP router `HostSNI(host)` + `tls.passthrough` on the HTTPS :443 entry
- * point of the instance that terminates, to the agent's backend on its https junction port, + `lan-only-tcp` for a
+ * point of the instance that terminates, to the route's service https junctions (host:port, several = balanced), + `lan-only-tcp` for a
  * LAN-only domain (the L4 fix's middleware, the same ranges). Traefik matches TCP routers by SNI BEFORE the HTTP ones on
  * the same entry point (the mechanism masterPassthrough uses): the host's HTTP routers stay, unreached; others intact.
  *
@@ -26,7 +26,6 @@ interface PtDomain {
   name: string; wafEnabled?: boolean | null; tlsTermination?: string | null; tlsTerminationActive?: string | null; certificateType?: string | null;
   disableLanOnly?: boolean; dispatcherCustody?: string | null; certMode?: string | null;
   routes: Array<{ id: string; type: string; subdomain: string }>;
-  agentDeployments?: Array<{ consumer?: { backendId: string | null; revokedAt: Date | string | null } | null }> | null;
 }
 interface PtInstance { role: string; parentId?: string | null; wafEnabled?: boolean | null; entryPoints?: Array<{ name: string; routingMode: string; port?: number }> | null }
 
@@ -39,8 +38,9 @@ function terminatingHere(instance: PtInstance, domain: PtDomain, httpsEntryPoint
   return null;
 }
 
-const agentBackends = (domain: PtDomain) => (domain.agentDeployments ?? [])
-  .map((d) => d.consumer).filter((c) => c && !c.revokedAt && c.backendId).map((c) => c!.backendId as string);
+/** The passthrough's targets: every https junction of the route's service (host:port), once each. */
+const targets = (route: PtRoute) => [...new Set((route.service?.backends ?? [])
+  .filter((j) => j.protocol === 'https' && j.backend?.host).map((j) => `${j.backend!.host}:${j.port}`))];
 
 /** The matrix's inputs, from the data the generation already holds. */
 export function generationContext(instance: PtInstance, domain: PtDomain, route: PtRoute): PassthroughContext {
@@ -51,7 +51,6 @@ export function generationContext(instance: PtInstance, domain: PtDomain, route:
       traefik: { role: instance.role, parentId: instance.parentId ?? null },
       otherRoutes: domain.routes.filter((r) => r.id !== route.id && r.type === 'HTTP'),
     },
-    agentBackendIds: agentBackends(domain),
     junctions: (route.service?.backends ?? []).map((j) => ({ backendId: j.backendId, protocol: j.protocol })),
   };
 }
@@ -66,16 +65,15 @@ export function emitHostPassthrough(
   if (!entryPoints) return false; // a handover, plain behind the Master, a standalone Dispatcher: L7 as before
   const blockers = passthroughBlockers(generationContext(instance, domain, route));
   const host = safeHostName(route.subdomain === '@' ? domain.name : `${route.subdomain}.${domain.name}`);
-  const agents = agentBackends(domain);
-  const target = (route.service?.backends ?? []).find((j) => j.protocol === 'https' && agents.includes(j.backendId) && j.backend?.host);
-  if (blockers.length || !host || !target) {
+  const servers = targets(route);
+  if (blockers.length || !host || !servers.length) {
     console.warn(`[Config] Route ${route.id} (${domain.name}): passthrough not applied (${blockers.join(', ') || 'no host or target'}) — L7 kept`);
     return false;
   }
   const name = passthroughRouterName(routerName);
   const service = `${serviceName}-passthrough`;
   config.tcp.routers[name] = { rule: `HostSNI(\`${host}\`)`, service, entryPoints, tls: { passthrough: true } };
-  config.tcp.services[service] = { loadBalancer: { servers: [{ address: `${target.backend!.host}:${target.port}` }] } };
+  config.tcp.services[service] = { loadBalancer: { servers: servers.map((address) => ({ address })) } };
   applyLanOnlyTcp(config.tcp, name, domain, lanOnly);
   return true;
 }

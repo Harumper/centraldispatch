@@ -15,15 +15,16 @@ import TerminationSection, { type TerminationValue } from './TerminationSection'
 import { useAuthStore } from '../../stores/authStore';
 import type { Domain } from '../../types/models';
 
-const api = vi.hoisted(() => ({ instances: [] as Array<Record<string, unknown>>, domains: [] as Array<Record<string, unknown>>, change: vi.fn(), delegation: true }));
-vi.mock('../../services/api', () => ({ traefikApi: { getInstances: async () => ({ data: api.instances }) }, domainApi: { getDomains: async () => ({ data: api.domains }) } }));
+const HOST = (over: Record<string, unknown> = {}) => ({ routeId: 'r1', host: 'app.lab.example.fr', tlsPassthrough: false, blockers: [] as string[], ...over });
+const api = vi.hoisted(() => ({ instances: [] as Array<Record<string, unknown>>, domains: [] as Array<Record<string, unknown>>, change: vi.fn(), delegation: true, pt: null as unknown }));
+vi.mock('../../services/api', () => ({ traefikApi: { getInstances: async () => ({ data: api.instances }) }, domainApi: { getDomains: async () => ({ data: api.domains }), getPassthrough: async () => api.pt } }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, agent: false, masterHa: false, delegation: api.delegation }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, string>) => (o?.domains ? `${k}:${o.domains}` : k) }) }));
 
 const domain = { id: 'd1', name: 'lab.example.fr', traefikId: 'lab', certificateType: 'LETSENCRYPT', tlsTermination: 'MASTER', dispatcherCustody: 'ISOLATED' } as unknown as Domain;
 const EDGE = { id: 'lab', name: 'lab', role: 'DISPATCHER', parentId: 'm', wafEnabled: false };
 function Host({ draft = { certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD' } }: { draft?: { certificateType: string; certMode: string } }) {
-  const [v, setV] = useState({ termination: 'MASTER' } as TerminationValue);
+  const [v, setV] = useState({ termination: 'MASTER', backend: false } as TerminationValue);
   return <TerminationSection domain={domain} value={v} draft={draft} onChange={(n) => { api.change(n); setV(n); }} />;
 }
 const renderIt = (draft?: { certificateType: string; certMode: string }) => render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><Host draft={draft} /></QueryClientProvider></MemoryRouter>);
@@ -33,21 +34,42 @@ const radio = (name: string) => screen.getByRole('radio', { name });
 const enabledDispatcher = async () => { const r = await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }); await waitFor(() => expect(r).toBeEnabled()); return r; };
 
 describe('TerminationSection — Q1 cards', () => {
-  beforeEach(() => { api.change.mockClear(); api.delegation = true; api.domains = []; api.instances = [EDGE]; useAuthStore.setState({ user: { role: 'ADMIN' } as never }); });
+  beforeEach(() => { api.change.mockClear(); api.delegation = true; api.domains = []; api.instances = [EDGE]; api.pt = { enabled: false, partial: false, hosts: [HOST()] }; useAuthStore.setState({ user: { role: 'ADMIN' } as never }); });
 
-  it('two cards: Master (picked), Dispatcher — lot passthrough P4: no Backend card (a per-host flag, its own section)', async () => {
+  it('three cards: Master (picked), Dispatcher, Backend (lot 1 of the agent\'s removal: the passthrough, agent-free)', async () => {
     renderIt();
     expect(await screen.findByRole('radiogroup', { name: 'domains:termination.label' })).toBeInTheDocument();
     expect(await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' })).toBeEnabled(); // once the instances are read
     expect(radio('domains:termination.MASTER')).toBeChecked();
-    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER']);
-    expect(screen.queryByTestId('termination-card-backend')).toBeNull();
+    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER', 'BACKEND']);
+    await waitFor(() => expect(radio('domains:termination.BACKEND')).toBeEnabled());
+  });
+
+  it('Backend picked → the draft carries it (the edge kept: never a termination value); the note says the stream is never decrypted', async () => {
+    renderIt();
+    await waitFor(() => expect(radio('domains:termination.BACKEND')).toBeEnabled());
+    await userEvent.click(radio('domains:termination.BACKEND'));
+    expect(api.change).toHaveBeenLastCalledWith({ termination: 'MASTER', backend: true });
+    expect(screen.getByTestId('termination-backend-note')).toHaveTextContent('domains:termination.backendNote');
+    await userEvent.click(radio('domains:termination.MASTER'));
+    expect(api.change).toHaveBeenLastCalledWith({ termination: 'MASTER', backend: false });
+  });
+
+  it('Backend greyed WITH the blocked hosts named (their blockers); no HTTP host → said', async () => {
+    api.pt = { enabled: false, partial: false, hosts: [HOST(), HOST({ routeId: 'r2', host: 'api.lab.example.fr', blockers: ['NO_HTTPS_JUNCTION'] })] };
+    const { unmount } = renderIt();
+    expect(await screen.findByTestId('termination-card-backend-reason')).toHaveTextContent('domains:termination.backendWhy.hosts');
+    expect(radio('domains:termination.BACKEND')).toBeDisabled();
+    unmount();
+    api.pt = { enabled: false, partial: false, hosts: [] };
+    renderIt();
+    expect(await screen.findByTestId('termination-card-backend-reason')).toHaveTextContent('domains:termination.backendWhy.noHost');
   });
 
   it('Dispatcher picked → the custody SAID, deduced from the draft\'s mode (lot R4: never chosen); the draft handed back; no own save button', async () => {
     renderIt();
     await userEvent.click(await enabledDispatcher());
-    expect(api.change).toHaveBeenLastCalledWith({ termination: 'DISPATCHER' });
+    expect(api.change).toHaveBeenLastCalledWith({ termination: 'DISPATCHER', backend: false });
     expect(screen.queryByTestId('termination-custody')).toBeNull(); // no custody cards any more
     expect(screen.getByTestId('termination-custody-deduced')).toHaveAttribute('data-custody', 'CENTRAL');
     expect(screen.getByTestId('termination-custody-deduced')).toHaveTextContent('domains:termination.custodyDeduced.CENTRAL');
@@ -83,7 +105,7 @@ describe('TerminationSection — Q1 cards', () => {
     renderIt({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST' });
     await userEvent.click(await enabledDispatcher());
     expect(screen.getByTestId('termination-custody-deduced')).toHaveAttribute('data-custody', 'ISOLATED');
-    expect(screen.queryAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER']);
+    expect(screen.queryAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER', 'BACKEND']);
   });
 
   it('lot C3 (decision 1): a non-admin sees the choices read-only with the reason, and no save', async () => {

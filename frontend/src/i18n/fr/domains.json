@@ -407,7 +407,29 @@
     "custodyDeduced": {
       "CENTRAL": "Garde déduite du mode de certificat : centralisée — CentralDispatch émet le certificat wildcard (DNS-01) et le dépose dans le dossier de certificats du Dispatcher. Nécessite le socle de certificats.",
       "ISOLATED": "Garde déduite du mode de certificat : le Dispatcher émet lui-même ses certificats, un par hôte (HTTP-01) ; la clé ne quitte jamais le Dispatcher."
-    }
+    },
+    "BACKEND": "Sur le backend",
+    "BACKENDDesc": "Chaque hôte du domaine termine lui-même son TLS public : CentralDispatch transmet le flux chiffré par le nom (SNI), sans le déchiffrer, vers le port TLS du backend.",
+    "backendNote": "Le flux passe chiffré par {{edge}}, sans être déchiffré. Le backend porte son propre certificat (souvent DNS-01 : HTTP-01 n'aboutit pas, le port 80 restant servi par CentralDispatch).",
+    "backendPartial": "Seuls certains hôtes sont terminés sur le backend (état hérité) : choisissez une seule cible pour le domaine.",
+    "backendWhy": {
+      "noHost": "Le domaine ne sert aucun hôte HTTP actif.",
+      "hosts": "Bloqué pour : {{list}}"
+    },
+    "backendBlocker": {
+      "NO_INSTANCE": "le domaine n'est servi par aucune instance Traefik",
+      "NOT_HTTP": "seule une route HTTP peut passer en passthrough",
+      "NO_TLS": "la route n'a pas de TLS (ou le domaine pas de certificat)",
+      "WILDCARD_HOST": "hôte wildcard : un routeur SNI sert un seul hôte",
+      "PATH_PREFIX": "préfixe de chemin : le SNI route un hôte, pas un chemin",
+      "HOST_SHARED": "une autre route sert le même hôte : le passthrough la capturerait",
+      "WAF": "le WAF est actif sur le domaine : le flux resterait chiffré jusqu'au backend, ModSecurity ne verrait rien",
+      "NO_HTTPS_JUNCTION": "le service de la route n'a pas de jonction https : c'est le port TLS du backend qui reçoit le flux",
+      "MASTER_ON_DISPATCHER": "le domaine est sur un Dispatcher et son TLS se termine au Master : le Master devrait joindre le réseau du backend",
+      "STANDALONE_DISPATCHER": "le domaine est sur un Dispatcher autonome (sans Master) : ce mécanisme n'y termine jamais le TLS"
+    },
+    "edgeMaster": "le Master",
+    "edgeDispatcher": "le Dispatcher {{name}}"
   },
   "transit": {
     "title": "Transit TLS",

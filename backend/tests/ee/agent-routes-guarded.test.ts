@@ -22,10 +22,10 @@ const violations = (rs: string[], chainOf: (r: string) => unknown[] | undefined)
 const guarded = (r: string) => AGENT_HEAD_GUARDS.includes(chains.get(r)?.[0] as never);
 
 describe('lot T6-renfort — every agent route is guarded or classified', () => {
-  it('every mounted /api/agent route starts with a head guard, or is classified (the 14 of T6b + the classified read)', () => {
+  it('every mounted /api/agent route starts with a head guard, or is classified (12 guarded + the classified read)', () => {
     expect(violations(routes, (r) => chains.get(r))).toEqual([]); // first: a violation fails NAMING the route
-    expect(routes.length).toBe(15);
-    expect(routes.filter(guarded)).toHaveLength(14);
+    expect(routes.length).toBe(13);
+    expect(routes.filter(guarded)).toHaveLength(12);
   });
 
   it('a NEW agent route without a guard is caught, named; the same route behind a head guard passes', () => {

@@ -20,7 +20,7 @@ vi.mock('../../eeModules', () => ({
 }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, masterHa: false, agent: st.agent }) }));
 vi.mock('../../services/api', () => ({
-  domainApi: { updateDomain: vi.fn(), analyzeWildcards: async () => ({ data: { routesAnalyzed: 0, missingWildcards: [] } }), syncWildcards: vi.fn(), checkDelegation: vi.fn() },
+  domainApi: { getPassthrough: async () => ({ enabled: false, partial: false, hosts: [] }), updateDomain: vi.fn(), analyzeWildcards: async () => ({ data: { routesAnalyzed: 0, missingWildcards: [] } }), syncWildcards: vi.fn(), checkDelegation: vi.fn() },
   routeApi: { getRoutes: async () => ({ data: [] }) },
   settingsApi: { getSettings: async () => ({ data: {} }), getAcmeStatus: async () => ({ data: { dns01Configured: true } }) },
   traefikApi: { getInstances: async () => ({ data: [{ id: 'm', name: 'master', role: 'MASTER', parentId: null }, { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm', wafEnabled: false }] }) },
@@ -63,15 +63,14 @@ describe('lot T1 — agent coverage marks (core side)', () => {
     asRole('OPERATOR');
     wrap(<AxisHost v={v} />);
     const section = await screen.findByTestId('axis-a-termination');
-    for (const name of ['AgentCoverageMark', 'DomainAgentCoverage', 'HostPassthrough']) expect(section.querySelector(`[data-testid="ee-${name}"]`)).toHaveAttribute('data-domain', 'd1');
+    for (const name of ['AgentCoverageMark', 'DomainAgentCoverage']) expect(section.querySelector(`[data-testid="ee-${name}"]`)).toHaveAttribute('data-domain', 'd1');
   });
 
-  it('lot passthrough P4 — « On the backend » per host: in the Termination block, never inside Q1 (never a termination value)', async () => {
+  it('lot 1 of the agent\'s removal — the « Backend » target is Q1\'s third card, no agent section any more', async () => {
     wrap(<AxisHost v={v} />);
-    const section = await screen.findByTestId('axis-a-termination');
-    expect(section.querySelector('[data-testid="ee-HostPassthrough"]')).toHaveAttribute('data-domain', 'd1');
-    expect(within(screen.getByTestId('termination-q1-block')).queryByTestId('ee-HostPassthrough')).toBeNull();
-    expect(within(screen.getByTestId('termination-q1')).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER']);
+    await screen.findByTestId('axis-a-termination');
+    expect(screen.queryByTestId('ee-HostPassthrough')).toBeNull();
+    expect(within(screen.getByTestId('termination-q1')).getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['MASTER', 'DISPATCHER', 'BACKEND']);
   });
 
   it.each([
@@ -84,6 +83,5 @@ describe('lot T1 — agent coverage marks (core side)', () => {
     await screen.findByTestId('axis-a-termination');
     expect(screen.queryByTestId('ee-AgentCoverageMark')).toBeNull();
     expect(screen.queryByTestId('ee-DomainAgentCoverage')).toBeNull();
-    expect(screen.queryByTestId('ee-HostPassthrough')).toBeNull(); // lot passthrough P4: admin + module + Pro code
   });
 });

@@ -155,30 +155,5 @@
       "pending": "{{name}} (en attente d'inscription)",
       "restricted": "L'enrôlement d'un agent est réservé aux administrateurs et aux opérateurs à qui le backend est exclusivement attribué."
     }
-  },
-  "passthrough": {
-    "title": "Sur le backend (passthrough), par hôte",
-    "help": "Le backend termine lui-même le TLS public de l'hôte (certificat installé par l'agent) : CentralDispatch transmet le flux chiffré par SNI, sans le déchiffrer, depuis le bord choisi plus haut. Le :80 reste servi par CentralDispatch (redirection HTTPS). Chaque interrupteur s'applique immédiatement.",
-    "noHost": "Aucun hôte HTTP actif sur ce domaine.",
-    "badge": "passthrough",
-    "on": "Passthrough activé pour cet hôte",
-    "off": "Passthrough désactivé pour cet hôte",
-    "moot": "Pour cet hôte, sans objet désormais (le flux n'est plus déchiffré par CentralDispatch) :",
-    "errorPages": "pages d'erreur",
-    "health": "santé HTTP",
-    "www": "redirection www / apex",
-    "blocker": {
-      "NO_INSTANCE": "le domaine n'est servi par aucune instance Traefik",
-      "NOT_HTTP": "seule une route HTTP peut passer en passthrough",
-      "NO_TLS": "la route n'a pas de TLS (ou le domaine pas de certificat)",
-      "WILDCARD_HOST": "hôte wildcard : un routeur SNI sert un seul hôte",
-      "PATH_PREFIX": "préfixe de chemin : le SNI route un hôte, pas un chemin",
-      "HOST_SHARED": "une autre route sert le même hôte : le passthrough la capturerait",
-      "WAF": "le WAF est actif sur le domaine : le flux resterait chiffré jusqu'au backend, ModSecurity ne verrait rien",
-      "NO_AGENT": "aucun agent de certificats n'est rattaché au domaine",
-      "NO_HTTPS_JUNCTION": "le service de la route n'a pas de jonction https vers le backend de l'agent (le saut interne d'un handover)",
-      "MASTER_ON_DISPATCHER": "le domaine est sur un Dispatcher et son TLS se termine au Master : le Master devrait joindre le réseau du backend",
-      "STANDALONE_DISPATCHER": "le domaine est sur un Dispatcher autonome (sans Master) : ce mécanisme n'y termine jamais le TLS"
-    }
   }
 }

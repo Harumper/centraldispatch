@@ -25,7 +25,7 @@ const concrete = (path: string) => path.replace(/:[^/]+/g, GUESSED_ID);
 const chains = new Map<string, unknown[]>();
 const routes = await listAllRoutes((r, handlers) => chains.set(r, handlers));
 const ID_GUARDS = [guards.operableInstance, guards.operableService, guards.scopedDomain, guards.scopedRoute, guards.scopedService, guards.scopedBackend,
-  agentGuards.agentById, agentGuards.agentByBackend, agentGuards.agentByRoute];
+  agentGuards.agentById, agentGuards.agentByBackend];
 
 describe('scoped route inventory', () => {
   it('every mounted route is classified exactly once (a capability or explicitly refused)', () => {

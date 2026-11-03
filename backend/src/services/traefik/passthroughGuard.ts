@@ -5,9 +5,9 @@
  * A guard SEPARATE from the termination guards (validateTermination is not touched; `tlsTermination` gains no value):
  * pure, it says why a host cannot be passed through — the write refuses on it, the generation (P3) re-reads it.
  *
- * Refused: WAF on the domain (the stream stays encrypted to the backend: ModSecurity would see nothing); no agent
- * attached to the domain, or no https junction from the route's service to that agent's backend (the internal hop the
- * Master falls back to during a handover); a domain on a Dispatcher whose termination is the Master's (the Master would
+ * Refused: WAF on the domain (the stream stays encrypted to the backend: ModSecurity would see nothing); no https
+ * junction on the route's service (the backend's TLS port: the target of the passthrough, and the internal hop the Master
+ * falls back to during a handover — lot 1 of the agent's removal: no agent involved any more); a domain on a Dispatcher whose termination is the Master's (the Master would
  * have to reach the backend's network); a domain on a STANDALONE Dispatcher (no Master: it never ends a domain's TLS by
  * this mechanism — the flag would stay without effect). Also refused because SNI routes a HOST, not a path: a non-HTTP route, a route
  * without TLS, a wildcard host, a path prefix, a host shared with another route. Valid: forceHttps (:80 stays CD's),
@@ -16,7 +16,7 @@
 
 export type PassthroughBlocker =
   | 'NO_INSTANCE' | 'NOT_HTTP' | 'NO_TLS' | 'WILDCARD_HOST' | 'PATH_PREFIX' | 'HOST_SHARED'
-  | 'WAF' | 'NO_AGENT' | 'NO_HTTPS_JUNCTION' | 'MASTER_ON_DISPATCHER' | 'STANDALONE_DISPATCHER';
+  | 'WAF' | 'NO_HTTPS_JUNCTION' | 'MASTER_ON_DISPATCHER' | 'STANDALONE_DISPATCHER';
 
 export interface PassthroughContext {
   route: { id: string; type: string; subdomain: string; pathPrefix: string | null; tlsEnabled: boolean };
@@ -27,8 +27,6 @@ export interface PassthroughContext {
     /** The other ENABLED routes of the domain (their host decides HOST_SHARED). */
     otherRoutes: Array<{ subdomain: string }>;
   };
-  /** Backends of the live (non-revoked) agents attached to the domain (AgentDeployment.domainId). */
-  agentBackendIds: string[];
   /** The route service's junctions. */
   junctions: Array<{ backendId: string; protocol: string }>;
 }
@@ -41,8 +39,7 @@ export const PASSTHROUGH_MESSAGES: Record<PassthroughBlocker, string> = {
   PATH_PREFIX: 'a path prefix cannot be passed through: SNI routes a host, not a path',
   HOST_SHARED: 'another route serves the same host: the passthrough would capture it',
   WAF: 'the WAF is on for the domain: the stream stays encrypted to the backend, ModSecurity would see nothing',
-  NO_AGENT: 'no certificate agent is attached to the domain (Termination tab)',
-  NO_HTTPS_JUNCTION: "the route's service has no https junction to the agent's backend (the internal hop of a handover)",
+  NO_HTTPS_JUNCTION: "the route's service has no https junction: the backend's TLS port is what the stream is passed to",
   MASTER_ON_DISPATCHER: "the domain is on a Dispatcher and its TLS ends at the Master: the Master would have to reach the backend's network",
   STANDALONE_DISPATCHER: 'the domain is on a standalone Dispatcher (no Master): its TLS is never ended there by this mechanism',
 };
@@ -60,8 +57,7 @@ export function passthroughBlockers(ctx: PassthroughContext): PassthroughBlocker
   if (route.pathPrefix) out.push('PATH_PREFIX');
   if (domain.otherRoutes.some((r) => r.subdomain === route.subdomain)) out.push('HOST_SHARED');
   if (domain.wafEnabled) out.push('WAF');
-  if (ctx.agentBackendIds.length === 0) out.push('NO_AGENT');
-  else if (!ctx.junctions.some((j) => j.protocol === 'https' && ctx.agentBackendIds.includes(j.backendId))) out.push('NO_HTTPS_JUNCTION');
+  if (!ctx.junctions.some((j) => j.protocol === 'https')) out.push('NO_HTTPS_JUNCTION');
   if (domain.traefik?.role === 'DISPATCHER' && !domain.traefik.parentId) out.push('STANDALONE_DISPATCHER');
   else if (domain.traefik?.role === 'DISPATCHER' && domain.tlsTermination !== 'DISPATCHER') out.push('MASTER_ON_DISPATCHER');
   return out;

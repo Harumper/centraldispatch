@@ -407,7 +407,29 @@
     "custodyDeduced": {
       "CENTRAL": "Custody deduced from the certificate mode: central — CentralDispatch issues the wildcard certificate (DNS-01) and drops it in the Dispatcher's certificate folder. Needs the certificate socle.",
       "ISOLATED": "Custody deduced from the certificate mode: the Dispatcher issues its own certificates, one per host (HTTP-01); the key never leaves the Dispatcher."
-    }
+    },
+    "BACKEND": "On the backend",
+    "BACKENDDesc": "Each host of the domain ends its own public TLS: CentralDispatch passes the encrypted stream by name (SNI), without decrypting it, to the backend's TLS port.",
+    "backendNote": "The stream goes through {{edge}} encrypted, never decrypted. The backend carries its own certificate (often DNS-01: HTTP-01 does not get through, port 80 staying served by CentralDispatch).",
+    "backendPartial": "Only some hosts end on the backend (an inherited state): choose one target for the domain.",
+    "backendWhy": {
+      "noHost": "The domain serves no active HTTP host.",
+      "hosts": "Blocked for: {{list}}"
+    },
+    "backendBlocker": {
+      "NO_INSTANCE": "the domain is served by no Traefik instance",
+      "NOT_HTTP": "only an HTTP route can be passed through",
+      "NO_TLS": "the route has no TLS (or the domain no certificate)",
+      "WILDCARD_HOST": "wildcard host: an SNI router serves one host",
+      "PATH_PREFIX": "path prefix: SNI routes a host, not a path",
+      "HOST_SHARED": "another route serves the same host: the passthrough would capture it",
+      "WAF": "the WAF is on for the domain: the stream would stay encrypted to the backend, ModSecurity would see nothing",
+      "NO_HTTPS_JUNCTION": "the route's service has no https junction: the backend's TLS port is what receives the stream",
+      "MASTER_ON_DISPATCHER": "the domain is on a Dispatcher and its TLS ends at the Master: the Master would have to reach the backend's network",
+      "STANDALONE_DISPATCHER": "the domain is on a standalone Dispatcher (no Master): this mechanism never ends its TLS there"
+    },
+    "edgeMaster": "the Master",
+    "edgeDispatcher": "the Dispatcher {{name}}"
   },
   "transit": {
     "title": "TLS transit",

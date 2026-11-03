@@ -21,7 +21,8 @@ import { domainApi, traefikApi } from '../../services/api';
 import type { Domain, TraefikInstance, TlsTermination } from '../../types';
 import { useAuthStore } from '../../stores/authStore';
 
-export interface TerminationValue { termination: TlsTermination }
+/** `backend`: the « Backend » target (passthrough on every HTTP host) — added to the edge, never a value of the termination. */
+export interface TerminationValue { termination: TlsTermination; backend: boolean }
 /** `draft`: the certificate fields of the SAME draft (A3, A4: judged on what is being edited, not on what is saved). */
 interface Props { domain: Domain; value: TerminationValue; onChange: (v: TerminationValue) => void; draft: { certificateType: string; certMode: string } }
 
@@ -43,7 +44,11 @@ function Card({ name, value, on, disabled, title, desc, reason, onPick, testId }
 export default function TerminationSection({ domain, value, onChange, draft }: Props) {
   const { t } = useTranslation(['domains']);
   const isAdmin = useAuthStore((s) => s.isAdmin()); // lot C3 (decision 1): termination and custody are admin decisions
-  const { termination } = value;
+  const { termination, backend } = value;
+  const { data: pt } = useQuery({ queryKey: ['domain-passthrough', domain.id], queryFn: () => domainApi.getPassthrough(domain.id), enabled: isAdmin, retry: false });
+  const blocked = (pt?.hosts ?? []).filter((h) => h.blockers.length);
+  const whyNoBackend: ReactNode = !pt ? null : !pt.hosts.length ? t('domains:termination.backendWhy.noHost')
+    : blocked.length && !backend ? t('domains:termination.backendWhy.hosts', { list: blocked.slice(0, 3).map((h) => `${h.host} (${h.blockers.map((b) => t(`domains:termination.backendBlocker.${b}`)).join(' ; ')})`).join(', ') + (blocked.length > 3 ? ` +${blocked.length - 3}` : '') }) : null;
   const { data: instances } = useQuery<TraefikInstance[]>({ queryKey: ['traefik-instances'], queryFn: () => traefikApi.getInstances().then((r) => r.data) });
   const { data: domains } = useQuery<Domain[]>({ queryKey: ['domains'], queryFn: () => domainApi.getDomains().then((r) => r.data) });
   const instance = instances?.find((i) => i.id === domain.traefikId);
@@ -57,20 +62,24 @@ export default function TerminationSection({ domain, value, onChange, draft }: P
       <Link to={`/waf/${domain.traefikId}?tab=domains`} className="text-link hover:text-link-hover underline" data-testid="termination-waf-link">{t('domains:termination.why.wafLink')}</Link></> : null;
   const deduced = draft.certMode === 'HTTP_PER_HOST' ? 'ISOLATED' : 'CENTRAL'; // lot R5: custodyByMode, server side
   const dirty = termination !== (domain.tlsTermination ?? 'MASTER');
-  const pick = (v: Partial<TerminationValue>) => onChange({ termination, ...v });
+  const pick = (v: Partial<TerminationValue>) => onChange({ termination, backend: false, ...v });
   const name = instance?.name ?? '';
 
   return (
     <section className="space-y-3" data-testid="termination-section">
-      <div role="radiogroup" aria-label={t('domains:termination.label')} aria-describedby={isAdmin ? undefined : 'termination-admin-locked'} className="grid gap-2 sm:grid-cols-2" data-testid="termination-q1">
-        <Card name="tls-termination" value="MASTER" on={termination === 'MASTER'} disabled={!isAdmin} title={t('domains:termination.MASTER')} desc={t('domains:termination.MASTERDesc')} onPick={() => pick({ termination: 'MASTER' })} testId="termination-card-master" />
-        <Card name="tls-termination" value="DISPATCHER" on={termination === 'DISPATCHER'} disabled={!isAdmin || loading || !!whyNoDispatcher}
+      <div role="radiogroup" aria-label={t('domains:termination.label')} aria-describedby={isAdmin ? undefined : 'termination-admin-locked'} className="grid gap-2 sm:grid-cols-3" data-testid="termination-q1">
+        <Card name="tls-termination" value="MASTER" on={!backend && termination === 'MASTER'} disabled={!isAdmin} title={t('domains:termination.MASTER')} desc={t('domains:termination.MASTERDesc')} onPick={() => pick({ termination: 'MASTER' })} testId="termination-card-master" />
+        <Card name="tls-termination" value="DISPATCHER" on={!backend && termination === 'DISPATCHER'} disabled={!isAdmin || loading || !!whyNoDispatcher}
           title={internal ? t('domains:termination.DISPATCHER', { name }) : t('domains:termination.DISPATCHER_ANY')} desc={t('domains:termination.DISPATCHERDesc')}
           reason={whyNoDispatcher ?? undefined} onPick={() => pick({ termination: 'DISPATCHER' })} testId="termination-card-dispatcher" />
+        <Card name="tls-termination" value="BACKEND" on={backend} disabled={!isAdmin || !pt || (!backend && !!whyNoBackend)} title={t('domains:termination.BACKEND')} desc={t('domains:termination.BACKENDDesc')}
+          reason={whyNoBackend ?? undefined} onPick={() => pick({ backend: true })} testId="termination-card-backend" />
       </div>
+      {backend && <p className="text-xs text-content-secondary" data-testid="termination-backend-note">{t('domains:termination.backendNote', { edge: termination === 'DISPATCHER' ? t('domains:termination.edgeDispatcher', { name }) : t('domains:termination.edgeMaster') })}</p>}
+      {pt?.partial && <p className="text-xs text-warning" data-testid="termination-backend-partial">{t('domains:termination.backendPartial')}</p>}
       {/* lot C: the reason right beside the disabled choices, not only at the bottom */}
       {!isAdmin && <p id="termination-admin-locked" className="text-xs text-warning" data-testid="termination-admin-locked">{t('domains:termination.adminLocked')}</p>}
-      {termination === 'DISPATCHER' && (
+      {termination === 'DISPATCHER' && !backend && (
         <p className="text-xs text-content-secondary" data-testid="termination-custody-deduced" data-custody={deduced}>{t(`domains:termination.custodyDeduced.${deduced}`)}</p>
       )}
       {dirty && internal && <p className="text-xs text-content-secondary" data-testid="termination-handover-hint">{t(termination === 'DISPATCHER' ? 'domains:termination.handoverToDispatcher' : 'domains:termination.handoverToMaster', { name })}</p>}

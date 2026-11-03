@@ -24,7 +24,7 @@ import TerminationGuide from './TerminationGuide';
 import BackendHopQ2 from './BackendHopQ2';
 import type { AxisAForm } from './useAxisAForm';
 import { TerminationPill } from './tlsLook';
-import { AgentCoverageMark, DomainAgentCoverage, HostPassthrough, domainBackends, useAgentCoverageShown } from './useAgentCoverage';
+import { AgentCoverageMark, DomainAgentCoverage, domainBackends, useAgentCoverageShown } from './useAgentCoverage';
 import type { DomainTls } from '../../lib/tlsHouse';
 import type { AppSettings, CertificateType } from '../../types';
 
@@ -63,13 +63,13 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
     // Lots IA-2a/2b — ONE block, two questions: Q1 where the public TLS is decrypted (tlsTermination, this draft); Q2 how
     // the traffic reaches the backend — per service (read + links: set on each service) and, the domain's lever, the cert
     // agent (« re-encrypted, certificate installed by an agent »: its own routes, admin). Storage stays apart: no AGENT
-    // value in tlsTermination, ever. Lot passthrough P4: per HOST, the backend may end the public TLS (its own section).
+    // value in tlsTermination, ever. The « Backend » target (passthrough) is Q1's third card.
     return (
       <form onSubmit={submit} className="space-y-6" data-testid="tls-axis-termination">
         <Section id="termination" title={t('certificates:house.axisA.unifiedTitle')} help={t('certificates:house.axisA.terminationHelp')}>
           <TerminationGuide domainId={d.id} canMove={f.canMove} onOpenTab={onOpenTab} />
           <div className="space-y-2" data-testid="termination-q1-block">
-            <div className="flex flex-wrap items-center gap-2"><h5 className="text-sm font-medium text-content-primary">{t('certificates:house.axisA.q1')}</h5><TerminationPill v={v} /></div>
+            <div className="flex flex-wrap items-center gap-2"><h5 className="text-sm font-medium text-content-primary">{t('certificates:house.axisA.q1')}</h5>{f.term.backend ? <span className="text-xs px-2 py-0.5 rounded badge-info" data-testid="termination-pill-backend">{t('domains:termination.BACKEND')}</span> : <TerminationPill v={v} />}</div>
             {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
             <TerminationSection domain={d} value={f.term} onChange={f.setTerm} draft={{ certificateType: f.formData.certificateType, certMode: mode }} />
           </div>
@@ -79,8 +79,6 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
             <BackendHopQ2 v={v} onOpenTab={onOpenTab} />
             {agentShown && <Suspense fallback={null}><DomainAgentCoverage domainId={d.id} domainName={d.name} backends={domainBackends(v)} /></Suspense>}
           </div>
-          {/* lot passthrough P4: per host, ADDED to Q1's edge (never a termination value); once an agent is attached (Q2) */}
-          {agentShown && <Suspense fallback={null}><HostPassthrough domainId={d.id} domainName={d.name} routes={f.routes} /></Suspense>}
         </Section>
       </form>
     );

@@ -11,22 +11,20 @@ import { CreateRouteSchema, UpdateRouteSchema } from '../src/schemas/route.js';
 const ok = (): PassthroughContext => ({
   route: { id: 'r1', type: 'HTTP', subdomain: 'nas', pathPrefix: null, tlsEnabled: true },
   domain: { wafEnabled: false, tlsTermination: 'MASTER', certificateType: 'LETSENCRYPT', traefik: { role: 'MASTER', parentId: null }, otherRoutes: [{ subdomain: 'www' }] },
-  agentBackendIds: ['b1'],
   junctions: [{ backendId: 'b1', protocol: 'https' }],
 });
 const tweak = (fn: (c: PassthroughContext) => void) => { const c = ok(); fn(c); return passthroughBlockers(c); };
 
 describe('passthrough matrix (pure)', () => {
-  it('valid: a domain served by the Master alone; a Dispatcher-terminated domain (wish DISPATCHER)', () => {
+  it('agent-free (lot 1 of the agent\'s removal): an https junction on the service is all it needs; valid: a domain served by the Master alone; a Dispatcher-terminated domain (wish DISPATCHER)', () => {
     expect(passthroughBlockers(ok())).toEqual([]);
     expect(tweak((c) => { c.domain.traefik = { role: 'DISPATCHER', parentId: 'm' }; c.domain.tlsTermination = 'DISPATCHER'; })).toEqual([]);
   });
 
   it.each([
     ['WAF', (c: PassthroughContext) => { c.domain.wafEnabled = true; }],
-    ['NO_AGENT', (c: PassthroughContext) => { c.agentBackendIds = []; }],
     ['NO_HTTPS_JUNCTION', (c: PassthroughContext) => { c.junctions = [{ backendId: 'b1', protocol: 'http' }]; }],
-    ['NO_HTTPS_JUNCTION', (c: PassthroughContext) => { c.junctions = [{ backendId: 'b2', protocol: 'https' }]; }], // https, but to another backend
+    ['NO_HTTPS_JUNCTION', (c: PassthroughContext) => { c.junctions = []; }], // no junction at all
     ['MASTER_ON_DISPATCHER', (c: PassthroughContext) => { c.domain.traefik = { role: 'DISPATCHER', parentId: 'm' }; }],
     ['STANDALONE_DISPATCHER', (c: PassthroughContext) => { c.domain.traefik = { role: 'DISPATCHER', parentId: null }; c.domain.tlsTermination = 'DISPATCHER'; }],
     ['NO_INSTANCE', (c: PassthroughContext) => { c.domain.traefik = null; }],
@@ -43,8 +41,8 @@ describe('passthrough matrix (pure)', () => {
   });
 
   it('every blocker is named at once (no early return hiding one)', () => {
-    expect(tweak((c) => { c.domain.wafEnabled = true; c.agentBackendIds = []; c.domain.traefik = { role: 'DISPATCHER', parentId: 'm' }; }))
-      .toEqual(['WAF', 'NO_AGENT', 'MASTER_ON_DISPATCHER']);
+    expect(tweak((c) => { c.domain.wafEnabled = true; c.junctions = []; c.domain.traefik = { role: 'DISPATCHER', parentId: 'm' }; }))
+      .toEqual(['WAF', 'NO_HTTPS_JUNCTION', 'MASTER_ON_DISPATCHER']);
   });
 
   it('the core route API refuses tlsPassthrough by name (create and update)', () => {

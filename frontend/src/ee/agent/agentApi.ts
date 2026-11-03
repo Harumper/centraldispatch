@@ -25,8 +25,6 @@ export interface Release { version: string; platform: string; sha256: string; mi
 export interface Registration { consumerId: string; url: string; command: string; expiresAt: string }
 /** Lot T1 — a deployment covering a domain (its attachment, domainId): read-only. */
 export interface DomainCoverage { deploymentId: string; names: string[]; lastInstalledAt: string | null; lastError: string | null; agent: { id: string; name: string; health: AgentHealth }; backend: { id: string; name: string } | null }
-export type PassthroughBlocker = 'NO_INSTANCE' | 'NOT_HTTP' | 'NO_TLS' | 'WILDCARD_HOST' | 'PATH_PREFIX' | 'HOST_SHARED' | 'WAF' | 'NO_AGENT' | 'NO_HTTPS_JUNCTION' | 'MASTER_ON_DISPATCHER' | 'STANDALONE_DISPATCHER';
-export interface PassthroughState { tlsPassthrough: boolean; blockers: PassthroughBlocker[] }
 export interface ServiceAgent { deploymentId: string; names: string[]; lastNotAfter: string | null; agent: { id: string; name: string; version: string | null; health: AgentHealth } }
 
 export const agentApi = {
@@ -43,9 +41,6 @@ export const agentApi = {
   deleteDeployment: (id: string, depId: string) => api.delete(`/agent/agents/${id}/deployments/${depId}`),
   forService: (serviceId: string): Promise<ServiceAgent[]> => api.get(`/agent/services/${serviceId}`).then((r) => r.data),
   /** Lot T1 — every domain's covering deployments, by domain id (admin). */
-  /** Lot passthrough: a host's flag and what the matrix says (blockers by name); set (409 PASSTHROUGH_BLOCKED) or clear. */
-  passthrough: (routeId: string): Promise<PassthroughState> => api.get(`/agent/routes/${routeId}/passthrough`).then((r) => r.data),
-  setPassthrough: (routeId: string, enabled: boolean): Promise<{ id: string; tlsPassthrough: boolean }> => api.put(`/agent/routes/${routeId}/passthrough`, { enabled }).then((r) => r.data),
   coverage: (): Promise<Record<string, DomainCoverage[]>> => api.get('/agent/domain-coverage').then((r) => r.data),
 };
 

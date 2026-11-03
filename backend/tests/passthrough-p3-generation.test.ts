@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot passthrough (option B), P3 — the generation of `Route.tlsPassthrough`, NON-REGRESSION: for every shape the SAME
- * data is generated with the flag off and on (the agent and the https junction present in both); the difference must be
+ * data is generated with the flag off and on (the https junction present in both — lot 1: no agent); the difference must be
  * EXACTLY the host's TCP router (HostSNI + tls.passthrough, on the HTTPS :443 of the instance that terminates), its TCP
- * service (the agent's backend on its https junction port) and, for a LAN-only domain, `lan-only-tcp` — nothing else
+ * service (the service's https junctions) and, for a LAN-only domain, `lan-only-tcp` — nothing else
  * (the HTTP routers, the junction, the Master's passthrough of a Dispatcher domain: unchanged). Where it must not apply
  * (a handover either way, the Master side of a Dispatcher domain, a standalone Dispatcher, a state that drifted since the
  * flag was set) the output is byte-identical. The frozen ACME baselines (no flag) stay byte-identical (acme-yaml-baseline).
@@ -19,14 +19,13 @@ const lanOnly = lanOnlyPolicy(GLOBAL_SETTINGS as never, LOCAL_ZONES);
 const dyn = (instance: unknown) => generateDynamicConfig(instance as never, { globalSettings: GLOBAL_SETTINGS, middlewarePresets: MIDDLEWARE_PRESETS, lanOnly } as never) as unknown as Cfg;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const stable = (v: unknown) => JSON.stringify(v, null, 2);
-const AGENT_HOST = '10.0.0.99';
+const AGENT_HOST = '10.0.0.99'; // the backend's TLS host (named for history: no agent any more)
 const PVE = '22222222-2222-4222-8222-222222222222';
 const OWN = '11111111-1111-4111-8111-111111111111';
 
-/** The domain gets its agent and the route its https junction to the agent's backend; the flag as asked. */
-function prepare(domains: Any[], name: string, routeId: string, flag: boolean, over: { revoked?: boolean; waf?: boolean; junction?: string } = {}) {
+/** The route gets an https junction (the backend's TLS port — lot 1: no agent involved); the flag as asked. */
+function prepare(domains: Any[], name: string, routeId: string, flag: boolean, over: { waf?: boolean; junction?: string } = {}) {
   const d = domains.find((x) => x.name === name)!;
-  d.agentDeployments = [{ consumer: { backendId: 'bk-agent', revokedAt: over.revoked ? '2026-10-01T00:00:00Z' : null } }];
   if (over.waf) d.wafEnabled = true;
   const r = d.routes.find((x: Any) => x.id === routeId);
   r.tlsPassthrough = flag;
@@ -93,7 +92,7 @@ describe('passthrough P3 — exactly the per-host router, nothing else', () => {
   });
 
   it.each([
-    ['WAF turned on since', { waf: true }], ['its agent revoked since', { revoked: true }], ['its junction no longer https', { junction: 'http' }],
+    ['WAF turned on since', { waf: true }], ['its junction no longer https', { junction: 'http' }],
   ])('a state that drifted (%s): L7 kept, byte-identical, a warning', (_l, over) => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const { off, on } = pair(() => clone(MASTER), (m) => m.domains, 'own.example.test', OWN, over);
@@ -105,6 +104,12 @@ describe('passthrough P3 — exactly the per-host router, nothing else', () => {
   it('a standalone Dispatcher: byte-identical (it never ends the TLS by this mechanism)', () => {
     const { off, on } = pair(() => clone(STANDALONE), (s) => s.domains, 'solo.example.test', '77777777-7777-4777-8777-777777777777');
     expect(stable(on)).toBe(stable(off));
+  });
+
+  it('lot 1 — several https junctions on the service → every one is a server of the passthrough (balanced), no agent involved', () => {
+    const base = () => { const m = clone(MASTER) as Any; m.domains[0].routes[0].service.backends.push({ backendId: 'bk-2', port: 9443, protocol: 'https', weight: null, backend: { host: '10.0.0.98' } }); return m; };
+    const { on } = pair(base, (m) => m.domains, 'own.example.test', OWN);
+    expect(on.tcp!.services['service-own-11111111-passthrough']).toEqual({ loadBalancer: { servers: [{ address: '10.0.0.98:9443' }, { address: `${AGENT_HOST}:8443` }] } });
   });
 
   it('precedence on the Master: its own host nested under a Dispatcher domain is carved out of that domain\'s SNI wildcard', () => {

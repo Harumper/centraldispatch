@@ -16,9 +16,10 @@ import type { DomainTls } from '../../lib/tlsHouse';
 const api = vi.hoisted(() => ({
   updateDomain: vi.fn(async () => ({ data: {} })), analyzeWildcards: vi.fn(async () => ({ data: { routesAnalyzed: 0, missingWildcards: [] } })),
   syncWildcards: vi.fn(), checkDelegation: vi.fn(), getRoutes: vi.fn(async () => ({ data: [] })),
+  setPassthrough: vi.fn(async () => ({ enabled: true, partial: false, hosts: [] })), pt: { enabled: false, partial: false, hosts: [{ routeId: 'r1', host: 'app.example.net', tlsPassthrough: false, blockers: [] }] },
 }));
 vi.mock('../../services/api', () => ({
-  domainApi: { getDomains: async () => ({ data: [] }), updateDomain: api.updateDomain, analyzeWildcards: api.analyzeWildcards, syncWildcards: api.syncWildcards, checkDelegation: api.checkDelegation },
+  domainApi: { getDomains: async () => ({ data: [] }), getPassthrough: async () => api.pt, setPassthrough: api.setPassthrough, updateDomain: api.updateDomain, analyzeWildcards: api.analyzeWildcards, syncWildcards: api.syncWildcards, checkDelegation: api.checkDelegation },
   routeApi: { getRoutes: api.getRoutes },
   settingsApi: { getSettings: async () => ({ data: {} }), getAcmeStatus: async () => ({ data: { dns01Configured: true } }) },
   traefikApi: { getInstances: async () => ({ data: [{ id: 'm', name: 'master', role: 'MASTER', parentId: null }, { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm', wafEnabled: false }, { id: 'wafd', name: 'waf-edge', role: 'DISPATCHER', parentId: 'm', wafEnabled: true }] }) },
@@ -55,6 +56,15 @@ describe('axis A in the TLS home', () => {
     expect(id).toBe('d1');
     expect(Object.keys(body).sort()).toEqual(['acmeCredentialId', 'certMode', 'certificateType', 'wildcardSans']);
     expect(body).toMatchObject({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST', acmeCredentialId: null });
+  });
+
+  it('lot 1 — Backend picked, then the ONE save: setPassthrough(on) only, no domain PUT when nothing else changed; back to Master: off', async () => {
+    renderIt();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'domains:termination.BACKEND' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('radio', { name: 'domains:termination.BACKEND' }));
+    fireEvent.click(screen.getByTestId('tls-axis-save'));
+    await waitFor(() => expect(api.setPassthrough).toHaveBeenCalledWith('d1', true));
+    expect(api.updateDomain).not.toHaveBeenCalled();
   });
 
   it('where TLS ends: TerminationSection CONTROLLED (no own button), the automatic handover said (no « recreate » by hand); Master → Dispatcher through the ONE save; a server refusal is said as is', async () => {
@@ -178,7 +188,7 @@ describe('axis A in the TLS home', () => {
     expect(within(perService).getByTestId('q2-open-diagnostic')).toHaveAttribute('href', '/certificates/domain/d1?tab=diagnostic');
     for (const role of ['checkbox', 'radio', 'combobox', 'textbox', 'switch']) expect(within(perService).queryAllByRole(role)).toHaveLength(0);
     const values = within(screen.getByTestId('termination-q1')).getAllByRole('radio').map((r) => (r as HTMLInputElement).value);
-    expect(values).toEqual(['MASTER', 'DISPATCHER']); // never an AGENT value; lot passthrough P4: no BACKEND value either (a per-host flag)
-    expect(screen.queryByTestId('termination-card-backend')).toBeNull();
+    expect(values).toEqual(['MASTER', 'DISPATCHER', 'BACKEND']); // never an AGENT value; BACKEND = the passthrough (lot 1), never stored in tlsTermination
+    expect(screen.getByTestId('termination-card-backend')).toBeInTheDocument();
   });
 });

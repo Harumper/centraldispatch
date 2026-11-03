@@ -68,7 +68,7 @@ export const SCOPED_ALLOWLIST: ScopedEntry[] = [
   { method: 'POST', path: '/api/services/:id/health', why: 'health-check of an exclusive service (operableService)', cap: 'deploy' },
   { method: 'POST', path: '/api/services/:id/backends/health', why: 'junction health of an exclusive service (scopedService)', cap: 'deploy' },
   { method: 'POST', path: '/api/services/:id/tls-probe', why: 'backend TLS probe of an exclusive service — a read-only measure, same SSRF guard (scopedService)', cap: 'deploy' },
-  // agent — lot T6b: the 1:1 rule (agentGuards: agentReader / agentByBackend / agentById / agentByRoute first)
+  // agent — lot T6b: the 1:1 rule (agentGuards: agentReader / agentByBackend / agentById first)
   ...([
     ['GET', '/api/agent/agents', 'its agents only (agentReader + filter)'], ['GET', '/api/agent/agents/:id', 'its agent (agentById)'],
     ['GET', '/api/agent/releases', 'signed releases (agentReader)'], ['GET', '/api/agent/domain-coverage', 'its domains\' coverage, its agents only (agentReader + filter)'],
@@ -78,7 +78,6 @@ export const SCOPED_ALLOWLIST: ScopedEntry[] = [
     ['POST', '/api/agent/agents/:id/revoke', 'its agent (agentById)'], ['POST', '/api/agent/agents/:id/update', 'its agent (agentById)'],
     ['POST', '/api/agent/agents/:id/deployments', 'its agent, a domain of its own (agentById + scopedDeploymentBody)'],
     ['PUT', '/api/agent/agents/:id/deployments/:depId', 'the same (agentById + scopedDeploymentBody)'], ['DELETE', '/api/agent/agents/:id/deployments/:depId', 'its agent (agentById)'],
-    ['GET', '/api/agent/routes/:routeId/passthrough', 'a host of its domain, its agent (agentByRoute)'], ['PUT', '/api/agent/routes/:routeId/passthrough', 'the same (agentByRoute)'],
   ] as const).map(([method, path, why]): ScopedEntry => ({ method, path, why, cap: 'agent' })),
   // delete — in scope and exclusive only; the cascade spares anything shared (utils/scopeCascade.ts)
   { method: 'DELETE', path: '/api/domains/:id', why: 'domain in scope + exclusive subtree (scopedDomain)', cap: 'delete', perm: 'domains:delete' },

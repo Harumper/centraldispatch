@@ -48,14 +48,6 @@ export const agentById: Mw = guard(async (req) => {
   const backendId = await backendOfAgent(req.params.id);
   return !!backendId && mayManageAgent(req, backendId);
 }, 'agent');
-/** `:routeId` — a host of a domain on its instances; its attached agent, if any, its own (passthrough). */
-export const agentByRoute: Mw = guard(async (req, access) => {
-  const route = await prisma.route.findUnique({ where: { id: req.params.routeId }, select: { domain: { select: { id: true, traefikId: true, agentDeployments: { select: { consumer: { select: { backendId: true } } } } } } } }).catch(() => null);
-  if (!route?.domain.traefikId || !access.scope.instanceIds.includes(route.domain.traefikId)) return false;
-  const backends = route.domain.agentDeployments.map((d) => d.consumer.backendId).filter((b): b is string => !!b);
-  for (const b of backends) if (!(await mayManageAgent(req, b, route.domain.id))) return false;
-  return true;
-}, 'route');
 /** Body `domainIds` (the broker perimeter): every one on its instances. After agentById. */
 export const scopedPerimeterBody: Mw = guard(async (req, access) => onInstances((req.body as { domainIds: string[] }).domainIds, access), 'domain');
 /** Body `domainId` of a deployment: required for a scoped operator, on its instances, under the agent's rule. After agentById. */
@@ -66,7 +58,7 @@ export const scopedDeploymentBody: Mw = guard(async (req) => {
 }, 'domain');
 
 /** Lot T6-renfort — the head guards: every route under /api/agent starts with one of them (tests/ee/agent-routes-guarded). */
-export const AGENT_HEAD_GUARDS: readonly Mw[] = [agentReader, agentByBackend, agentById, agentByRoute];
+export const AGENT_HEAD_GUARDS: readonly Mw[] = [agentReader, agentByBackend, agentById];
 /**
  * Lot T6-renfort — the agent routes deliberately WITHOUT a head guard, each with why. Anything else under /api/agent
  * without one fails tests/ee/agent-routes-guarded.test.ts, naming the route.
