@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Lot 1 of the agent's removal — the « Backend » termination of a domain, AGENT-FREE, REAL database (DELEGATION_DB_URL;
+ * Lot 1 of the agent's removal — the « Backend » termination of a domain, AGENT-FREE, REAL database (CERTS_DB_URL — a core suite, run by the core CI job too;
  * skipped otherwise): GET/PUT /api/domains/:id/passthrough set the flag on ALL the domain's live HTTP routes or none;
  * refused, each blocked host NAMED (no https junction, WAF, a Dispatcher terminating at the Master…), nothing written;
  * clearing always allowed; ADMIN only (403 ADMIN_ONLY); an unknown / malformed id → 404. No agent row anywhere.
@@ -14,7 +14,7 @@ let role = 'ADMIN';
 const applied: string[] = [];
 jest.unstable_mockModule('../src/middleware/roleAuth.js', () => ({ requirePermission: () => (_q: unknown, _s: unknown, n: () => void) => n(), accessFor: async () => ({ role, status: 'ACTIVE' }) }));
 jest.unstable_mockModule('../src/services/traefikService.js', () => ({ default: { autoApplyConfig: async (id: string) => { applied.push(id); } } }));
-const dbUrl = process.env.DELEGATION_DB_URL;
+const dbUrl = process.env.CERTS_DB_URL;
 const T = `pd${Date.now()}`;
 
 describeRealDb('lot 1 — the Backend termination of a domain, agent-free (real database)', dbUrl, () => {

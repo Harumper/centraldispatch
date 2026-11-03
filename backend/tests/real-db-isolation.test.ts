@@ -24,4 +24,9 @@ describe('lot C5 — real-database suites are isolated from each other', () => {
     }).map((f) => path.relative(root, f));
     expect(offenders).toEqual([]);
   });
+  it('a CORE suite (outside tests/ee) reads CERTS_DB_URL only — the core CI job sets no DELEGATION_DB_URL (ci/require-real-db.sh)', () => {
+    const offenders = realDb.filter((f) => !path.relative(root, f).startsWith(`ee${path.sep}`) && /process\.env\.DELEGATION_DB_URL/.test(readFileSync(f, 'utf8')))
+      .map((f) => path.relative(root, f));
+    expect(offenders).toEqual([]);
+  });
 });
