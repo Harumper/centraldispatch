@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Lot UI-4c — the Master HA state (read only): on or off, per Master its edge (state, drift) and
- * replicas (container, the edge's view), its standby hosts, a rolling under way. Lot R2: a standby host's identity
- * action (revocation) is HERE (StandbyRow), for an admin — it lived in the cert broker's section, being removed. The edge recreate is
- * the explicit gesture of lot C4 — an admin's, confirmed, never automatic.
+ * replicas (container, the edge's view), a rolling under way (retrait de l'agent, lot 4: no standby host — multi-host HA
+ * is gone). The edge recreate is the explicit gesture of lot C4 — an admin's, confirmed, never automatic.
  * Settings socle: an INTENTIONAL status in every case — loading, error (said, with a retry), inactive (the three
  * prerequisites ticked or not, the CLI command that turns it on) — never a blank page; tokens only.
  */
@@ -18,7 +17,6 @@ import { haApi, replicaUp, type HaMaster, type HaStatus } from './haApi';
 import { useAuthStore } from '../../stores/authStore';
 import { getApiErrorMessage } from '../../lib/apiError';
 import { formatDateTime } from '../../utils/formatDate';
-import StandbyRow from './StandbyRow';
 
 const pill = (ok: boolean) => clsx('text-xs px-2 py-0.5 rounded', ok ? 'badge-success' : 'badge-danger');
 
@@ -44,11 +42,6 @@ function MasterHa({ m, active, isAdmin }: { m: HaMaster; active: boolean; isAdmi
       <ul className="flex flex-wrap gap-2" data-testid="ha-replicas">
         {m.replicas.map((r) => <li key={r.name} className={pill(!active || replicaUp(r))}>{r.server} · {active ? (r.edge[0] ?? r.state) : r.state}</li>)}
       </ul>
-      {m.standby.length > 0 && (
-        <ul className="text-xs text-content-secondary space-y-1" data-testid="ha-standby">
-          {m.standby.map((h) => <StandbyRow key={h.id} h={h} isAdmin={isAdmin} />)}
-        </ul>
-      )}
       {active && isAdmin && !confirming && <button type="button" className="px-3 py-1 text-sm bg-surface-secondary text-content-primary rounded-lg" onClick={() => setConfirming(true)}>{t('edge.recreate')}</button>}
       {confirming && (
         <div role="dialog" aria-label={t('edge.recreate')} className="p-3 rounded-lg bg-warning-bg border border-warning-border flex flex-wrap items-center gap-2" data-testid="confirm-edge-recreate">

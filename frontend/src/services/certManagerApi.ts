@@ -14,7 +14,7 @@ export interface CertCheckRun { checked: number; statuses: Record<string, number
 
 /** Lot UI-1 — one certificate of the inventory: who holds the key (owner + custody), where TLS ends (cran), its state. */
 export type CertState = 'EXPIRED' | 'FAILING' | 'RENEWING' | 'EXPIRING' | 'VALID';
-export type OwnerKind = 'CD' | 'DISPATCHER' | 'STANDBY' | 'CONSUMER';
+export type OwnerKind = 'CD' | 'DISPATCHER' | 'CONSUMER';
 export interface ManagedCertificate {
   id: string; names: string[]; nameKey: string; directory: string; staging: boolean; challenge: 'DNS01' | 'HTTP01'; custody: 'CENTRAL' | 'ISOLATED';
   owner: { kind: OwnerKind; consumerId: string | null; name: string | null };

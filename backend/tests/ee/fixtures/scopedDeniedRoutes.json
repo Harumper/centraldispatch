@@ -145,7 +145,6 @@
     "POST /api/import/yaml",
     "POST /api/import/yaml/preview",
     "POST /api/master-ha/edge-recreate",
-    "POST /api/master-ha/standby/:id/revoke",
     "POST /api/middlewares/presets",
     "POST /api/middlewares/presets/seed",
     "POST /api/notifications/channels",

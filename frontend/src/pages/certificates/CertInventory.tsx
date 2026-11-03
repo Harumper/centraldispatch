@@ -4,7 +4,7 @@
  * Lot UI-1 — the certificate inventory: one row per certificate CentralDispatch knows (its own and its
  * consumers'), filterable and sortable; who holds the key and where TLS ends readable without a click.
  * A row opens the certificate's detail. Lot UI-2a: renew a row; renewals failing in a banner; `?state=FAILING` opens on
- * them. Lot IA-0b: the owner filter also offers the Dispatchers and the standby hosts — narrowed on the client over the
+ * them. Lot IA-0b: the owner filter also offers the Dispatchers (no standby host since lot 4) — narrowed on the client over the
  * server's « machine identities » filter (the inventory route's filter is unchanged).
  */
 import { useMemo, useState } from 'react';
@@ -22,9 +22,9 @@ import RenewButton from './RenewButton';
 
 const STATES: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
 /** Lot IA-0b: the owners the server filters (CD / every machine identity) and the two narrowed here. */
-const OWNERS = ['CD', 'CONSUMER', 'DISPATCHER', 'STANDBY'] as const;
+const OWNERS = ['CD', 'CONSUMER', 'DISPATCHER'] as const;
 type OwnerChoice = (typeof OWNERS)[number];
-const LOCAL_OWNERS: ReadonlySet<OwnerKind> = new Set(['DISPATCHER', 'STANDBY']);
+const LOCAL_OWNERS: ReadonlySet<OwnerKind> = new Set(['DISPATCHER']);
 // Lot 3: condensed filters — two per row on a narrow screen, one line when there is room (never a page scroll).
 const select = 'w-full sm:w-auto min-w-0 px-2.5 py-1.5 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
 
@@ -35,7 +35,7 @@ export default function CertInventory() {
   const [filters, setFilters] = useState<InventoryFilters>({ sort: 'expiry', ...(fromUrl?.length ? { state: fromUrl } : {}) });
   const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, refetchInterval: 15_000 });
   const set = <K extends keyof InventoryFilters>(k: K, v: InventoryFilters[K] | '') => setFilters((f) => ({ ...f, [k]: v === '' ? undefined : v }));
-  const [ownerKind, setOwnerKind] = useState<OwnerKind | null>(null); // DISPATCHER / STANDBY: narrowed on the client
+  const [ownerKind, setOwnerKind] = useState<OwnerKind | null>(null); // DISPATCHER: narrowed on the client
   const setOwner = (v: OwnerChoice | '') => {
     const local = v !== '' && LOCAL_OWNERS.has(v);
     setOwnerKind(local ? v : null);

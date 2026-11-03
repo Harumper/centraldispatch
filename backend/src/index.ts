@@ -19,7 +19,7 @@ import { devModeAuth } from './middleware/auth.js';
 import { metricsAuth } from './middleware/metricsAuth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createAppLimiters } from './middleware/rateLimiting.js';
-import { isVpnEnabled, isDelegationEnabled, isAgentEnabled } from './utils/features.js';
+import { isVpnEnabled, isDelegationEnabled } from './utils/features.js';
 
 // Routes
 import { ACME_MOUNTS, TOKEN_MOUNTS, PUBLIC_MOUNTS, PROTECTED_MOUNTS, MODULE_MOUNTS, MASTER_HA_MOUNT } from './routeTable.js';
@@ -182,7 +182,7 @@ for (const m of PUBLIC_MOUNTS) {
 for (const m of PROTECTED_MOUNTS) app.use(m.prefix, devModeAuth, m.router);
 
 // Opt-in modules: a disabled module is never even imported.
-const moduleOn = { vpn: isVpnEnabled(), delegation: isDelegationEnabled(), agent: isAgentEnabled() };
+const moduleOn = { vpn: isVpnEnabled(), delegation: isDelegationEnabled() };
 for (const m of MODULE_MOUNTS.filter((x) => moduleOn[x.name])) {
   const mod = await loadEeModule(m.name);
   if (!mod) {

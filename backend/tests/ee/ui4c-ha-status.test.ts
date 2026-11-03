@@ -1,7 +1,7 @@
 /**
  * Lot UI-4c — the Master HA state over HTTP (read only) and the explicit edge recreate: HA off → the
  * state says so and the edge's admin socket is never asked; on → per Master its edge (state, drift),
- * its replicas (state, the edge's view), its standby hosts; a rolling under way in this process shows;
+ * its replicas (state, the edge's view) — no standby host since the agent's removal (lot 4); a rolling under way in this process shows;
  * the edge recreate is an ADMIN's (403 ADMIN_ONLY), refused while HA is off (409), never automatic.
  * Docker and HAProxy are recorded, not touched.
  */
@@ -31,8 +31,6 @@ jest.unstable_mockModule('../../src/ee/masterHa/haAdmin.js', () => ({
   setServerState: async () => {}, setServerAddr: async () => {}, waitServer: async () => true,
 }));
 jest.unstable_mockModule('../../src/ee/masterHa/replicas.js', () => ({ pingsInside: async () => true, edgeIp: async () => null, cloneReplica: async () => {}, removeReplica: async () => {} }));
-jest.unstable_mockModule('../../src/ee/masterHa/standby/standbyService.js', () => ({ listStandby: async () => [{ id: 's1', name: 'standby-b', masterId: 'm1', consumerId: 'k9', lastSyncAt: null, lastError: null, consumer: { revokedAt: null, agentVersion: '1.4.0', agentHost: 'host-b', lastUsedAt: null } }] }));
-jest.unstable_mockModule('../../src/ee/agent/agentRegistry.js', () => ({ isOnline: () => true, cut: () => {} }));
 
 const { haRouter } = await import('../../src/ee/masterHa/haRoutes.js');
 const { haSwap } = await import('../../src/ee/masterHa/rolling.js');
@@ -49,7 +47,7 @@ describe('lot UI-4c — the HA state', () => {
     expect(r.body.masters[0].edge.drift).toBeNull();
     expect(calls).toEqual([]);
   });
-  it('HA on: the edge (state, drift), every replica (state, the edge\'s view), the standby host', async () => {
+  it('HA on: the edge (state, drift), every replica (state, the edge\'s view); no standby (lot 4)', async () => {
     Object.assign(db, { replicas: 3, subnet: '172.30.0.0/24' });
     const m = (await request(app).get('/api/master-ha/status').expect(200)).body.masters[0];
     expect(m.edge).toEqual({ name: 'traefik-master-edge', state: 'running', drift: 'image differs (haproxy:3.0.11 → haproxy:3.0.12-alpine)' });
@@ -58,7 +56,7 @@ describe('lot UI-4c — the HA state', () => {
       { name: 'traefik-master-r2', server: 'r2', state: 'running', edge: ['UP'] },
       { name: 'traefik-master-r3', server: 'r3', state: 'absent', edge: ['UP'] },
     ]);
-    expect(m.standby).toEqual([expect.objectContaining({ name: 'standby-b', online: true, agentVersion: '1.4.0', host: 'host-b' })]);
+    expect(m).not.toHaveProperty('standby');
   });
   it('a rolling under way in this process shows, then clears', async () => {
     Object.assign(db, { replicas: 2, subnet: '172.30.0.0/24' });

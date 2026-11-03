@@ -10,7 +10,7 @@ import type { Request, RequestHandler, Router } from 'express';
 import type { Scope } from './utils/scope.js';
 import type { SessionUser } from './types/api.js';
 
-export type EeModuleName = 'vpn' | 'delegation' | 'masterHa' | 'agent';
+export type EeModuleName = 'vpn' | 'delegation' | 'masterHa';
 export interface Mount { prefix: string; router: Router }
 type Row = Record<string, unknown>;
 
@@ -74,7 +74,7 @@ export interface BrokerIdentityState {
   lastAuthFailure: string | null;
 }
 
-/** Backend cert agents (ee/agent, lot 6b): a CENTRAL certificate of an agent was stored (issuance, renewal) → push it. */
+/** Backend cert agents (lot 6b) — kept as an inert seam since the agent's removal (lots 3-4): no module registers it, certAgentHooks() is null. */
 export interface CertAgentHooks {
   certificateStored(consumerId: string): Promise<void>;
 }

@@ -8,7 +8,7 @@ import type { Node } from 'reactflow';
 import HaCanvasOverlay from './HaCanvasOverlay';
 
 const api = vi.hoisted(() => ({ status: vi.fn(async () => ({ active: true, masterTlsSource: 'CD_FILES', masterReplicas: 2, edgeSubnet: 's', rolling: null,
-  masters: [{ id: 'm1', name: 'master', containerName: 'traefik-master', edge: { name: 'e', state: 'running', drift: null }, replicas: [{ name: 'traefik-master', server: 'r1', state: 'running', edge: ['UP'] }, { name: 'traefik-master-r2', server: 'r2', state: 'running', edge: ['UP'] }], standby: [] }] })) }));
+  masters: [{ id: 'm1', name: 'master', containerName: 'traefik-master', edge: { name: 'e', state: 'running', drift: null }, replicas: [{ name: 'traefik-master', server: 'r1', state: 'running', edge: ['UP'] }, { name: 'traefik-master-r2', server: 'r2', state: 'running', edge: ['UP'] }] }] })) }));
 vi.mock('./haApi', async (orig) => ({ ...(await orig<object>()), haApi: api }));
 
 const nodes = (selected: boolean): Node[] => [{ id: 'traefik-m1', type: 'traefikNode', position: { x: 0, y: 0 }, selected, data: { id: 'm1', parentId: null } }];

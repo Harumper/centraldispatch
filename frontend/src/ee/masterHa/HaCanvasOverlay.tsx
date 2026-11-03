@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Lot UI-4c — the HA overlay of the canvas: a Master selected while HA is on → its edge (in front of it,
- * with its drift), its other replicas and its standby hosts drawn beside it, linked to it. Ephemeral and
+ * with its drift) and its other replicas drawn beside it, linked to it (no standby host since lot 4). Ephemeral and
  * clean, like the issuance path (UI-3b): outside the store and the layout, gone with the selection; the
  * state is the HA status route's — no probe added. Renders nothing itself (a controller).
  */

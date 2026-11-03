@@ -15,22 +15,9 @@
     "recreated": "Edge recréé",
     "failed": "La recréation de l'edge a échoué"
   },
-  "standby": {
-    "line": "Hôte de secours {{name}} — {{state}}, dernière synchro : {{sync}}",
-    "online": "en ligne",
-    "offline": "hors ligne",
-    "revoked": "révoqué",
-    "facts": "hôte {{host}}, agent {{agent}}, vu {{seen}}",
-    "revoke": "Révoquer",
-    "revokeConfirm": "Révoquer l'hôte de secours {{name}} ? Son identité est révoquée et son canal coupé aussitôt ; il cesse de recevoir le miroir du Master.",
-    "revokedOk": "Hôte de secours {{name}} révoqué",
-    "revokeFailed": "La révocation de l'hôte de secours a échoué"
-  },
   "canvas": {
     "edge": "Edge HAProxy",
-    "drift": "dérive",
-    "standby": "hôte de secours",
-    "mirror": "miroir"
+    "drift": "dérive"
   },
   "loading": "Lecture de l'état de la haute disponibilité…",
   "error": "Impossible de lire l'état de la haute disponibilité (droits, module ou serveur).",

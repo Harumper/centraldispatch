@@ -10,7 +10,6 @@
  *   disable                   back to a single Master holding the host ports (one short gap: its
  *                             recreate — it was stopped while the other replicas still served).
  *   edge-recreate             lot C4: replace a drifted edge (image pulled first, new container started before the old goes)
- *   standby …                 étape 5: standby hosts mirroring the data plane (standby/standbyCli.ts)
  */
 import prisma from '../../config/database.js';
 import { loadEeModule } from '../../eeRegistry.js';
@@ -93,8 +92,7 @@ export async function main(argv: string[]): Promise<number> {
   if (cmd === 'enable') { await enable(replicasArg(args)); await status(); return 0; }
   if (cmd === 'disable') { await disable(); await status(); return 0; }
   if (cmd === 'edge-recreate') { const s = await prisma.appSettings.findUniqueOrThrow({ where: { id: 'default' } }); const m = await theMaster(); await recreateEdge(m.containerName, publicEntryPoints(m), replicaNames(m.containerName, s.masterReplicas)); await status(); return 0; } // lot C4: the explicit gesture
-  if (cmd === 'standby') return (await import('./standby/standbyCli.js')).standbyMain(args); // étape 5: multi-machine data plane
-  console.error('usage: masterHa status | enable --replicas N | disable | edge-recreate | standby …');
+  console.error('usage: masterHa status | enable --replicas N | disable | edge-recreate');
   return 1;
 }
 

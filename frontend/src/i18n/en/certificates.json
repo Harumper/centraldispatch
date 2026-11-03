@@ -18,9 +18,7 @@
     "anyOwner": "Any owner",
     "ownerCD": "CentralDispatch",
     "ownerCONSUMER": "Machine identities",
-    "ownerAGENT": "Backend agents",
     "ownerDISPATCHER": "Dispatchers",
-    "ownerSTANDBY": "Standby hosts",
     "sort": "Sort",
     "sort_expiry": "By expiry",
     "sort_state": "By state",
@@ -43,7 +41,6 @@
   "owner": {
     "CD": "CentralDispatch",
     "DISPATCHER": "Dispatcher",
-    "STANDBY": "Standby host",
     "CONSUMER": "Machine identity {{name}}"
   },
   "key": {

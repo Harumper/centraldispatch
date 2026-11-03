@@ -15,22 +15,9 @@
     "recreated": "Edge recreated",
     "failed": "The edge recreate failed"
   },
-  "standby": {
-    "line": "Standby host {{name}} — {{state}}, last sync: {{sync}}",
-    "online": "online",
-    "offline": "offline",
-    "revoked": "revoked",
-    "facts": "host {{host}}, agent {{agent}}, seen {{seen}}",
-    "revoke": "Revoke",
-    "revokeConfirm": "Revoke the standby host {{name}}? Its identity is revoked and its channel cut at once; it stops receiving the Master's mirror.",
-    "revokedOk": "Standby host {{name}} revoked",
-    "revokeFailed": "Revoking the standby host failed"
-  },
   "canvas": {
     "edge": "HAProxy edge",
-    "drift": "drift",
-    "standby": "standby host",
-    "mirror": "mirror"
+    "drift": "drift"
   },
   "loading": "Reading the high-availability state…",
   "error": "Could not read the high-availability state (rights, module or server).",

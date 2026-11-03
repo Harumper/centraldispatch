@@ -18,9 +18,7 @@
     "anyOwner": "Tous les propriétaires",
     "ownerCD": "CentralDispatch",
     "ownerCONSUMER": "Identités machine",
-    "ownerAGENT": "Agents backend",
     "ownerDISPATCHER": "Dispatchers",
-    "ownerSTANDBY": "Hôtes de secours",
     "sort": "Tri",
     "sort_expiry": "Par expiration",
     "sort_state": "Par état",
@@ -43,7 +41,6 @@
   "owner": {
     "CD": "CentralDispatch",
     "DISPATCHER": "Dispatcher",
-    "STANDBY": "Hôte de secours",
     "CONSUMER": "Identité machine {{name}}"
   },
   "key": {

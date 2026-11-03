@@ -2,8 +2,8 @@
 /**
  * Lot UI-1 — the certificate inventory (read only): every IssuedCertificate with what the UI needs to
  * tell at a glance who holds the key and where TLS ends:
- *  - owner: CD's own edge, or a consumer — a Dispatcher identity, a standby host, another consumer (retrait de
- *    l'agent, lot 3: no backend agent any more — a former one's certificate reads as a consumer's);
+ *  - owner: CD's own edge, or a consumer — a Dispatcher identity, another consumer (retrait de l'agent, lots 3-4:
+ *    no backend agent nor standby host any more — a former one's certificate reads as a consumer's);
  *  - cran: derived — the most specific CD domain of its names gives the wish (tlsTermination) and where TLS
  *    ends now (tlsTerminationActive), a handover when they differ;
  *  - state: EXPIRED, FAILING (renewFailures / lastError), RENEWING (a RENEW job queued or running),
@@ -16,7 +16,7 @@ import { LETSENCRYPT_STAGING } from '../certSocle/certDirectory.js';
 import { RENEW_BEFORE_DAYS } from '../certSocle/certRenewal.js';
 
 export type CertState = 'EXPIRED' | 'FAILING' | 'RENEWING' | 'EXPIRING' | 'VALID';
-export type OwnerKind = 'CD' | 'DISPATCHER' | 'STANDBY' | 'CONSUMER';
+export type OwnerKind = 'CD' | 'DISPATCHER' | 'CONSUMER';
 export type CranFilter = 'MASTER' | 'DISPATCHER' | 'HANDOVER';
 export interface InventoryFilters { state?: CertState[]; expiringWithinDays?: number; cran?: CranFilter; owner?: 'CD' | 'CONSUMER'; sort?: 'expiry' | 'state' | 'name' }
 
@@ -41,7 +41,7 @@ function stateOf(r: Row, renewing: Set<string>, now: number): CertState {
 async function enrich(rows: Row[], now: Date) {
   const consumerIds = [...new Set(rows.map((r) => r.consumerId).filter((c): c is string => !!c))];
   const [consumers, domains, jobs] = await Promise.all([
-    consumerIds.length ? prisma.certConsumer.findMany({ where: { id: { in: consumerIds } }, select: { id: true, name: true, instanceId: true, standbyHost: { select: { id: true } } } }) : [],
+    consumerIds.length ? prisma.certConsumer.findMany({ where: { id: { in: consumerIds } }, select: { id: true, name: true, instanceId: true } }) : [],
     prisma.domain.findMany({ select: { id: true, name: true, tlsTermination: true, tlsTerminationActive: true } }),
     prisma.certJob.findMany({ where: { kind: 'RENEW', status: { in: ['PENDING', 'RUNNING'] } }, select: { payload: true } }),
   ]);
@@ -50,7 +50,7 @@ async function enrich(rows: Row[], now: Date) {
   const byName = new Map(domains.map((d) => [d.name.toLowerCase(), d]));
   return rows.map((r) => {
     const c = r.consumerId ? byConsumer.get(r.consumerId) : undefined;
-    const kind: OwnerKind = !r.consumerId ? 'CD' : c?.instanceId ? 'DISPATCHER' : c?.standbyHost ? 'STANDBY' : 'CONSUMER';
+    const kind: OwnerKind = !r.consumerId ? 'CD' : c?.instanceId ? 'DISPATCHER' : 'CONSUMER';
     const owning = mostSpecificDomain(r.names[0] ?? '', domains.map((d) => d.name));
     const d = owning ? byName.get(owning) : undefined;
     const cran = { kind: (d?.tlsTerminationActive ?? null) as 'MASTER' | 'DISPATCHER' | null, wish: d?.tlsTermination ?? null, active: d?.tlsTerminationActive ?? null, handover: !!d && d.tlsTermination !== d.tlsTerminationActive, domain: d ? { id: d.id, name: d.name } : null };
