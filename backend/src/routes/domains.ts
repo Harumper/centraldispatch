@@ -5,7 +5,6 @@ import assignmentRouter from './domains/assignment.js';
 import wildcardsRouter from './domains/wildcards.js';
 import delegationRouter from './domains/delegation.js';
 import domainWafRouter from './domains/domainWaf.js';
-import passthroughRouter from './domains/passthrough.js';
 
 const router = Router();
 
@@ -17,6 +16,5 @@ router.use('/', delegationRouter);
 router.use('/', domainsRouter);
 router.use('/', wildcardsRouter);
 router.use('/', domainWafRouter); // brique 4: the WAF per domain
-router.use('/', passthroughRouter); // the « Backend » termination (passthrough), agent-free
 
 export default router;
