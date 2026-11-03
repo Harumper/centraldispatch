@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Track 2 — documentation of the backend TLS posture: the badge (the Transit view's own vocabulary), probed vs
- * deduced, the backend probe, real strict bridging (server name + trust anchor) and the cert agent (Pro).
+ * deduced, the backend probe, real strict bridging (server name + trust anchor).
  */
 import { useTranslation } from 'react-i18next';
 import { Alert } from './DocHelpers';
 import { SEGMENT_STATES, STATE_LOOK } from '../domains/transit/transitStyles';
 
-const POINTS = ['probe', 'cadence', 'strict', 'anchor', 'check', 'agent', 'recommender'] as const;
+const POINTS = ['probe', 'cadence', 'strict', 'anchor', 'check', 'recommender'] as const;
 
 export default function TlsPostureDoc() {
   const { t } = useTranslation(['docs', 'domains']);

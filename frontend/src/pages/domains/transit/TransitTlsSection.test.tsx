@@ -102,15 +102,10 @@ describe('TransitTlsSection', () => {
     expect(screen.queryByTestId('transit-agent')).toBeNull();
   });
 
-  it('T5 — agents on: a backend whose junction carries certAgent reads « certificate agent »; agents off: never, even if sent', async () => {
+  it('agent removal — no « certificate agent » mark on a backend, even if a junction still carried certAgent', async () => {
     const withAgent = { ...junction('nas.example.net', 'https'), backend: { ...junction('nas.example.net', 'https').backend, certAgent: { id: 'k1' } } };
     data.services = [svc('a', { backends: [withAgent, junction('10.0.0.5', 'http')] })];
     data.features = { ready: true, agent: true };
-    const a = renderIt();
-    const backends = within(await flow()).getAllByTestId('transit-node-backend');
-    expect(backends.map((r) => !!r.querySelector('[data-testid="transit-agent"]'))).toEqual([true, false]);
-    a.unmount();
-    data.features = { ready: true, agent: false };
     renderIt();
     await flow();
     expect(screen.queryByTestId('transit-agent')).toBeNull();

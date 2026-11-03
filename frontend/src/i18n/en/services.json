@@ -247,8 +247,7 @@
     "measuredTag": "probed",
     "via": {
       "privateCa": "private CA",
-      "pinned": "pinned",
-      "agent": "by the agent"
+      "pinned": "pinned"
     },
     "clearInternal": "clear text (internal)"
   },

@@ -10,7 +10,7 @@
  * Lot C — the WafDetail panel pattern: a card per panel (card=false), each panel mounted on its first visit then only
  * hidden (the transit graph is first laid out visible), and leaving the page with an unsaved draft asks first.
  */
-import { Suspense, useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowTopRightOnSquareIcon, ArrowsRightLeftIcon, DocumentCheckIcon, GlobeAltIcon, ShieldCheckIcon, ShieldExclamationIcon } from '@heroicons/react/24/outline';
@@ -20,7 +20,6 @@ import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { useTlsHouse } from './useTlsHouse';
 import { useAxisAForm } from './useAxisAForm';
 import { CertPill, TerminationPill, WafPill, BackendPill } from './tlsLook';
-import { AgentCoverageMark, useAgentCoverageShown } from './useAgentCoverage';
 import TlsCertBlock from './TlsCertBlock';
 import TlsAxisA from './TlsAxisA';
 import AxisSaveBar from './AxisSaveBar';
@@ -67,7 +66,6 @@ function DomainTlsTabs({ v }: { v: DomainTls }) {
     navigate(to);
   };
   const guard = (to: string) => (e: MouseEvent) => { if (f.dirty) { e.preventDefault(); void leaveTo(to); } };
-  const agentShown = useAgentCoverageShown();
   const pill = (k: TabKey, node: ReactNode) => (
     <button type="button" onClick={() => open(k)} className="rounded focus:outline-none focus:ring-2 focus:ring-primary-500/50" title={t(`house.tab.${k}`)} data-testid={`tls-pill-open-${k}`}>{node}</button>
   );
@@ -76,7 +74,6 @@ function DomainTlsTabs({ v }: { v: DomainTls }) {
       icon={<div className="p-3 rounded-xl bg-accent-bg"><GlobeAltIcon className="h-7 w-7 text-accent" /></div>}
       badges={<span className="inline-flex flex-wrap items-center gap-1.5">
         {pill('certificate', <CertPill v={v} />)}{pill('termination', <TerminationPill v={v} />)}
-        {agentShown && <Suspense fallback={null}>{pill('termination', <AgentCoverageMark domainId={v.domain.id} />)}</Suspense>}
         {pill('protections', <WafPill v={v} />)}{pill('diagnostic', <BackendPill v={v} />)}
       </span>}
       actions={<Link to={`/domains/${v.domain.id}`} onClick={guard(`/domains/${v.domain.id}`)} data-testid="tls-open-domain" className="inline-flex items-center gap-1 text-sm text-link hover:text-link-hover">{t('house.openDomain')} <ArrowTopRightOnSquareIcon className="h-4 w-4" /></Link>}

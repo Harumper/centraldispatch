@@ -44,35 +44,19 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.queryByTestId('cran-handover')).toBeNull();
   });
 
-  it('NAV-3 / 3-bis: every machine identity owner (agent, DNS-01 client, Dispatcher, standby host) links to the « Machine identities » tab — for whoever is offered it; CD\'s never', async () => {
+  it('agent removal: an owner is plain text — no link to a « Machine identities » tab any more, whoever looks', async () => {
     const { useAuthStore } = await import('../../stores/authStore');
     api.inventory.mockResolvedValue([
       aCert(),
-      aCert({ id: 'c2', names: ['api.client.example'], owner: { kind: 'AGENT', consumerId: 'k1', name: 'web-01' } }),
-      aCert({ id: 'c3', names: ['ci.client.example'], owner: { kind: 'CONSUMER', consumerId: 'k2', name: 'ci-runner' } }),
       aCert({ id: 'c4', names: ['disp.client.example'], owner: { kind: 'DISPATCHER', consumerId: 'k3', name: 'dispatcher:disp-a' } }),
-      aCert({ id: 'c5', names: ['standby.client.example'], owner: { kind: 'STANDBY', consumerId: 'k4', name: 'standby:edge-2' } }),
     ]);
-    mods.agent = true; useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'ADMIN' } } as never);
+    useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'ADMIN' } } as never);
     try {
-      const r = renderIt();
-      const [cd, ...identities] = await rows();
-      expect(within(cd).queryByTestId('cert-owner-link')).toBeNull();
-      expect(identities).toHaveLength(4);
-      for (const row of identities) expect(within(row).getByTestId('cert-owner-link')).toHaveAttribute('href', '/certificates?view=identities');
-      r.unmount();
-      useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'VIEWER' } } as never); // not offered the tab: plain text (lot T6c: an operator is)
-      const o = renderIt();
-      expect(screen.queryAllByTestId('cert-owner-link')).toHaveLength(0);
-      await rows();
-      expect(screen.queryAllByTestId('cert-owner-link')).toHaveLength(0);
-      o.unmount();
-      useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'ADMIN' } } as never);
-      ee.available = false; // the core edition: no tab, plain text
       renderIt();
-      await rows();
+      expect(await rows()).toHaveLength(2);
       expect(screen.queryAllByTestId('cert-owner-link')).toHaveLength(0);
-    } finally { mods.agent = false; ee.available = true; useAuthStore.setState({ user: null } as never); }
+      expect(screen.queryByTestId('tls-view-identities')).toBeNull();
+    } finally { useAuthStore.setState({ user: null } as never); }
   });
 
   it('the global TLS settings: a « Global settings » link to Settings › Certificates (no settings view in the TLS page any more)', async () => {

@@ -221,8 +221,7 @@
     "view": {
       "domains": "By domain",
       "certificates": "Certificates",
-      "settings": "Settings",
-      "identities": "Machine identities"
+      "settings": "Settings"
     },
     "search": "Search a domain…",
     "col": {
@@ -239,7 +238,8 @@
     "anyBackend": "Any backend posture",
     "termination": {
       "MASTER": "Master",
-      "DISPATCHER": "Dispatcher"
+      "DISPATCHER": "Dispatcher",
+      "BACKEND": "Backend"
     },
     "unchecked": "unchecked",
     "daysLeft_one": "{{count}} day",
@@ -257,7 +257,7 @@
       "emissionHelp": "The certificate this domain serves and how it is issued.",
       "wildcards": "Wildcards",
       "wildcardsHelp": "The wildcard names added to the DNS-01 certificate, saved with the rest of the form.",
-      "terminationHelp": "Where the public TLS is decrypted for this domain — the Master or its Dispatcher. Only that: it does not decide how the hop to the backend is secured.",
+      "terminationHelp": "Where the public TLS is decrypted for this domain — the Master, its Dispatcher, or the backend itself (the stream then goes through encrypted, never decrypted by CentralDispatch). Only that: it does not decide how the hop to the backend is secured.",
       "unsaved": "Unsaved changes",
       "immediate": "Immediate action: applies right away, without waiting for « Save ».",
       "globalEmission": "$t(glossary:terms.issuancePolicy.label)",
@@ -342,8 +342,5 @@
       "domainCheck": "Covered by {{cover}}; the served certificate checked healthy (the domain's check)."
     },
     "raw": "raw state: {{state}} ({{error}}) — the row still exists; its renewal attempts go on in the engine"
-  },
-  "identities": {
-    "subtitle": "The machines authenticating to CentralDispatch: certificate agents install the certificates on the backends."
   }
 }

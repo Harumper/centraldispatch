@@ -9,7 +9,7 @@ import { Handle, Position, type NodeProps } from 'reactflow';
 import { useTranslation } from 'react-i18next';
 import type { TransitNode } from '../../../lib/transitPath';
 
-export interface HopData { node: TransitNode; showAgent: boolean }
+export interface HopData { node: TransitNode }
 const HANDLE = '!w-1 !h-1 !min-w-0 !min-h-0 !border-0 !bg-transparent';
 
 export default function TransitHopNode({ data }: NodeProps<HopData>) {
@@ -35,7 +35,6 @@ export default function TransitHopNode({ data }: NodeProps<HopData>) {
       {n.endpoint && (
         <p className="mt-1 flex flex-wrap gap-1 text-xs">
           <span className="rounded px-1.5 py-0.5 bg-surface-tertiary text-content-secondary">{t(`transit.location.${n.endpoint.location}`)}</span>
-          {data.showAgent && n.endpoint.agent && <span className="rounded px-1.5 py-0.5 bg-cat-agent-badge text-cat-agent" data-testid="transit-agent">{t('transit.agent')}</span>}
         </p>
       )}
       {n.kind !== 'backend' && <Handle type="source" position={Position.Right} isConnectable={false} className={HANDLE} />}

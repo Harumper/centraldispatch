@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot UI-4c — a node of an ephemeral canvas overlay (the Pro modules': the HA edge, replicas and
- * standby hosts of a selected Master; a backend agent at the end of a selected domain's issuance path).
+ * standby hosts of a selected Master).
  * Generic: the module that draws it gives its texts and tone; never in the store nor the layout.
  */
 import { memo } from 'react';
@@ -10,7 +10,7 @@ import clsx from 'clsx';
 import { LockClosedIcon } from '@heroicons/react/24/solid';
 
 export interface OverlayNodeData {
-  tone: 'edge' | 'replica' | 'standby' | 'agent';
+  tone: 'edge' | 'replica' | 'standby';
   title: string;
   subtitle?: string;
   badges?: Array<{ text: string; tone: 'ok' | 'warn' | 'bad' | 'info' }>;
@@ -18,7 +18,7 @@ export interface OverlayNodeData {
   lock?: string | null;
 }
 
-const TONE = { edge: 'border-cat-amber-border bg-amber-500/10', replica: 'border-purple-400 border-dashed bg-purple-500/10', standby: 'border-gray-400 border-dotted bg-gray-500/10', agent: 'border-cat-emerald-border bg-emerald-500/10' } as const;
+const TONE = { edge: 'border-cat-amber-border bg-amber-500/10', replica: 'border-purple-400 border-dashed bg-purple-500/10', standby: 'border-gray-400 border-dotted bg-gray-500/10' } as const;
 const BADGE = { ok: 'bg-success-bg text-success', warn: 'badge-cat-yellow', bad: 'bg-danger-bg text-danger', info: 'bg-surface-tertiary text-content-secondary' } as const;
 
 function OverlayNode({ data }: NodeProps<OverlayNodeData>) {

@@ -34,10 +34,11 @@ describe('useEeOverlays (lot UI-4c)', () => {
     Object.assign(features, { agent: true, masterHa: true });
     const { result } = renderHook(() => useEeOverlays([]));
     render(<Harness>{result.current.controllers}</Harness>);
-    await waitFor(() => expect(new Set(loaded)).toEqual(new Set(['masterHa', 'agent'])));
-    act(() => { handles.masterHa({ nodes: [{ id: 'ha-edge-m1' }], edges: [{ id: 'e1' }] }); handles.agent({ nodes: [{ id: 'agent-overlay-k1' }], edges: [] }); });
-    expect(result.current.overlay.nodes.map((n) => n.id)).toEqual(['ha-edge-m1', 'agent-overlay-k1']);
+    await waitFor(() => expect(loaded).toContain('masterHa'));
+    expect(loaded).not.toContain('agent'); // agent removal: no agent overlay, even if a server still reported the feature
+    act(() => { handles.masterHa({ nodes: [{ id: 'ha-edge-m1' }], edges: [{ id: 'e1' }] }); });
+    expect(result.current.overlay.nodes.map((n) => n.id)).toEqual(['ha-edge-m1']);
     act(() => handles.masterHa(null));
-    expect(result.current.overlay.nodes.map((n) => n.id)).toEqual(['agent-overlay-k1']);
+    expect(result.current.overlay.nodes).toEqual([]);
   });
 });

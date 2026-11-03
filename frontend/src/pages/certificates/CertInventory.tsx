@@ -16,8 +16,6 @@ import { certManagerApi, type InventoryFilters, type CertState, type OwnerKind }
 import { ExpiryBadge, CertStateCell, CranBadge, KeyLocation } from './certBadges';
 import { useCertRedundancy } from './useCertRedundancy';
 import { ownerLabel } from './ownerLabel';
-import { useIdentitiesTab } from './useIdentitiesTab';
-import { IDENTITIES_PATH } from '../../lib/clientNav';
 import FailingBanner from './FailingBanner';
 import { certCounters } from '../../lib/certCounters';
 import RenewButton from './RenewButton';
@@ -48,7 +46,6 @@ export default function CertInventory() {
   const navigate = useNavigate();
   // The whole row opens the detail (the site's list pattern) — but never over a link or an action of its own,
   // nor when the user was selecting text. The name stays the keyboard target (a real link).
-  const identities = useIdentitiesTab(); // lots NAV-3 / 3-bis: every machine identity owner links to the TLS page's tab
   const openRow = (e: React.MouseEvent, id: string) => {
     if ((e.target as HTMLElement).closest('a, button, input, select, textarea, label')) return;
     if (window.getSelection?.()?.toString()) return;
@@ -132,9 +129,7 @@ export default function CertInventory() {
                   <td className="py-3 px-4"><CertStateCell cert={c} redundant={redundancy.byId.get(c.id)} /></td>
                   <td className="py-3 px-4"><KeyLocation cert={c} /></td>
                   <td className="py-3 px-4"><CranBadge cert={c} /></td>
-                  <td className="py-3 px-4 text-content-secondary">{identities && c.owner.kind !== 'CD' /* every machine identity: agent, Dispatcher, standby host, DNS-01 client */
-                    ? <Link to={IDENTITIES_PATH} className="text-link hover:text-link-hover" data-testid="cert-owner-link">{ownerLabel(c, t)}</Link> /* NAV-3: its home */
-                    : ownerLabel(c, t)}</td>
+                  <td className="py-3 px-4 text-content-secondary">{ownerLabel(c, t)}</td>
                   <td className="py-3 px-4"><span className="text-xs px-2 py-1 rounded badge-info">{c.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</span></td>
                   {/* The row's own action: its click never opens the detail */}
                   <td className="py-3 px-4 text-right cursor-default" onClick={(e) => e.stopPropagation()}><RenewButton cert={c} status={status} compact /></td>

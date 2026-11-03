@@ -4,25 +4,22 @@
  * at a glance and opens its read-only TLS view; « Certificates » is the inventory as it was (lifecycle actions,
  * filters, the failing banner). `?state=` (dashboard deep links) opens the inventory. The GLOBAL TLS settings live in
  * Settings › Certificates: a « Global settings » link here (for whoever sees the settings); the former
- * `?view=settings[&sub=]` redirects there (no dead link). Lots NAV-1 / IA-3a: « Machine identities » (a core shell of two
- * Pro sections — the certificate agents, the DNS-01 broker's clients) is the third view, offered to an ADMIN when one of
- * its sections exists (useIdentitySections); asked by anyone else (or in the core edition) it falls back to « By domain ».
+ * `?view=settings[&sub=]` redirects there (no dead link). Agent removal, lot 2: the « Machine identities » view is gone
+ * (its last section was the certificate agents) — `?view=identities` falls back to « By domain ».
  */
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { LockClosedIcon, Cog6ToothIcon, GlobeAltIcon, DocumentTextIcon, FingerPrintIcon } from '@heroicons/react/24/outline';
+import { LockClosedIcon, Cog6ToothIcon, GlobeAltIcon, DocumentTextIcon } from '@heroicons/react/24/outline';
 import { DataViewHeader, ListPage } from '../../components/DataView';
 import { useAuthStore } from '../../stores/authStore';
 import TlsDomains from './TlsDomains';
 import CertInventory from './CertInventory';
 import { certSettingsPath } from '../../lib/settingsSections';
-import { useIdentitiesTab } from './useIdentitiesTab';
-import MachineIdentities from './MachineIdentities';
 
 
-type View = 'domains' | 'certificates' | 'identities';
+type View = 'domains' | 'certificates';
 const ALL_VIEWS: Array<{ key: View; icon: typeof GlobeAltIcon }> = [
-  { key: 'domains', icon: GlobeAltIcon }, { key: 'certificates', icon: DocumentTextIcon }, { key: 'identities', icon: FingerPrintIcon },
+  { key: 'domains', icon: GlobeAltIcon }, { key: 'certificates', icon: DocumentTextIcon },
 ];
 
 export default function Certificates() {
@@ -30,19 +27,17 @@ export default function Certificates() {
   const [params, setParams] = useSearchParams();
   // The global settings link for whoever sees Settings (not a client nor a scoped account — the same rule as the menu).
   const canSettings = useAuthStore((s) => s.user?.role !== 'CLIENT' && !s.user?.scoped);
-  const identities = useIdentitiesTab(); // lot NAV-1: an admin, its module on, the Pro code present (never in the core edition)
-  const VIEWS = ALL_VIEWS.filter((v) => v.key !== 'identities' || identities);
   const asked = params.get('view');
   // The former « Settings » view: now Settings › Certificates — its sub-view kept (no dead link)
   if (asked === 'settings') return <Navigate to={certSettingsPath(params.get('sub'))} replace />;
-  const view: View = params.has('state') ? 'certificates' : VIEWS.some((v) => v.key === asked) ? asked as View : 'domains';
+  const view: View = params.has('state') ? 'certificates' : ALL_VIEWS.some((v) => v.key === asked) ? asked as View : 'domains';
   const choose = (v: View) => setParams(v === 'domains' ? {} : { view: v }, { replace: true });
 
   return (
     <ListPage>
       <DataViewHeader title={t('title')} subtitle={t('subtitle')} icon={LockClosedIcon} />
       <div role="tablist" aria-label={t('house.views')} className="flex flex-wrap gap-2 mb-4" data-testid="tls-views">
-        {VIEWS.map(({ key, icon: Icon }) => (
+        {ALL_VIEWS.map(({ key, icon: Icon }) => (
           <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => choose(key)} data-testid={`tls-view-${key}`}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm transition-colors ${view === key ? 'bg-primary-600 text-white' : 'bg-surface-tertiary text-content-secondary hover:text-content-primary'}`}>
             <Icon className="h-4 w-4" />{t(`house.view.${key}`)}
@@ -57,7 +52,6 @@ export default function Certificates() {
       </div>
       {view === 'domains' && <TlsDomains />}
       {view === 'certificates' && <CertInventory />}
-      {view === 'identities' && <MachineIdentities />}
     </ListPage>
   );
 }

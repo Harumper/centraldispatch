@@ -247,8 +247,7 @@
     "measuredTag": "sondé",
     "via": {
       "privateCa": "CA privée",
-      "pinned": "épinglé",
-      "agent": "par l'agent"
+      "pinned": "épinglé"
     },
     "clearInternal": "en clair (interne)"
   },

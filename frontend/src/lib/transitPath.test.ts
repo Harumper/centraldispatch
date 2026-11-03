@@ -112,11 +112,10 @@ describe('transitPath — the last hop (edge → backend)', () => {
     expect(last(service({ backends: [backend('100.64.0.2', 'http', { meshNodeId: 'n1' })] }))).toEqual({ state: 'tunnel', notes: [] });
     expect(last(service({ insecureSkipVerify: true, backends: [backend('100.64.0.2', 'https', { meshNodeId: 'n1' })] }))).toEqual({ state: 'unverified', notes: ['viaTunnel'] });
   });
-  it('the backend node: where it lives, and its cert agent (Pro) when the edition reports one', () => {
+  it('the backend node: where it lives (agent removal: no agent mark any more)', () => {
     const svc = service({ backends: [backend('nas.example.net', 'https', { id: 'b1' }), backend('100.64.0.2', 'http', { id: 'b2', meshNodeId: 'n1' })] });
-    const paths = transitPath(domain(), [svc], [master, disp], { masterTlsSource: 'CD_FILES', agentBackendIds: new Set(['b1']) }).paths;
-    expect(paths.map((p) => p.nodes.slice(-1)[0].endpoint)).toEqual([{ location: 'lan', agent: true }, { location: 'vpn', agent: false }]);
-    expect(transitPath(domain(), [svc], [master, disp], files).paths[0].nodes.slice(-1)[0].endpoint?.agent).toBe(false); // core: no agent info
+    const paths = transitPath(domain(), [svc], [master, disp], files).paths;
+    expect(paths.map((p) => p.nodes.slice(-1)[0].endpoint)).toEqual([{ location: 'lan' }, { location: 'vpn' }]);
   });
   it('one path per backend of a load-balanced service, the edge part shared', () => {
     const paths = transitPath(domain(), [service({ backends: [backend('10.0.0.5'), backend('10.0.0.6', 'https')] })], [master, disp], files).paths;

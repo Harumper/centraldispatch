@@ -7,7 +7,7 @@
  *    guide — and, lot T1 / T3.2, the cert agents covering the domain (their own buttons, never this draft's save).
  * The save is the page's ONE bar (AxisSaveBar): ONE PUT /domains/:id with what changed in either tab — unchanged.
  */
-import { Suspense, type FormEvent, type ReactNode } from 'react';
+import { type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { certSettingsPath } from '../../lib/settingsSections';
@@ -24,7 +24,6 @@ import TerminationGuide from './TerminationGuide';
 import BackendHopQ2 from './BackendHopQ2';
 import type { AxisAForm } from './useAxisAForm';
 import { TerminationPill } from './tlsLook';
-import { AgentCoverageMark, DomainAgentCoverage, domainBackends, useAgentCoverageShown } from './useAgentCoverage';
 import type { DomainTls } from '../../lib/tlsHouse';
 import type { AppSettings, CertificateType } from '../../types';
 
@@ -56,7 +55,6 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
   const locked = isCertModeLocked({ localName: isLocalDomainName(d.name, appSettings?.dnsLocalSuffixes), localZone: d.localZone });
   const mode = locked ? 'DNS_WILDCARD' : f.formData.certMode;
   const le = f.formData.certificateType === 'LETSENCRYPT';
-  const agentShown = useAgentCoverageShown();
   const submit = (e: FormEvent) => { e.preventDefault(); if (f.dirty) f.save.mutate(); };
 
   if (part === 'termination') {
@@ -74,10 +72,9 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
             <TerminationSection domain={d} value={f.term} onChange={f.setTerm} draft={{ certificateType: f.formData.certificateType, certMode: mode }} />
           </div>
           <div className="space-y-2" data-testid="termination-q2-block">
-            <div className="flex flex-wrap items-center gap-2"><h5 className="text-sm font-medium text-content-primary">{t('certificates:house.axisA.q2')}</h5>{agentShown && <Suspense fallback={null}><AgentCoverageMark domainId={d.id} /></Suspense>}</div>
-            {/* per service — read + links (set on each service); the domain's lever — the cert agent (its own routes, admin, Pro) */}
+            <div className="flex flex-wrap items-center gap-2"><h5 className="text-sm font-medium text-content-primary">{t('certificates:house.axisA.q2')}</h5></div>
+            {/* per service — read + links (set on each service) */}
             <BackendHopQ2 v={v} onOpenTab={onOpenTab} />
-            {agentShown && <Suspense fallback={null}><DomainAgentCoverage domainId={d.id} domainName={d.name} backends={domainBackends(v)} /></Suspense>}
           </div>
         </Section>
       </form>

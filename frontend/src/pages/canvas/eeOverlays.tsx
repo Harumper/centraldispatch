@@ -14,24 +14,20 @@ export interface CanvasOverlay { nodes: Node[]; edges: Edge[] }
 export interface OverlayControllerProps { nodes: Node[]; onOverlay: (o: CanvasOverlay | null) => void }
 
 const HaCanvasOverlay = eeLazy<OverlayControllerProps>('masterHa', 'HaCanvasOverlay');
-const AgentCanvasOverlay = eeLazy<OverlayControllerProps>('agent', 'AgentCanvasOverlay');
 
 /** The overlays of the modules this server offers, merged. */
 export function useEeOverlays(nodes: Node[]) {
   const features = useFeatures();
   const [ha, setHa] = useState<CanvasOverlay | null>(null);
-  const [agent, setAgent] = useState<CanvasOverlay | null>(null);
   const onHa = useCallback((o: CanvasOverlay | null) => setHa(o), []);
-  const onAgent = useCallback((o: CanvasOverlay | null) => setAgent(o), []);
   const controllers = (
     <Suspense fallback={null}>
       {features.masterHa && <HaCanvasOverlay nodes={nodes} onOverlay={onHa} />}
-      {features.agent && <AgentCanvasOverlay nodes={nodes} onOverlay={onAgent} />}
     </Suspense>
   );
   const merged = useMemo<CanvasOverlay>(() => ({
-    nodes: [...(features.masterHa ? ha?.nodes ?? [] : []), ...(features.agent ? agent?.nodes ?? [] : [])],
-    edges: [...(features.masterHa ? ha?.edges ?? [] : []), ...(features.agent ? agent?.edges ?? [] : [])],
-  }), [ha, agent, features.masterHa, features.agent]);
+    nodes: features.masterHa ? ha?.nodes ?? [] : [],
+    edges: features.masterHa ? ha?.edges ?? [] : [],
+  }), [ha, features.masterHa]);
   return { controllers, overlay: merged };
 }

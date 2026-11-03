@@ -16,13 +16,11 @@ import { transitGraph } from '../../../lib/transitGraph';
 import type { Domain, Service, TraefikInstance } from '../../../types/models';
 import { CertStateCell } from '../../certificates/certBadges';
 import { useCertRedundancy } from '../../certificates/useCertRedundancy';
-import { useFeatures } from '../../../hooks/useFeatures';
 import TransitFlow from './TransitFlow';
 import TransitLegend from './TransitLegend';
 
 export default function TransitTlsSection({ domain }: { domain: Domain }) {
   const { t } = useTranslation('domains');
-  const features = useFeatures();
   const redundancy = useCertRedundancy();
   const services = useQuery<Service[]>({ queryKey: ['services'], queryFn: () => serviceApi.getServices().then((r) => r.data) });
   const instances = useQuery<TraefikInstance[]>({ queryKey: ['traefik-instances'], queryFn: () => traefikApi.getInstances().then((r) => r.data) });
@@ -32,11 +30,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
   const loading = services.isLoading || instances.isLoading;
   // T3: opened from the canvas / a posture badge (`…?tab=transit#transit-tls`) → brought into view once its content is there
   useEffect(() => { if (!loading && window.location.hash === '#transit-tls') document.getElementById('transit-tls')?.scrollIntoView?.({ block: 'start' }); }, [loading]);
-  // T5 (Pro): the backends a cert agent runs on — sent by the API only while the agents are on
-  const agentBackendIds = features.agent
-    ? new Set((services.data ?? []).flatMap((s) => (s.backends ?? []).filter((j) => j.backend?.certAgent).map((j) => j.backendId)))
-    : undefined;
-  const result = loading ? null : transitPath(domain, services.data ?? [], instances.data ?? [], { masterTlsSource: status.data?.state?.summary?.masterTlsSource ?? null, agentBackendIds });
+  const result = loading ? null : transitPath(domain, services.data ?? [], instances.data ?? [], { masterTlsSource: status.data?.state?.summary?.masterTlsSource ?? null });
   const gapCount = result?.paths.reduce((n, p) => n + axisBGaps(p).length, 0) ?? 0;
   const graph = result ? transitGraph(result) : null;
   const edgeCert = inventory.data?.find((c) => c.cran.domain?.id === domain.id && c.owner.kind === 'CD') ?? inventory.data?.find((c) => c.cran.domain?.id === domain.id);
@@ -68,7 +62,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
           </div>
           {result.reason && <p className="text-sm text-content-muted" data-testid="transit-reason">{t(`transit.reason.${result.reason}`)}</p>}
           {!result.reason && result.paths.length === 0 && <p className="text-sm text-content-muted" data-testid="transit-empty">{t('transit.empty')}</p>}
-          {graph && graph.nodes.length > 0 && <TransitFlow graph={graph} showAgent={!!features.agent} />}
+          {graph && graph.nodes.length > 0 && <TransitFlow graph={graph} />}
           {graph && graph.wafBypassed.length > 0 && <p className="text-xs text-warning" data-testid="transit-waf-bypassed">{t('transit.wafBypassedFor', { services: graph.wafBypassed.join(', ') })}</p>}
           {graph && graph.listed.length > 0 && (
             <ul className="space-y-1 text-xs" data-testid="transit-listed">

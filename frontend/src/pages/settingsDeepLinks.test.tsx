@@ -122,20 +122,23 @@ describe('settings deep links', () => {
     landsOn(tls(sub), 'certificates', sub);
   });
 
-  it('NAV-2 — the former Consumers sub-view is gone from the settings: its URL and its #cert-consumers anchor land on the TLS page\'s « Machine identities » tab (no dead link)', () => {
+  it('NAV-2, agent removal — the former Consumers sub-view and its #cert-consumers anchor land on the TLS page (no dead link; no identities tab any more)', () => {
     for (const from of ['/settings/certificates/consumers', '/settings/certificates#cert-consumers']) {
       const r = follow(from);
-      expect(screen.getByTestId('where')).toHaveTextContent(/^\/certificates\?view=identities$/);
+      expect(screen.getByTestId('where')).toHaveTextContent(/^\/certificates$/);
       expect(screen.getByTestId('tls-home-probe')).toBeInTheDocument();
       expect(screen.queryByTestId('content-certificates')).toBeNull();
       r.unmount();
     }
   });
 
-  it('NAV-1 — the former top-level « Machine identities » page (/agents) lands on the TLS page\'s tab (no dead link)', () => {
-    follow('/agents');
-    expect(screen.getByTestId('where')).toHaveTextContent(/^\/certificates\?view=identities$/);
-    expect(screen.getByTestId('tls-home-probe')).toBeInTheDocument();
+  it('agent removal — the former /agents and /agents/:id pages land on the TLS page (no dead link)', () => {
+    for (const from of ['/agents', '/agents/22222222-2222-4222-8222-222222222222']) {
+      const r = follow(from);
+      expect(screen.getByTestId('where')).toHaveTextContent(/^\/certificates$/);
+      expect(screen.getByTestId('tls-home-probe')).toBeInTheDocument();
+      r.unmount();
+    }
   });
 
   it('global TLS settings back home — the legacy ?tab=certificates lands on Settings › Certificates (its first view)', () => {

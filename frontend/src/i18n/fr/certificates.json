@@ -221,8 +221,7 @@
     "view": {
       "domains": "Par domaine",
       "certificates": "Certificats",
-      "settings": "Réglages",
-      "identities": "Identités machine"
+      "settings": "Réglages"
     },
     "search": "Rechercher un domaine…",
     "col": {
@@ -239,7 +238,8 @@
     "anyBackend": "Toute posture backend",
     "termination": {
       "MASTER": "Master",
-      "DISPATCHER": "Dispatcher"
+      "DISPATCHER": "Dispatcher",
+      "BACKEND": "Backend"
     },
     "unchecked": "non vérifié",
     "daysLeft_one": "{{count}} jour",
@@ -257,7 +257,7 @@
       "emissionHelp": "Le certificat que sert ce domaine et la façon dont il est émis.",
       "wildcards": "Wildcards",
       "wildcardsHelp": "Les noms wildcard ajoutés au certificat DNS-01, enregistrés avec le reste du formulaire.",
-      "terminationHelp": "Où le TLS public est déchiffré pour ce domaine — le Master ou son Dispatcher. Seulement cela : ce choix ne décide pas de la sécurité du saut vers le backend.",
+      "terminationHelp": "Où le TLS public est déchiffré pour ce domaine — le Master, son Dispatcher, ou le backend lui-même (le flux passe alors chiffré, jamais déchiffré par CentralDispatch). Seulement cela : ce choix ne décide pas de la sécurité du saut vers le backend.",
       "unsaved": "Modifications non enregistrées",
       "immediate": "Action immédiate : s'applique tout de suite, sans attendre « Enregistrer ».",
       "globalEmission": "$t(glossary:terms.issuancePolicy.label)",
@@ -342,8 +342,5 @@
       "domainCheck": "Couvert par {{cover}} ; certificat servi vérifié sain (vérification du domaine)."
     },
     "raw": "état brut : {{state}} ({{error}}) — la ligne existe toujours ; ses tentatives de renouvellement continuent côté moteur"
-  },
-  "identities": {
-    "subtitle": "Les machines qui s'authentifient auprès de CentralDispatch : les agents de certificats installent les certificats sur les backends."
   }
 }

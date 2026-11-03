@@ -472,7 +472,6 @@
       "lan": "réseau local",
       "vpn": "distant (VPN)"
     },
-    "agent": "agent de certificat",
     "states": {
       "verified": "chiffré, vérifié (racines publiques)",
       "unverified": "chiffré, non vérifié",

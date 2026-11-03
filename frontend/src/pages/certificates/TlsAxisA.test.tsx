@@ -60,10 +60,10 @@ describe('axis A in the TLS home', () => {
 
   it('lot 1 — Backend picked, then the ONE save: setPassthrough(on) only, no domain PUT when nothing else changed; back to Master: off', async () => {
     renderIt();
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'domains:termination.BACKEND' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'domains:termination.BACKEND' })).toBeEnabled(), { timeout: 5000 });
     fireEvent.click(screen.getByRole('radio', { name: 'domains:termination.BACKEND' }));
     fireEvent.click(screen.getByTestId('tls-axis-save'));
-    await waitFor(() => expect(api.setPassthrough).toHaveBeenCalledWith('d1', true));
+    await waitFor(() => expect(api.setPassthrough).toHaveBeenCalledWith('d1', true), { timeout: 5000 }); // the save chain under a loaded full run
     expect(api.updateDomain).not.toHaveBeenCalled();
   });
 

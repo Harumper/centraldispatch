@@ -19,7 +19,8 @@ export interface DomainTls {
   /** The served certificate (the domain's own check) and the inventory certificates covering it (CD-managed). */
   cert: { tone: CertLockTone; status: Domain['certCheckStatus']; notAfter: string | null; managed: ManagedCertificate[]; renewalFailing?: boolean };
   /** Axis A: where the public TLS ends (the wish, and the active point while a handover runs). */
-  termination: { wish: TlsTermination; active: TlsTermination; handover: boolean };
+  /** `backend`: the « Backend » target — every live HTTP route of the domain in passthrough (Route.tlsPassthrough). */
+  termination: { wish: TlsTermination; active: TlsTermination; handover: boolean; backend: boolean };
   waf: { on: boolean; mode: WafMode | null; level: WafLevel | null };
   /** Axis B: the weakest backend posture over this domain's paths, and its services. */
   backend: { head: PostureHead | null; services: TlsServiceView[]; /** Lot B: the head's clear kind (an internal clear hop reads neutral, alone on a pill). */ clear?: 'internal' | 'exposed' };
@@ -28,6 +29,12 @@ export interface DomainTls {
 const rank = (s: PostureHead) => POSTURE_ORDER.indexOf(s as never);
 
 /** An inventory certificate covers the domain: tied to it (cran), or one of its names is the domain or a wildcard of it. */
+/** The « Backend » target as stored: every live HTTP route in passthrough (at least one). */
+const passthroughAll = (domain: Domain): boolean => {
+  const http = (domain.routes ?? []).filter((r) => r.type === 'HTTP' && r.enabled !== false);
+  return http.length > 0 && http.every((r) => r.tlsPassthrough);
+};
+
 export function coversDomain(c: ManagedCertificate, name: string): boolean {
   return c.cran.domain?.name === name || nameCovered(c.names, name);
 }
@@ -54,7 +61,7 @@ export function domainTlsViews(
     return {
       domain,
       cert: { tone: certLockTone(domain.certificateType, domain.certCheckStatus, renewalFailing), status: domain.certCheckStatus ?? null, notAfter: domain.certNotAfter ?? null, managed, renewalFailing },
-      termination: { wish, active, handover: wish !== active },
+      termination: { wish, active, handover: wish !== active, backend: passthroughAll(domain) },
       waf: { on: !!domain.wafEnabled, mode: domain.wafEnabled ? domain.wafMode ?? null : null, level: domain.wafEnabled ? domain.wafLevel ?? null : null },
       backend: {
         head, ...(worst?.clear ? { clear: worst.clear } : {}),

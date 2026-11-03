@@ -24,7 +24,7 @@ export default function TlsDomains() {
   const shown = useMemo(() => views.filter((v) => {
     if (f.search && !v.domain.name.toLowerCase().includes(f.search.trim().toLowerCase())) return false;
     if (f.tone && v.cert.tone !== f.tone) return false;
-    if (f.termination && v.termination.active !== f.termination) return false;
+    if (f.termination && (v.termination.backend ? 'BACKEND' : v.termination.active) !== f.termination) return false;
     if (f.waf && String(v.waf.on) !== f.waf) return false;
     if (f.backend && (v.backend.head ?? 'noRoute') !== f.backend) return false;
     return true;
@@ -45,7 +45,7 @@ export default function TlsDomains() {
           </select>
           <select aria-label={t('house.col.termination')} className={select} value={f.termination} onChange={set('termination')} data-testid="tls-filter-termination">
             <option value="">{t('house.anyTermination')}</option>
-            {(['MASTER', 'DISPATCHER'] as const).map((x) => <option key={x} value={x}>{t(`house.termination.${x}`)}</option>)}
+            {(['MASTER', 'DISPATCHER', 'BACKEND'] as const).map((x) => <option key={x} value={x}>{t(`house.termination.${x}`)}</option>)}
           </select>
           <select aria-label={t('house.col.waf')} className={select} value={f.waf} onChange={set('waf')} data-testid="tls-filter-waf">
             <option value="">{t('house.anyWaf')}</option>

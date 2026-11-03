@@ -16,10 +16,10 @@ import { frameRem, nodePosition } from './transitLayout';
 const nodeTypes = { hop: TransitHopNode };
 const edgeTypes = { segment: TransitSegmentEdge };
 
-export default function TransitFlow({ graph, showAgent }: { graph: TransitGraph; showAgent: boolean }) {
+export default function TransitFlow({ graph }: { graph: TransitGraph }) {
   const nodes = useMemo<Node<HopData>[]>(() => graph.nodes.map((n) => ({
-    id: n.id, type: 'hop', position: nodePosition(n), data: { node: n.node, showAgent }, draggable: false, selectable: false, connectable: false,
-  })), [graph.nodes, showAgent]);
+    id: n.id, type: 'hop', position: nodePosition(n), data: { node: n.node }, draggable: false, selectable: false, connectable: false,
+  })), [graph.nodes]);
   const edges = useMemo<Edge<GraphEdge>[]>(() => graph.edges.map((e) => ({ id: e.id, source: e.source, target: e.target, type: 'segment', data: e, selectable: false, focusable: false })), [graph.edges]);
   const frame = frameRem(graph);
   return (

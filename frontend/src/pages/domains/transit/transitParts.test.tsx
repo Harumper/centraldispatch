@@ -8,19 +8,17 @@ import TransitSegmentPill from './TransitSegmentPill';
 import { STATE_LOOK, STATE_STROKE } from './transitStyles';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
-const hop = (node: Record<string, unknown>, showAgent = false) => render(<ReactFlowProvider><TransitHopNode {...({ id: 'n', data: { node, showAgent } } as unknown as NodeProps<HopData>)} /></ReactFlowProvider>);
+const hop = (node: Record<string, unknown>) => render(<ReactFlowProvider><TransitHopNode {...({ id: 'n', data: { node } } as unknown as NodeProps<HopData>)} /></ReactFlowProvider>);
 
 describe('transit parts', () => {
-  it('hop: « TLS ended here » with owner / mode / custody STACKED; « crossed » otherwise; the agent only when the edition carries it', () => {
+  it('hop: « TLS ended here » with owner / mode / custody STACKED; « crossed » otherwise; never an agent mark (agent removal)', () => {
     hop({ kind: 'master', id: 'm', name: 'master', terminates: true, cert: { owner: 'CD', mode: 'DNS_WILDCARD', custody: 'CENTRAL' } });
     const t = screen.getByTestId('transit-terminates');
     expect([...t.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['transit.owner.CD', 'transit.mode.DNS_WILDCARD', 'transit.custody.CENTRAL']);
-    const b = hop({ kind: 'backend', id: 'b', name: '10.0.0.5:443', terminates: false, endpoint: { location: 'vpn', agent: true } });
+    const b = hop({ kind: 'backend', id: 'b', name: '10.0.0.5:443', terminates: false, endpoint: { location: 'vpn' } });
     expect(b.getByText('transit.crossed')).toBeInTheDocument();
     expect(b.getByText('transit.location.vpn')).toBeInTheDocument();
     expect(b.queryByTestId('transit-agent')).toBeNull();
-    const c = hop({ kind: 'backend', id: 'b', name: 'x', terminates: false, endpoint: { location: 'lan', agent: true } }, true);
-    expect(c.getByTestId('transit-agent')).toBeInTheDocument();
   });
 
   it('pill: ONE short word + the glyph (no long label on the edge), solid surface + the state\'s border; the full wording, notes and services in the tooltip', () => {

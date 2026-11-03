@@ -50,7 +50,7 @@ export interface TransitNode {
   terminates: boolean;
   cert?: TransitCert;
   /** Backend only: where it lives and whether a cert agent (Pro) installs its certificate. */
-  endpoint?: { location: 'lan' | 'vpn'; agent: boolean };
+  endpoint?: { location: 'lan' | 'vpn' };
 }
 
 export interface TransitSegment { state: SegmentState; notes: SegmentNote[] }
@@ -95,8 +95,6 @@ export interface TransitService {
 export interface CertInfo {
   /** Settings' Master TLS source (cert layer status) — null when unknown. */
   masterTlsSource: string | null;
-  /** Backends carrying a cert agent (Pro) — absent in the core edition. */
-  agentBackendIds?: ReadonlySet<string>;
 }
 
 const seg = (state: SegmentState, ...notes: SegmentNote[]): TransitSegment => ({ state, notes });
@@ -151,11 +149,11 @@ function httpEdge(domain: TransitDomain, owner: TransitInstance, master: Transit
   return { nodes, segments, wafBypassed: false };
 }
 
-function backendNode(j: TransitBackendJunction, info: CertInfo): TransitNode {
+function backendNode(j: TransitBackendJunction): TransitNode {
   const b = j.backend;
   return {
     kind: 'backend', id: j.backendId, name: b ? `${b.host}:${j.port}` : `${j.backendId}:${j.port}`, terminates: false,
-    endpoint: { location: b?.meshNodeId ? 'vpn' : 'lan', agent: !!info.agentBackendIds?.has(j.backendId) },
+    endpoint: { location: b?.meshNodeId ? 'vpn' : 'lan' },
   };
 }
 
@@ -177,7 +175,7 @@ function httpPaths(domain: TransitDomain, service: TransitService, owner: Transi
   const junctions = service.backends ?? [];
   if (junctions.length === 0) return [{ ...base, nodes: edge.nodes, segments: edge.segments, unsupported: 'noBackend' }];
   // The Dispatcher (or the Master serving alone) talks to each backend: one path per junction.
-  return junctions.map((j) => ({ ...base, nodes: [...edge.nodes, backendNode(j, info)], segments: [...edge.segments, backendSegment(j, service)] }));
+  return junctions.map((j) => ({ ...base, nodes: [...edge.nodes, backendNode(j)], segments: [...edge.segments, backendSegment(j, service)] }));
 }
 
 /** TCP: HostSNI passthrough to the backend when TLS is on (the backend terminates), raw TCP otherwise — on a published instance only. */
@@ -185,7 +183,7 @@ function tcpPath(service: TransitService, owner: TransitInstance, tlsEnabled: bo
   const base = { serviceId: service.id, serviceName: service.name, routeType: 'TCP' as const, wafBypassed: false };
   if (owner.parentId) return { ...base, nodes: [], segments: [], unsupported: 'tcpNotExposed' };
   if (owner.entryPoints && !owner.entryPoints.some((e) => e.routingMode === 'TCP_PASSTHROUGH')) return { ...base, nodes: [], segments: [], unsupported: 'tcpNoEntryPoint' };
-  const end: TransitNode = { kind: 'backend', id: null, name: target, terminates: tlsEnabled, endpoint: { location: 'lan', agent: false } };
+  const end: TransitNode = { kind: 'backend', id: null, name: target, terminates: tlsEnabled, endpoint: { location: 'lan' } };
   const hop = tlsEnabled ? seg('passthrough', 'backendTerminates') : seg('clear', 'rawTcp');
   return {
     ...base,

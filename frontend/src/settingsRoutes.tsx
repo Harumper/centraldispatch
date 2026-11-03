@@ -11,7 +11,6 @@ import OvhCredentialDetail from './pages/ovhCredentials/OvhCredentialDetail';
 import OvhCredentialNew from './pages/ovhCredentials/OvhCredentialNew';
 import LegacyOvhRedirect from './pages/ovhCredentials/LegacyOvhRedirect';
 import { Navigate } from 'react-router-dom';
-import { IDENTITIES_PATH } from './lib/clientNav';
 
 export const SETTINGS_ROUTES: ReadonlyArray<{ path: string; element: React.ReactElement }> = [
   // `/settings` → its default section; `/settings/<section>` → its first sub-section (or its single view).
@@ -23,9 +22,9 @@ export const SETTINGS_ROUTES: ReadonlyArray<{ path: string; element: React.React
   { path: 'settings/certificates/dns-credentials/new', element: <OvhCredentialNew /> },
   { path: 'settings/certificates/dns-credentials/:id', element: <OvhCredentialDetail /> },
   { path: 'ovh/*', element: <LegacyOvhRedirect /> },
-  // Lot NAV-2: the former Consumers sub-view (and its #cert-consumers anchor, via the sub-route) → the TLS page's
-  // « Machine identities » tab, its only home now (a static segment ranks above :subsection).
-  { path: 'settings/certificates/consumers', element: <Navigate to={IDENTITIES_PATH} replace /> },
+  // Lot NAV-2: the former Consumers sub-view → the TLS page (the machine identities are gone with the agents; a static
+  // segment ranks above :subsection).
+  { path: 'settings/certificates/consumers', element: <Navigate to="/certificates" replace /> },
   // Lot 2: the personal page, out of the settings.
   { path: 'account', element: <AccountPage /> },
 ];

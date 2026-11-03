@@ -44,7 +44,7 @@ export interface PostureEntry {
   /** The latest attempt reached nothing (the state keeps the last measure, or the deduction). */
   lastAttemptError?: string;
   /** Brique 3: what the verification trusts beyond the public roots — a private CA or a pinned certificate. */
-  via?: 'privateCa' | 'pinned' | 'agent';
+  via?: 'privateCa' | 'pinned';
   /** Lot B: the last hop's notes and where its end sits — what the badge needs to say a clear hop honestly. */
   notes?: SegmentNote[];
   location?: 'lan' | 'vpn';
@@ -102,7 +102,7 @@ export function servicePosture(service: ProbedService, domains: ReadonlyMap<stri
       const base = { domainId, domainName: domain.name, target: end?.name ?? service.name, routeType: p.routeType, reason: p.unsupported, wafBypassed: p.wafBypassed };
       if (p.unsupported || !last) { entries.push({ ...base, state: null }); continue; }
       const j = p.routeType === 'HTTP' ? service.backends?.find((b) => b.backendId === end?.id && end?.name.endsWith(`:${b.port}`)) : undefined;
-      const via = last.notes.includes('pinned') ? 'pinned' as const : last.notes.includes('privateCa') ? 'privateCa' as const : last.notes.includes('byAgent') ? 'agent' as const : undefined;
+      const via = last.notes.includes('pinned') ? 'pinned' as const : last.notes.includes('privateCa') ? 'privateCa' as const : undefined; // agent removal: no « by agent » verification any more
       const location = end?.endpoint?.location;
       const clear = clearKind(last.state, p.routeType, last.notes, location, base.target);
       entries.push({ ...base, ...measure(last.state, j, !!service.insecureSkipVerify, now, freshDays), ...(via ? { via } : {}), notes: last.notes, ...(location ? { location } : {}), ...(clear ? { clear } : {}) });

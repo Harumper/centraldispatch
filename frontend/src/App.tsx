@@ -9,7 +9,6 @@ import Dashboard from './pages/Dashboard';
 // Lazy-load Canvas (pulls in reactflow, ~200KB)
 const Canvas = lazy(() => import('./pages/Canvas').then(m => ({ default: m.CanvasPage })));
 const ClientPerimeter = eeLazy('delegation', 'ClientPerimeter'); // delegation: CLIENT accounts (Pro module)
-const AgentPage = eeLazy('agent', 'AgentPage'); // backend certificate agents (Pro module)
 import Domains from './pages/Domains';
 import Containers from './pages/Containers';
 import Services from './pages/Services';
@@ -111,7 +110,6 @@ function App() {
         <Route path="backends" element={<Backends />} />
         <Route path="backends/new" element={<BackendNew />} />
         <Route path="backends/:id" element={<BackendDetail />} />
-        <Route path="agents/:id" element={<Suspense fallback={null}><AgentPage /></Suspense>} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="notifications/new" element={<ChannelNew />} />
         <Route path="notifications/:id" element={<ChannelDetail />} />
