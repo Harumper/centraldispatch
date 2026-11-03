@@ -41,6 +41,7 @@ services:
     image: tecnativa/docker-socket-proxy:latest
     container_name: traefik-manager-docker-proxy
     restart: unless-stopped
+    init: true
     environment:
       # Whitelist — keep in sync with the endpoints dockerode actually calls.
       CONTAINERS: 1

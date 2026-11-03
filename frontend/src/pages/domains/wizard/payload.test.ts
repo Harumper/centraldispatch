@@ -36,14 +36,14 @@ describe('toCreateDomainPayload === legacy form payload', () => {
   });
 });
 
-describe('L3 — direct issuance in the wizard', () => {
-  it('a domain with an emission credential posts acmeCredentialId and skips the delegation step; hub domains keep it', () => {
+describe('masquage « Émission directe » (lot A) — the wizard creates hub domains only', () => {
+  it('a stale draft still carrying an emission credential posts acmeCredentialId null and keeps the delegation step', () => {
     const hub = form({ name: 'example.fr', traefikId: 'i1' });
-    const direct = form({ name: 'cf.example', traefikId: 'i1', acmeCredentialId: 'cf' });
+    const stale = form({ name: 'cf.example', traefikId: 'i1', acmeCredentialId: 'cf' });
     expect(toCreateDomainPayload(values(hub)).acmeCredentialId).toBeNull();
-    expect(toCreateDomainPayload(values(direct)).acmeCredentialId).toBe('cf');
+    expect(toCreateDomainPayload(values(stale)).acmeCredentialId).toBeNull();
     expect(stepKeys(values(hub))).toEqual(['domain', 'routing', 'challenge', 'summary']);
-    expect(stepKeys(values(direct))).toEqual(['domain', 'routing', 'summary']);
+    expect(stepKeys(values(stale))).toEqual(['domain', 'routing', 'challenge', 'summary']);
     // HTTP_PER_HOST never has a challenge step, whatever the credential
     expect(stepKeys(values(form({ name: 'x.fr', traefikId: 'i1', certMode: 'HTTP_PER_HOST', acmeCredentialId: 'cf' })))).toEqual(['domain', 'routing', 'summary']);
   });

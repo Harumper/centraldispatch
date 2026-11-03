@@ -2,16 +2,11 @@
 /** Domain endpoints, split out of api.ts (300-line rule). Same calls, re-exported by api.ts. */
 import api from './httpClient';
 
-export interface DomainPassthrough { enabled: boolean; partial: boolean; hosts: Array<{ routeId: string; host: string; tlsPassthrough: boolean; blockers: string[] }> }
-
 export const domainApi = {
   getDomains: (params?: Record<string, unknown>) => api.get('/domains', { params }),
   getDomain: (id: string) => api.get(`/domains/${id}`),
   createDomain: (data: Record<string, unknown>) => api.post('/domains', data),
   updateDomain: (id: string, data: Record<string, unknown>) => api.put(`/domains/${id}`, data),
-  /** The « Backend » termination (passthrough on every HTTP host of the domain) — admin. */
-  getPassthrough: (id: string): Promise<DomainPassthrough> => api.get(`/domains/${id}/passthrough`).then((r) => r.data),
-  setPassthrough: (id: string, enabled: boolean): Promise<DomainPassthrough> => api.put(`/domains/${id}/passthrough`, { enabled }).then((r) => r.data),
   updatePosition: (id: string, position: { x: number; y: number }) => api.patch(`/domains/${id}/position`, position),
   assignToTraefik: (id: string, traefikId: string | null) => api.patch(`/domains/${id}/assign`, { traefikId }),
   deleteDomain: (id: string) => api.delete(`/domains/${id}`),

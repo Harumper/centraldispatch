@@ -232,8 +232,7 @@
     "anyBackend": "Any backend posture",
     "termination": {
       "MASTER": "Master",
-      "DISPATCHER": "Dispatcher",
-      "BACKEND": "Backend"
+      "DISPATCHER": "Dispatcher"
     },
     "unchecked": "unchecked",
     "daysLeft_one": "{{count}} day",
@@ -251,7 +250,7 @@
       "emissionHelp": "The certificate this domain serves and how it is issued.",
       "wildcards": "Wildcards",
       "wildcardsHelp": "The wildcard names added to the DNS-01 certificate, saved with the rest of the form.",
-      "terminationHelp": "Where the public TLS is decrypted for this domain — the Master, its Dispatcher, or the backend itself (the stream then goes through encrypted, never decrypted by CentralDispatch). Only that: it does not decide how the hop to the backend is secured.",
+      "terminationHelp": "Where the public TLS is decrypted for this domain — the Master or its Dispatcher. Only that: it does not decide how the hop to the backend is secured.",
       "unsaved": "Unsaved changes",
       "immediate": "Immediate action: applies right away, without waiting for « Save ».",
       "globalEmission": "$t(glossary:terms.issuancePolicy.label)",

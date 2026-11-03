@@ -65,7 +65,7 @@ export default function StepDomain({ values, setValues, instances, localSuffixes
       </div>
 
       <CertModeSelector value={d.certMode} locked={modeLocked} idPrefix="wz-cert-mode" onChange={(certMode) => setDomain({ certMode })} />
-      <IssuanceModeSelector domainName={d.name} certMode={d.certMode} locked={modeLocked} value={d.acmeCredentialId} onChange={(acmeCredentialId) => setDomain({ acmeCredentialId })} idPrefix="wz-issuance" />
+      <IssuanceModeSelector certMode={d.certMode} locked={modeLocked} value="" />
       <label className="flex items-start gap-3 p-4 bg-surface-tertiary/50 border border-border-secondary rounded-lg cursor-pointer hover:border-primary-500/50">
         <input type="checkbox" checked={values.options.wantDynHost} onChange={(e) => setOptions({ wantDynHost: e.target.checked })} className="mt-1 rounded bg-surface-tertiary border-border-secondary text-primary-500" />
         <div className="flex-1">

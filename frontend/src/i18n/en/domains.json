@@ -225,7 +225,7 @@
     "recommended": "recommended",
     "DNS_WILDCARD": {
       "name": "DNS-01 (wildcard)",
-      "desc": "One wildcard certificate covering the domain and all its sub-domains, obtained through the hub DNS credential (or the domain's own credential in direct issuance). Works for internally-resolved domains. Needs the delegation CNAME."
+      "desc": "One wildcard certificate covering the domain and all its sub-domains, obtained through the hub DNS credential. Works for internally-resolved domains. Needs the delegation CNAME."
     },
     "HTTP_PER_HOST": {
       "name": "HTTP-01 (per sub-domain)",
@@ -246,22 +246,10 @@
       "desc": "Issued by the Master with the hub credential (Settings → Certificates). Needs the _acme-challenge CNAME to the hub zone. Default."
     },
     "direct": {
-      "name": "Direct issuance",
-      "desc": "This domain issues its own certificates with the credential below (OVH or Cloudflare). No CNAME: the zone must be in that account."
+      "name": "Direct issuance"
     },
-    "credential": "Emission credential",
-    "selectCredential": "Select the emission credential…",
-    "noCredentials": "No DNS credential yet — add one in DNS Credentials.",
     "notForPerHost": "HTTP-01 (per sub-domain) uses no DNS credential.",
-    "lockedInternal": "Internally-resolved domains issue through the hub.",
-    "verifyZone": "Check the zone",
-    "checking": "Checking…",
-    "zoneOk": "Zone {{zone}} is in the {{provider}} account — certificates can be issued directly.",
-    "zoneMissing": "Not in the account: {{warning}}",
-    "zoneFailed": "Zone check failed",
-    "notions": "Three distinct credentials: the hub (Settings) issues the domains under DNS delegation, an emission credential issues this domain directly, the DynHost credential only updates the A record.",
-    "verifyNeedsCredential": "Pick an issuance credential first.",
-    "manageCredentials": "Manage the DNS credentials"
+    "lockedInternal": "Internally-resolved domains issue through the hub."
   },
   "acmeLogs": {
     "title": "Recent ACME activity",
@@ -407,29 +395,7 @@
     "custodyDeduced": {
       "CENTRAL": "Custody deduced from the certificate mode: central — CentralDispatch issues the wildcard certificate (DNS-01) and drops it in the Dispatcher's certificate folder. Needs the certificate socle.",
       "ISOLATED": "Custody deduced from the certificate mode: the Dispatcher issues its own certificates, one per host (HTTP-01); the key never leaves the Dispatcher."
-    },
-    "BACKEND": "On the backend",
-    "BACKENDDesc": "Each host of the domain ends its own public TLS: CentralDispatch passes the encrypted stream by name (SNI), without decrypting it, to the backend's TLS port.",
-    "backendNote": "The stream goes through {{edge}} encrypted, never decrypted. The backend carries its own certificate (often DNS-01: HTTP-01 does not get through, port 80 staying served by CentralDispatch).",
-    "backendPartial": "Only some hosts end on the backend (an inherited state): choose one target for the domain.",
-    "backendWhy": {
-      "noHost": "The domain serves no active HTTP host.",
-      "hosts": "Blocked for: {{list}}"
-    },
-    "backendBlocker": {
-      "NO_INSTANCE": "the domain is served by no Traefik instance",
-      "NOT_HTTP": "only an HTTP route can be passed through",
-      "NO_TLS": "the route has no TLS (or the domain no certificate)",
-      "WILDCARD_HOST": "wildcard host: an SNI router serves one host",
-      "PATH_PREFIX": "path prefix: SNI routes a host, not a path",
-      "HOST_SHARED": "another route serves the same host: the passthrough would capture it",
-      "WAF": "the WAF is on for the domain: the stream would stay encrypted to the backend, ModSecurity would see nothing",
-      "NO_HTTPS_JUNCTION": "the route's service has no https junction: the backend's TLS port is what receives the stream",
-      "MASTER_ON_DISPATCHER": "the domain is on a Dispatcher and its TLS ends at the Master: the Master would have to reach the backend's network",
-      "STANDALONE_DISPATCHER": "the domain is on a standalone Dispatcher (no Master): this mechanism never ends its TLS there"
-    },
-    "edgeMaster": "the Master",
-    "edgeDispatcher": "the Dispatcher {{name}}"
+    }
   },
   "transit": {
     "title": "TLS transit",

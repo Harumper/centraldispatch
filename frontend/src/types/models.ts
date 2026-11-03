@@ -336,8 +336,6 @@ export interface Route {
   passHostHeader: boolean;
   /** Branded error page for ALL errors (4xx too) — websites only. */
   brandAllErrors?: boolean;
-  /** Lot passthrough: the BACKEND ends this host's public TLS (set via the core per-domain passthrough API, admin). */
-  tlsPassthrough?: boolean;
   websocket: boolean;
   customHeaders?: Record<string, string> | null;
   basicAuth?: string | null;

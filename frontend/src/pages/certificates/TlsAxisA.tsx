@@ -59,15 +59,14 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
 
   if (part === 'termination') {
     // Lots IA-2a/2b — ONE block, two questions: Q1 where the public TLS is decrypted (tlsTermination, this draft); Q2 how
-    // the traffic reaches the backend — per service (read + links: set on each service) and, the domain's lever, the cert
-    // agent (« re-encrypted, certificate installed by an agent »: its own routes, admin). Storage stays apart: no AGENT
-    // value in tlsTermination, ever. The « Backend » target (passthrough) is Q1's third card.
+    // the traffic reaches the backend — per service (read + links: set on each service). Q1 has two answers, Master or
+    // Dispatcher: no Backend target since lot A (no agent, no passthrough).
     return (
       <form onSubmit={submit} className="space-y-6" data-testid="tls-axis-termination">
         <Section id="termination" title={t('certificates:house.axisA.unifiedTitle')} help={t('certificates:house.axisA.terminationHelp')}>
           <TerminationGuide domainId={d.id} canMove={f.canMove} onOpenTab={onOpenTab} />
           <div className="space-y-2" data-testid="termination-q1-block">
-            <div className="flex flex-wrap items-center gap-2"><h5 className="text-sm font-medium text-content-primary">{t('certificates:house.axisA.q1')}</h5>{f.term.backend ? <span className="text-xs px-2 py-0.5 rounded badge-info" data-testid="termination-pill-backend">{t('domains:termination.BACKEND')}</span> : <TerminationPill v={v} />}</div>
+            <div className="flex flex-wrap items-center gap-2"><h5 className="text-sm font-medium text-content-primary">{t('certificates:house.axisA.q1')}</h5><TerminationPill v={v} /></div>
             {v.termination.handover && <p className="text-xs text-warning">{t('certificates:house.handover', { from: t(`certificates:house.termination.${v.termination.active}`), to: t(`certificates:house.termination.${v.termination.wish}`) })}</p>}
             <TerminationSection domain={d} value={f.term} onChange={f.setTerm} draft={{ certificateType: f.formData.certificateType, certMode: mode }} />
           </div>
@@ -94,8 +93,7 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
         {le && <CertModeSelector compact value={mode} locked={locked} certCount={perHostCertCount(f.routes)} idPrefix="tls-cert-mode"
           warnings={certModeWarnings({ certMode: mode, routes: f.routes, dns01Configured: acmeStatus?.dns01Configured })}
           onChange={(certMode) => f.setFormData({ ...f.formData, certMode })} />}
-        {le && <IssuanceModeSelector compact immediateHint={t('certificates:house.axisA.immediate')} domainName={d.name} certMode={mode} locked={locked} value={f.formData.acmeCredentialId} idPrefix="tls-issuance"
-          onChange={(acmeCredentialId) => f.setFormData({ ...f.formData, acmeCredentialId })} />}
+        {le && <IssuanceModeSelector compact certMode={mode} locked={locked} value={f.formData.acmeCredentialId} />}
       </Section>
 
       {le && mode === 'DNS_WILDCARD' && (

@@ -23,13 +23,8 @@ describe('domainTlsViews', () => {
     expect(b.cert.tone).toBe('warn');
   });
   it('axis A: the active termination and a handover while the wish differs', () => {
-    expect(a.termination).toEqual({ wish: 'MASTER', active: 'MASTER', handover: false, backend: false });
-    expect(b.termination).toEqual({ wish: 'DISPATCHER', active: 'MASTER', handover: true, backend: false });
-  });
-  it('the « Backend » target: every live HTTP route in passthrough (one left out, or none at all → not backend)', () => {
-    const r = (over: Record<string, unknown>) => ({ id: 'r', type: 'HTTP', enabled: true, tlsPassthrough: true, ...over });
-    const view = (routes: unknown[]) => domainTlsViews([{ ...domains[0], routes }] as never, [] as never, instances as never, [])[0].termination.backend;
-    expect([view([r({}), r({ id: 'r2' })]), view([r({}), r({ id: 'r2', tlsPassthrough: false })]), view([]), view([r({}), r({ id: 't', type: 'TCP', tlsPassthrough: false })])]).toEqual([true, false, false, true]);
+    expect(a.termination).toEqual({ wish: 'MASTER', active: 'MASTER', handover: false });
+    expect(b.termination).toEqual({ wish: 'DISPATCHER', active: 'MASTER', handover: true });
   });
   it('WAF: on with mode · level, or off (no stale mode shown)', () => {
     expect(a.waf).toEqual({ on: true, mode: 'DETECT', level: 'LOW' });

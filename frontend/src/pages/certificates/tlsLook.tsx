@@ -22,8 +22,8 @@ export function CertPill({ v }: { v: DomainTls }) {
 export function TerminationPill({ v }: { v: DomainTls }) {
   const { t } = useTranslation('certificates');
   return (
-    <span className={`${pill} ${v.termination.handover ? 'badge-warning' : 'badge-info'}`} data-testid="tls-termination" data-active={v.termination.backend ? 'BACKEND' : v.termination.active}>
-      {v.termination.backend ? t('house.termination.BACKEND') : t(`house.termination.${v.termination.active}`)}{v.termination.handover && !v.termination.backend ? ` → ${t(`house.termination.${v.termination.wish}`)}` : ''}
+    <span className={`${pill} ${v.termination.handover ? 'badge-warning' : 'badge-info'}`} data-testid="tls-termination" data-active={v.termination.active}>
+      {t(`house.termination.${v.termination.active}`)}{v.termination.handover ? ` → ${t(`house.termination.${v.termination.wish}`)}` : ''}
     </span>
   );
 }

@@ -16,10 +16,9 @@ import type { DomainTls } from '../../lib/tlsHouse';
 const api = vi.hoisted(() => ({
   updateDomain: vi.fn(async () => ({ data: {} })), analyzeWildcards: vi.fn(async () => ({ data: { routesAnalyzed: 0, missingWildcards: [] } })),
   syncWildcards: vi.fn(), checkDelegation: vi.fn(), getRoutes: vi.fn(async () => ({ data: [] })),
-  setPassthrough: vi.fn(async () => ({ enabled: true, partial: false, hosts: [] })), pt: { enabled: false, partial: false, hosts: [{ routeId: 'r1', host: 'app.example.net', tlsPassthrough: false, blockers: [] }] },
 }));
 vi.mock('../../services/api', () => ({
-  domainApi: { getDomains: async () => ({ data: [] }), getPassthrough: async () => api.pt, setPassthrough: api.setPassthrough, updateDomain: api.updateDomain, analyzeWildcards: api.analyzeWildcards, syncWildcards: api.syncWildcards, checkDelegation: api.checkDelegation },
+  domainApi: { getDomains: async () => ({ data: [] }), updateDomain: api.updateDomain, analyzeWildcards: api.analyzeWildcards, syncWildcards: api.syncWildcards, checkDelegation: api.checkDelegation },
   routeApi: { getRoutes: api.getRoutes },
   settingsApi: { getSettings: async () => ({ data: {} }), getAcmeStatus: async () => ({ data: { dns01Configured: true } }) },
   traefikApi: { getInstances: async () => ({ data: [{ id: 'm', name: 'master', role: 'MASTER', parentId: null }, { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm', wafEnabled: false }, { id: 'wafd', name: 'waf-edge', role: 'DISPATCHER', parentId: 'm', wafEnabled: true }] }) },
@@ -56,15 +55,6 @@ describe('axis A in the TLS home', () => {
     expect(id).toBe('d1');
     expect(Object.keys(body).sort()).toEqual(['acmeCredentialId', 'certMode', 'certificateType', 'wildcardSans']);
     expect(body).toMatchObject({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST', acmeCredentialId: null });
-  });
-
-  it('lot 1 — Backend picked, then the ONE save: setPassthrough(on) only, no domain PUT when nothing else changed; back to Master: off', async () => {
-    renderIt();
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'domains:termination.BACKEND' })).toBeEnabled(), { timeout: 5000 });
-    fireEvent.click(screen.getByRole('radio', { name: 'domains:termination.BACKEND' }));
-    fireEvent.click(screen.getByTestId('tls-axis-save'));
-    await waitFor(() => expect(api.setPassthrough).toHaveBeenCalledWith('d1', true), { timeout: 5000 }); // the save chain under a loaded full run
-    expect(api.updateDomain).not.toHaveBeenCalled();
   });
 
   it('where TLS ends: TerminationSection CONTROLLED (no own button), the automatic handover said (no « recreate » by hand); Master → Dispatcher through the ONE save; a server refusal is said as is', async () => {
@@ -144,13 +134,15 @@ describe('axis A in the TLS home', () => {
     expect(screen.getByRole('button', { name: 'domains:wildcards.remove' })).toBeInTheDocument();
   });
 
-  it('lot C — direct issuance: « Verify the zone » is a secondary button (not the save\'s look), said immediate, and says why it waits', async () => {
-    renderIt(domain({ acmeCredentialId: ' ' }));
-    const verify = await screen.findByTestId('tls-issuance-verify');
-    expect(verify).not.toHaveClass('bg-primary-700'); // the primary button's fill (AA: primary-700)
-    expect(verify).toBeDisabled();
-    expect(verify).toHaveAttribute('title', 'domains:issuance.verifyNeedsCredential');
-    expect(screen.getByTestId('tls-issuance-immediate')).toHaveTextContent('house.axisA.immediate');
+  it('masquage « Émission directe » (lot A) — the issuance is said, not chosen: no direct choice, no zone check, no credential link; a domain still on its own credential is said so, read only', async () => {
+    const { unmount } = renderIt();
+    expect((await screen.findByTestId('issuance-selector'))).toHaveAttribute('data-mode', 'hub');
+    expect(screen.queryByTestId('issuance-direct')).toBeNull();
+    expect(screen.queryByTestId('tls-issuance-verify')).toBeNull();
+    expect(screen.queryByTestId('tls-issuance-manage-credentials')).toBeNull();
+    unmount();
+    renderIt(domain({ acmeCredentialId: 'cf1' }));
+    expect(await screen.findByTestId('issuance-selector')).toHaveAttribute('data-mode', 'direct');
   });
 
   it('lot C — the mode cards show their whole description (never truncated)', async () => {
@@ -160,10 +152,9 @@ describe('axis A in the TLS home', () => {
     expect(card).toHaveTextContent('domains:certMode.HTTP_PER_HOST.desc');
   });
 
-  it('cross links to the global settings: « Global issuance policy » → Settings › Certificates › Emission; direct issuance → the DNS credentials list', async () => {
-    renderIt(domain({ acmeCredentialId: ' ' }));
+  it('cross link to the global settings: « Global issuance policy » → Settings › Certificates › Emission', async () => {
+    renderIt();
     expect(await screen.findByTestId('tls-global-emission')).toHaveAttribute('href', '/settings/certificates/emission');
-    expect(screen.getByTestId('tls-issuance-manage-credentials')).toHaveAttribute('href', '/settings/certificates/dns-credentials');
   });
 
   it('lot IA-2a — ONE block, two questions (Q1 where the public TLS is decrypted); A4: judged on the DRAFT — a domain saved without TLS switched to Let\'s Encrypt offers the Dispatcher before any save', async () => {
@@ -188,7 +179,7 @@ describe('axis A in the TLS home', () => {
     expect(within(perService).getByTestId('q2-open-diagnostic')).toHaveAttribute('href', '/certificates/domain/d1?tab=diagnostic');
     for (const role of ['checkbox', 'radio', 'combobox', 'textbox', 'switch']) expect(within(perService).queryAllByRole(role)).toHaveLength(0);
     const values = within(screen.getByTestId('termination-q1')).getAllByRole('radio').map((r) => (r as HTMLInputElement).value);
-    expect(values).toEqual(['MASTER', 'DISPATCHER', 'BACKEND']); // never an AGENT value; BACKEND = the passthrough (lot 1), never stored in tlsTermination
-    expect(screen.getByTestId('termination-card-backend')).toBeInTheDocument();
+    expect(values).toEqual(['MASTER', 'DISPATCHER']); // never an AGENT value; no BACKEND target either (lot A: no passthrough)
+    expect(screen.queryByTestId('termination-card-backend')).toBeNull();
   });
 });
