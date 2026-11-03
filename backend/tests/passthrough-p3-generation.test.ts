@@ -19,7 +19,7 @@ const lanOnly = lanOnlyPolicy(GLOBAL_SETTINGS as never, LOCAL_ZONES);
 const dyn = (instance: unknown) => generateDynamicConfig(instance as never, { globalSettings: GLOBAL_SETTINGS, middlewarePresets: MIDDLEWARE_PRESETS, lanOnly } as never) as unknown as Cfg;
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const stable = (v: unknown) => JSON.stringify(v, null, 2);
-const AGENT_HOST = '10.0.0.99'; // the backend's TLS host (named for history: no agent any more)
+const BACKEND_TLS_HOST = '10.0.0.99'; // the backend's TLS host
 const PVE = '22222222-2222-4222-8222-222222222222';
 const OWN = '11111111-1111-4111-8111-111111111111';
 
@@ -29,7 +29,7 @@ function prepare(domains: Any[], name: string, routeId: string, flag: boolean, o
   if (over.waf) d.wafEnabled = true;
   const r = d.routes.find((x: Any) => x.id === routeId);
   r.tlsPassthrough = flag;
-  r.service.backends.push({ backendId: 'bk-agent', port: 8443, protocol: over.junction ?? 'https', weight: null, backend: { host: AGENT_HOST } });
+  r.service.backends.push({ backendId: 'bk-tls', port: 8443, protocol: over.junction ?? 'https', weight: null, backend: { host: BACKEND_TLS_HOST } });
 }
 const lab = MASTER.children[0];
 const dispatcherAt = (wish: string, active: string) => ({
@@ -59,11 +59,11 @@ function minus(on: Cfg, router: string, service: string, lanOnlyTcp: boolean): C
 }
 
 describe('passthrough P3 — exactly the per-host router, nothing else', () => {
-  it('the Master serving the domain: HostSNI on its :443 (websecure), to the agent\'s backend; nothing else moves', () => {
+  it('the Master serving the domain: HostSNI on its :443 (websecure), to the service\'s https junction; nothing else moves', () => {
     const { off, on } = pair(() => clone(MASTER), (m) => m.domains, 'own.example.test', OWN);
     const name = 'router-own-11111111-passthrough';
     expect(on.tcp!.routers[name]).toEqual({ rule: 'HostSNI(`own.example.test`)', service: 'service-own-11111111-passthrough', entryPoints: ['websecure'], tls: { passthrough: true } });
-    expect(on.tcp!.services['service-own-11111111-passthrough']).toEqual({ loadBalancer: { servers: [{ address: `${AGENT_HOST}:8443` }] } });
+    expect(on.tcp!.services['service-own-11111111-passthrough']).toEqual({ loadBalancer: { servers: [{ address: `${BACKEND_TLS_HOST}:8443` }] } });
     expect(on.tcp!.routers[name].middlewares).toBeUndefined(); // a public domain: no lan-only
     expect(stable(minus(on, name, 'service-own-11111111-passthrough', false))).toBe(stable(off));
     expect(on.http.routers['router-own-11111111']).toEqual(off.http.routers['router-own-11111111']); // the HTTP router stays (SNI wins first)
@@ -109,7 +109,7 @@ describe('passthrough P3 — exactly the per-host router, nothing else', () => {
   it('lot 1 — several https junctions on the service → every one is a server of the passthrough (balanced), no agent involved', () => {
     const base = () => { const m = clone(MASTER) as Any; m.domains[0].routes[0].service.backends.push({ backendId: 'bk-2', port: 9443, protocol: 'https', weight: null, backend: { host: '10.0.0.98' } }); return m; };
     const { on } = pair(base, (m) => m.domains, 'own.example.test', OWN);
-    expect(on.tcp!.services['service-own-11111111-passthrough']).toEqual({ loadBalancer: { servers: [{ address: '10.0.0.98:9443' }, { address: `${AGENT_HOST}:8443` }] } });
+    expect(on.tcp!.services['service-own-11111111-passthrough']).toEqual({ loadBalancer: { servers: [{ address: '10.0.0.98:9443' }, { address: `${BACKEND_TLS_HOST}:8443` }] } });
   });
 
   it('precedence on the Master: its own host nested under a Dispatcher domain is carved out of that domain\'s SNI wildcard', () => {

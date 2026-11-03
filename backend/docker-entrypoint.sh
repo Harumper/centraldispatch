@@ -7,7 +7,7 @@ set -e
 APP_UID=2000
 APP_GID=2000
 if [ "$(id -u)" = "0" ]; then
-  for dir in /app/traefik-instances /app/certs /app/vpn /run/vpn-enroll /app/agent-releases /app/data; do
+  for dir in /app/traefik-instances /app/certs /app/vpn /run/vpn-enroll /app/data; do
     [ -d "$dir" ] || continue
     chown "$APP_UID:$APP_GID" "$dir" # the mount root itself (setup.sh creates certs/ as whoever runs it), never recursively
     find "$dir" -xdev -user 0 -exec chown "$APP_UID:$APP_GID" {} +

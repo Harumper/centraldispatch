@@ -2,7 +2,7 @@
 # Lot C6 — the real-database suites must RUN in CI, never be skipped in silence. Run at the start of a
 # test job: fails loudly when a database URL its edition needs is unset.
 #   full edition (backend/src/ee present): CERTS_DB_URL AND DELEGATION_DB_URL (the ee suites: BOLA,
-#                agent, broker, HA standby, UI-4a/4b…) — the same database is fine (lot C5's lock).
+#                UI-4a/4b…) — the same database is fine (lot C5's lock).
 #   core edition (no backend/src/ee):      CERTS_DB_URL (the certificate socle's suites).
 # The second net is per suite: REQUIRE_REAL_DB=1 makes describeRealDb fail a suite whose URL is missing.
 set -eu

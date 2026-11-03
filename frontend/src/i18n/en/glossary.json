@@ -46,12 +46,12 @@
       "def": "How a service's requests are spread over its backends."
     },
     "agent": {
-      "label": "Certificate agent",
-      "def": "The program installed on a backend that receives the certificate of its names from CentralDispatch and installs it."
+      "label": "Certificate agent (removed)",
+      "def": "Removed on November 3, 2026 (agent removal, lots 1 to 5). It was installed on a backend to receive and install the certificate of its names. The public TLS is ended by the Master or the Dispatcher, or by the backend itself in passthrough (Backend target, no agent)."
     },
     "machineIdentity": {
       "label": "Machine identity",
-      "def": "A certificate agent or a standby host: a machine authenticating to CentralDispatch."
+      "def": "A machine that authenticated to CentralDispatch with its own identity. None is created any more (certificate agents, standby hosts and the DNS-01 broker are removed); the certificates of the remaining ones are listed under this owner."
     },
     "domainCertificate": {
       "label": "This domain's certificate",

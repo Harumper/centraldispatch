@@ -72,8 +72,8 @@ lint:
 # load time (dummy, non-secret values). Vitest reads CI (set by GitLab) to cap
 # its workers at 2 — shared runners have ~2 vCPU (see frontend/vitest.config.ts).
 # Lot C6: the real-database suites (describeRealDb: the certificate socle AND the ee ones — BOLA,
-# agent, broker, HA standby, UI-4a/4b) RUN in the pipeline, against ONE PostgreSQL service (both URLs
-# on the same database: lot C5's advisory lock serialises them). A green job means they ran:
+# UI-4a/4b; the agent, broker and HA standby suites left with them) RUN in the pipeline, against ONE
+# PostgreSQL service (both URLs on the same database: lot C5's advisory lock serialises them). A green job means they ran:
 # ci/require-real-db.sh fails the job when a URL its edition needs is missing, and REQUIRE_REAL_DB=1
 # makes each such suite fail instead of skipping. Two jobs: the full edition, and the core (AGPL)
 # edition alone (ee/ removed — what is published), so the core never depends on the Pro modules.
@@ -136,49 +136,6 @@ unit-tests-core:
     - npm test -- --forceExit
     - echo "Frontend unit tests (Vitest, core edition)..."
     - cd ../frontend && npm ci && npx tsc --noEmit && npm test
-
-# Backend cert agent (ee/agent, Go): format, vet, unit tests, static build. The signed release
-# chain (published binaries) arrives with lot 6b.
-agent-go:
-  stage: test
-  image: golang:1.26-alpine
-  variables:
-    CGO_ENABLED: "0"
-  script:
-    - cd ee/agent
-    - test -z "$(gofmt -l .)" || (gofmt -l . && echo "gofmt needed" && exit 1)
-    - go vet ./...
-    - go test ./...
-    - go build -trimpath -ldflags "-s -w -X main.version=${CI_COMMIT_SHORT_SHA}" -o cd-agent ./cmd/cd-agent
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "master"'
-    - if: '$CI_COMMIT_BRANCH == "develop"'
-
-# Release binaries of cd-agent (lot 6b) — built here, SIGNED OFFLINE. The release private key never
-# reaches CI: this job pins its PUBLIC half (masked variable CD_AGENT_RELEASE_PUBKEY) into the
-# binaries and publishes them as artifacts with their SHA-256; the maintainer then signs offline:
-#   cd-agent-release sign -key release.key -binary dist/linux-amd64/cd-agent -version X.Y.Z \
-#     -platform linux-amd64 -out <AGENT_RELEASES_DIR>
-# (see docs/design/ha-certs.md, « Releases de cd-agent »). Tag: agent-vX.Y.Z.
-agent-release-build:
-  stage: build
-  image: golang:1.26-alpine
-  variables:
-    CGO_ENABLED: "0"
-  script:
-    - test -n "$CD_AGENT_RELEASE_PUBKEY" || (echo "CD_AGENT_RELEASE_PUBKEY is not set — refusing to build agents that could never update" && exit 1)
-    - VERSION="${CI_COMMIT_TAG#agent-v}"
-    - cd ee/agent
-    - for p in linux-amd64 linux-arm64; do GOOS=${p%-*} GOARCH=${p#*-} go build -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.releaseKey=${CD_AGENT_RELEASE_PUBKEY}" -o ../../dist/$p/cd-agent ./cmd/cd-agent; done
-    - go build -trimpath -o ../../dist/cd-agent-release ./cmd/cd-agent-release
-    - cd ../../dist && sha256sum */cd-agent cd-agent-release > SHA256SUMS && cat SHA256SUMS
-  artifacts:
-    paths: [dist/]
-    expire_in: 30 days
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^agent-v\d+\.\d+\.\d+$/'
 
 # ===========================================
 # Renovate — automated dependency-update MRs (GitLab has no hosted Dependabot)

@@ -7,7 +7,6 @@ The CentralDispatch **Pro modules** live in the directories named `ee`:
 | `backend/src/ee/` | VPN remote backends, per-container delegation (server side) |
 | `backend/tests/ee/` | their tests |
 | `frontend/src/ee/` | their screens and translations |
-| `ee/agent/` | `cd-agent`, the backend certificate agent (Go) |
 
 `backend/src/ee/LICENSE` and `frontend/src/ee/LICENSE` are exact copies of [LICENSE](LICENSE)
 (checked in CI): they put the license text inside each build context, so every Docker image

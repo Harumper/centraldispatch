@@ -3,6 +3,14 @@
 Statut : **cible validée**, à exécuter par étapes. Ce document fige l'architecture décidée ;
 chaque lot s'y réfère.
 
+> **Note de retrait — 3 novembre 2026 (retrait de l'agent, lots 1 à 5).** L'**agent de certificats** `cd-agent` et la
+> **HA multi-hôte** (hôtes de secours, étape 5) décrits ci-dessous ont été **retirés** : plus de dépôt de certificat sur
+> un backend, plus de port mTLS 4245, plus de canal ni de miroir, plus de releases signées ni de code Go. Le cas « le
+> backend termine le TLS » est le **passthrough**, désormais dans le cœur (cible « Backend » de la terminaison, sans
+> agent). La **HA sur une machine** (répliques derrière l'edge HAProxy) reste inchangée. Le hook `certAgentHooks()` du
+> socle reste défini et inerte. Les tables (`agent_*`, `ha_standby_hosts`) restent en base, inutilisées. Ces passages
+> sont conservés comme **historique de conception**.
+
 > **Note de retrait — 2 novembre 2026 (lots R1 à R7).** Le **brokeur DNS-01** décrit ci-dessous a été **retiré** :
 > CentralDispatch émet lui-même les certificats (garde centralisée, moteur `cd-certs`), et un Dispatcher émet ses
 > certificats par hôte en HTTP-01. La garde d'un domaine terminé au Dispatcher est **déduite** du mode de certificat

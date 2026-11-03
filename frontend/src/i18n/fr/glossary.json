@@ -46,12 +46,12 @@
       "def": "La répartition des requêtes d'un service entre ses backends."
     },
     "agent": {
-      "label": "Agent de certificats",
-      "def": "Le programme installé sur un backend qui reçoit de CentralDispatch le certificat de ses noms et l'installe."
+      "label": "Agent de certificats (retiré)",
+      "def": "Retiré le 3 novembre 2026 (retrait de l'agent, lots 1 à 5). Il était installé sur un backend pour recevoir et installer le certificat de ses noms. Le TLS public est terminé par le Master ou le Dispatcher, ou par le backend lui-même en passthrough (cible Backend, sans agent)."
     },
     "machineIdentity": {
       "label": "Identité machine",
-      "def": "Un agent de certificats ou un hôte de secours : une machine qui s'authentifie auprès de CentralDispatch."
+      "def": "Une machine qui s'authentifiait auprès de CentralDispatch avec sa propre identité. Plus aucune n'est créée (agents de certificats, hôtes de secours et brokeur DNS-01 retirés) ; les certificats de celles qui restent sont listés sous ce propriétaire."
     },
     "domainCertificate": {
       "label": "Certificat de ce domaine",
