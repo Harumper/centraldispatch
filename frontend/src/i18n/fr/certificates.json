@@ -36,14 +36,12 @@
   "cran": {
     "MASTER": "Master",
     "DISPATCHER": "Dispatcher",
-    "BACKEND": "Backend : certificat de l'agent",
     "unknown": "Aucun domaine",
     "handover": "vers {{wish}}",
     "handoverTitle": "Bascule en cours : souhaité {{wish}}, le TLS se termine encore sur {{active}} (en attente du certificat)"
   },
   "owner": {
     "CD": "CentralDispatch",
-    "AGENT": "Backend (agent)",
     "DISPATCHER": "Dispatcher",
     "STANDBY": "Hôte de secours",
     "CONSUMER": "Identité machine {{name}}"
@@ -72,7 +70,6 @@
     "nextAttempt": "Prochaine tentative : {{at}}",
     "termination": "Terminaison TLS",
     "terminationOf": "Suit le domaine {{domain}}.",
-    "terminationBackend": "Certificat posé par un agent sur le backend : il chiffre le saut vers le backend ; le TLS public reste terminé par le Master ou le Dispatcher.",
     "terminationNone": "Aucun domaine de CentralDispatch ne couvre ces noms.",
     "changeOnDomain": "Modifier la terminaison et la garde sur le domaine",
     "adminOnly": "La terminaison et la garde sont réservées aux administrateurs (lecture seule).",

@@ -277,7 +277,6 @@ export interface Backend {
   /** VPN module: set for a REMOTE backend (its internal machine; null/absent = local network). */
   meshNodeId?: string | null;
   meshNode?: { id: string; name: string; status: 'PENDING' | 'ACTIVE' | 'REVOKED' } | null;
-  /** Lot T5 (Pro, agents on): the cert agent running there — its id only (absent otherwise). */
   /** P1 v2: a scoped operator's access on it (mode, port range) — absent for anyone unrestricted. */
   access?: import('../lib/backendAccess').BackendAccess;
 }
@@ -337,7 +336,7 @@ export interface Route {
   passHostHeader: boolean;
   /** Branded error page for ALL errors (4xx too) — websites only. */
   brandAllErrors?: boolean;
-  /** Lot passthrough: the BACKEND ends this host's public TLS (set via the Pro agent API, admin). */
+  /** Lot passthrough: the BACKEND ends this host's public TLS (set via the core per-domain passthrough API, admin). */
   tlsPassthrough?: boolean;
   websocket: boolean;
   customHeaders?: Record<string, string> | null;

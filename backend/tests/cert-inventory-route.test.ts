@@ -25,8 +25,10 @@ beforeEach(() => { inventory.mockClear(); certificateDetail.mockClear(); probeFo
 
 describe('lot UI-1 — the inventory routes', () => {
   it('filters and sort reach the service, typed', async () => {
-    await request(app).get('/cert-manager/certificates?state=FAILING,EXPIRED&expiringWithinDays=7&cran=HANDOVER&owner=AGENT&sort=state').expect(200);
-    expect(inventory).toHaveBeenCalledWith({ state: ['FAILING', 'EXPIRED'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'AGENT', sort: 'state' });
+    await request(app).get('/cert-manager/certificates?state=FAILING,EXPIRED&expiringWithinDays=7&cran=HANDOVER&owner=CONSUMER&sort=state').expect(200);
+    expect(inventory).toHaveBeenCalledWith({ state: ['FAILING', 'EXPIRED'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'CONSUMER', sort: 'state' });
+    await request(app).get('/cert-manager/certificates?owner=AGENT').expect(400); // lot 3: no agent owner any more
+    await request(app).get('/cert-manager/certificates?cran=BACKEND').expect(400);
     await request(app).get('/cert-manager/certificates').expect(200, [{ id: 'c1' }]);
     expect(inventory).toHaveBeenLastCalledWith({});
   });

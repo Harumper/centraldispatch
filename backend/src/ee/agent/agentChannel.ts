@@ -1,53 +1,44 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Backend cert agent (lot 6) — the protocol on an agent's channel (JSON text frames, ≤ 64 KiB).
- *  agent → CD: hello {version, host, platform} · ping · requests with an `id`:
- *              status {deploymentId, ok, error?, fingerprint?, notAfter?},
- *              rotate {csr} (6b: a new client certificate; the one of THIS connection stays valid
- *              until the new one is used), update-status {ok, version?, error?} (6b),
- *              mirror-fetch {root, paths} / mirror-status {digest, ok} (étape 5, standby hosts only)
- *  CD → agent: config {deployments} on connect and on every change · certificate {deploymentId,
- *              certPem, keyPem} (6b, CENTRAL only) · update {version} (6b) · mirror {root, digest, files}
- *              (étape 5) · pong · result {id, ok, error?, …}
- * Every request re-reads the consumer: a revoked agent is cut, a narrowed perimeter applies at once.
- * Lot C3: EVERY frame (ping and hello included) re-checks the connection's certificate — still this
- * agent's current one (or the previous one during a rotation overlap), not expired — else the channel is
- * cut: a stolen old certificate or a re-registered agent's former one cannot act. A rotation is accepted
- * from the CURRENT certificate only.
- * Agents are CENTRAL only (the ISOLATED mode was removed): CD issues and pushes; the channel carries no broker request
- * (present / cleanup / report) — the cert broker keeps serving the other machine identities over HTTP (brokerRoutes).
+ * Agent port — the protocol on a standby host's channel (JSON text frames, ≤ 64 KiB).
+ *  host → CD: hello {version, host, platform} · ping · requests with an `id`:
+ *             rotate {csr} (a new client certificate; the one of THIS connection stays valid until the new one is used),
+ *             mirror-fetch {root, paths} / mirror-status {digest, ok} (étape 5)
+ *  CD → host: config {deployments: []} on connect (the unchanged cd-agent reconciles to it: never a deployment any more) ·
+ *             mirror {root, digest, files} (étape 5) · pong · result {id, ok, error?, …}
+ * Lot C3: EVERY frame (ping and hello included) re-checks the connection's certificate — still this host's
+ * current one (or the previous one during a rotation overlap), not expired — else the channel is cut. A rotation
+ * is accepted from the CURRENT certificate only.
+ * Retrait de l'agent (lot 3): no backend agent, hence no deployment, no status report, no certificate push, no
+ * update order — the standby hosts of multi-host HA are the port's only users until lot 4.
  */
 import type { WebSocket, RawData } from 'ws';
 import prisma from '../../config/database.js';
-import { recordStatus, DeploymentError } from './deploymentService.js';
-import { syncAgentTransportSoon } from './agentTransport.js';
-import { attach, pushConfig } from './agentRegistry.js';
-import { pushCertificates, notePushResult } from './centralService.js';
+import { attach } from './agentRegistry.js';
 import { signAgentCsr } from './agentPki.js';
-import { recipientOf } from './agentSeal.js';
 import { mirrorFetch, mirrorStatus, StandbyError } from '../masterHa/standby/standbyService.js';
 
 type Msg = { id?: unknown; type?: unknown; [k: string]: unknown };
 /** A request the channel refuses as such (malformed, not allowed): its message is the answer. */
 class FrameError extends Error {}
-/** The agent behind a connection, re-read at every frame. */
+/** The standby host behind a connection, re-read at every frame. */
 interface ChannelConsumer { id: string; name: string; current: boolean }
 
 /** What a connection authenticated with (lot C3: re-checked at every frame). */
 export interface ChannelAuth { consumerId: string; fingerprint: string; notAfter: Date }
 
-/** The agent behind this connection NOW, or null (revoked, re-registered, rotated away, certificate expired). */
+/** The standby host behind this connection NOW, or null (removed, re-registered, rotated away, certificate expired). */
 export async function loadAuthed(conn: ChannelAuth, now: Date = new Date()): Promise<ChannelConsumer | null> {
   if (conn.notAfter.getTime() <= now.getTime()) return null;
-  const row = await prisma.certConsumer.findUnique({ where: { id: conn.consumerId }, select: { id: true, name: true, revokedAt: true, backendId: true, agentFingerprint: true, agentPrevFingerprint: true, standbyHost: { select: { id: true } } } });
-  if (!row || row.revokedAt || (!row.backendId && !row.standbyHost)) return null;
+  const row = await prisma.certConsumer.findUnique({ where: { id: conn.consumerId }, select: { id: true, name: true, revokedAt: true, agentFingerprint: true, agentPrevFingerprint: true, standbyHost: { select: { id: true } } } });
+  if (!row || row.revokedAt || !row.standbyHost) return null; // lot 3: a backend's former agent identity no longer acts
   const current = row.agentFingerprint === conn.fingerprint;
   if (!current && row.agentPrevFingerprint !== conn.fingerprint) return null;
   return { id: row.id, name: row.name, current };
 }
 
 function errorText(e: unknown): string {
-  if (e instanceof FrameError || e instanceof DeploymentError || e instanceof StandbyError) return e.message;
+  if (e instanceof FrameError || e instanceof StandbyError) return e.message;
   console.error('[Agent] request failed:', (e as Error).message);
   return 'internal error';
 }
@@ -63,23 +54,11 @@ async function rotate(consumerId: string, connectionFingerprint: string, csr: un
   return { certPem: signed.certPem };
 }
 
-async function updateStatus(consumerId: string, msg: Msg): Promise<void> {
-  const error = msg.ok === true ? null : (typeof msg.error === 'string' ? msg.error.slice(0, 500) : 'update failed');
-  // the order is over either way: no longer « pending » in the UI; a refusal or a rollback stays visible as the error
-  await prisma.certConsumer.update({ where: { id: consumerId }, data: { agentUpdateError: error, agentTargetVersion: null, agentTargetAt: null } });
-}
-
 async function handleRequest(consumer: ChannelConsumer, msg: Msg, connectionFingerprint: string): Promise<Record<string, unknown> | void> {
   switch (msg.type) {
     case 'rotate': return rotate(consumer.id, connectionFingerprint, msg.csr, consumer.current);
     case 'mirror-fetch': return mirrorFetch(consumer.id, msg.paths); // étape 5: standby hosts only
     case 'mirror-status': await mirrorStatus(consumer.id, { digest: msg.digest, ok: msg.ok, error: msg.error }); return;
-    case 'update-status': await updateStatus(consumer.id, msg); return;
-    case 'status':
-      await recordStatus(consumer.id, { deploymentId: msg.deploymentId, ok: msg.ok, error: msg.error, fingerprint: msg.fingerprint, notAfter: msg.notAfter });
-      if (msg.ok === true) syncAgentTransportSoon(); // brique 3 Part B: an installed certificate can drive its service's transport
-      if (typeof msg.deploymentId === 'string') notePushResult(msg.deploymentId, msg.ok === true, msg.fingerprint); // lot C3: CD backs off a failed push
-      return;
     default: throw new FrameError('unknown request');
   }
 }
@@ -110,13 +89,11 @@ async function touch(consumerId: string, hello?: Msg): Promise<void> {
   await prisma.certConsumer.update({ where: { id: consumerId }, data }).catch(() => {});
 }
 
-/** A freshly authenticated channel (its certificate matched an active agent). */
-export function serveChannel(ws: WebSocket, consumerId: string, fingerprint: string, notAfter: Date, certDer?: Buffer): void {
-  attach(consumerId, ws, recipientOf(certDer)); // lot E1: the CENTRAL key push is sealed to this connection's key
+/** A freshly authenticated channel (its certificate matched an active standby host). */
+export function serveChannel(ws: WebSocket, consumerId: string, fingerprint: string, notAfter: Date): void {
+  attach(consumerId, ws);
   const conn: ChannelAuth = { consumerId, fingerprint, notAfter };
   ws.on('message', (raw) => { onMessage(ws, conn, raw).catch((e) => console.error('[Agent] frame failed:', (e as Error).message)); });
-  pushConfig(consumerId)
-    .then(() => pushCertificates(consumerId)) // CENTRAL: whatever it does not hold yet
-    .catch((e) => console.error('[Agent] initial config not sent:', (e as Error).message));
+  ws.send(JSON.stringify({ type: 'config', deployments: [] })); // an empty desired state: never a deployment any more
   console.log(`[Agent] channel up for consumer ${consumerId}`);
 }

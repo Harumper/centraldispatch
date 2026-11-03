@@ -19,7 +19,6 @@
     "DELETE /api/users/:id",
     "DELETE /api/vpn/backends/:id",
     "GET /.well-known/acme-challenge/:token",
-    "GET /api/agent/services/:serviceId",
     "GET /api/auth/callback",
     "GET /api/auth/keycloak/config",
     "GET /api/auth/login",

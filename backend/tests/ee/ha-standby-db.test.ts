@@ -2,14 +2,16 @@
 /**
  * Étape 5 — standby hosts, REAL database (DELEGATION_DB_URL, throwaway; skipped otherwise), the real
  * agent port: a standby needs one-machine HA first; its agent gets the mirror manifest of ITS Master
- * and may fetch exactly those files; a backend's agent may fetch nothing (a Master's keys never reach
- * a backend); a path outside the closed list or the manifest is refused; mirror-status records the digest.
+ * and may fetch exactly those files; a path outside the closed list or the manifest is refused; mirror-status
+ * records the digest. Retrait de l'agent (lot 3): a backend's identity can no longer enroll nor open the
+ * channel (the port serves standby hosts only); a standby rotates its certificate over the channel.
  */
 import { describe, it, expect, beforeAll, afterAll, jest } from '@jest/globals';
 import { webcrypto } from 'node:crypto';
 import { request as httpsRequest, type Server as HttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import fs from 'node:fs';
+import { X509Certificate } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import * as x509 from '@peculiar/x509';
@@ -37,7 +39,6 @@ describeRealDb('étape 5 — standby hosts mirror their Master only (real databa
   let caPem: string;
   let masterId: string;
   const standby: { cert?: string; key?: string; consumerId?: string } = {};
-  const backendAgent: { cert?: string; key?: string } = {};
   let savedSettings: Record<string, unknown> | null = null;
 
   const post = (body: object) => new Promise<{ status: number; body: Record<string, string> }>((resolve, reject) => {
@@ -102,9 +103,6 @@ describeRealDb('étape 5 — standby hosts mirror their Master only (real databa
     const r = await addStandby({ masterId, name: `${T}-b` });
     caPem = r.registration.caPem;
     Object.assign(standby, await enroll(r.registration.consumerId, r.registration.nonce));
-    const backend = await prisma.backend.create({ data: { name: `${T}-web`, host: `${T}.lan` } });
-    const minted = await (await import('../../src/ee/agent/registrationService.js')).mint(backend.id);
-    Object.assign(backendAgent, await enroll(minted.consumerId, minted.nonce));
   });
 
   it('the standby receives ITS Master manifest and fetches exactly those files', async () => {
@@ -129,10 +127,27 @@ describeRealDb('étape 5 — standby hosts mirror their Master only (real databa
     ws.close();
   });
 
-  it("a backend's agent can fetch nothing of a Master's data plane", async () => {
-    const { ws, frames } = await open(backendAgent.cert, backendAgent.key);
-    expect(await request(ws, frames, { type: 'mirror-fetch', root: MASTER, paths: ['certs/cd/shop-abc.key'] })).toMatchObject({ ok: false, error: 'not a standby host' });
-    ws.close();
+  it("lot 3: a backend's former agent identity enrolls no more — its nonce refused like any other", async () => {
+    const backend = await prisma.backend.create({ data: { name: `${T}-web`, host: `${T}.lan` } });
+    const former = await prisma.certConsumer.create({ data: { name: `agent:${T}-web`, tokenHash: 'x', backendId: backend.id } });
+    const minted = await (await import('../../src/ee/agent/registrationService.js')).mintFor(former.id);
+    expect((await post({ token: minted.nonce, csr: (await keyAndCsr()).csr })).status).toBe(403);
+    expect((await prisma.certConsumer.findUniqueOrThrow({ where: { id: former.id } })).agentFingerprint).toBeNull();
+  });
+
+  it('rotation over the channel: refused from the previous certificate; the new one used → the old one never opens again', async () => {
+    const a = await open(standby.cert, standby.key);
+    const next = await keyAndCsr();
+    const rotated = await request(a.ws, a.frames, { type: 'rotate', csr: next.csr }) as { ok: boolean; certPem: string };
+    expect(rotated.ok).toBe(true);
+    expect(new X509Certificate(rotated.certPem).verify(new X509Certificate(caPem).publicKey)).toBe(true);
+    a.ws.close();
+    const overlap = await open(standby.cert, standby.key); // the answer could have been lost: the previous one still opens…
+    expect(await request(overlap.ws, overlap.frames, { type: 'rotate', csr: (await keyAndCsr()).csr })).toMatchObject({ ok: false, error: expect.stringMatching(/current client certificate only/) }); // …but cannot rotate
+    overlap.ws.close();
+    (await open(rotated.certPem, next.keyPem)).ws.close(); // the new one is used → the previous one is retired
+    await expect(open(standby.cert, standby.key)).rejects.toThrow('refused');
+    Object.assign(standby, { cert: rotated.certPem, key: next.keyPem });
   });
 
   it('lot C4: removing a standby host cuts its live channel and purges the identities interrupted additions left behind', async () => {

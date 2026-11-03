@@ -2,11 +2,10 @@
 /**
  * Lot UI-1 — the certificate inventory (read only): every IssuedCertificate with what the UI needs to
  * tell at a glance who holds the key and where TLS ends:
- *  - owner: CD's own edge, or a consumer — a backend agent ("Backend (agent)"), a Dispatcher identity,
- *    a standby host, another broker consumer;
- *  - cran: derived — a backend agent's certificate is BACKEND (no enum value: from its owner); else the
- *    most specific CD domain of its names gives the wish (tlsTermination) and where TLS ends now
- *    (tlsTerminationActive), a handover when they differ;
+ *  - owner: CD's own edge, or a consumer — a Dispatcher identity, a standby host, another consumer (retrait de
+ *    l'agent, lot 3: no backend agent any more — a former one's certificate reads as a consumer's);
+ *  - cran: derived — the most specific CD domain of its names gives the wish (tlsTermination) and where TLS
+ *    ends now (tlsTerminationActive), a handover when they differ;
  *  - state: EXPIRED, FAILING (renewFailures / lastError), RENEWING (a RENEW job queued or running),
  *    EXPIRING (< 30 days), VALID.
  * Names, dates and fingerprints only — never a key.
@@ -17,9 +16,9 @@ import { LETSENCRYPT_STAGING } from '../certSocle/certDirectory.js';
 import { RENEW_BEFORE_DAYS } from '../certSocle/certRenewal.js';
 
 export type CertState = 'EXPIRED' | 'FAILING' | 'RENEWING' | 'EXPIRING' | 'VALID';
-export type OwnerKind = 'CD' | 'AGENT' | 'DISPATCHER' | 'STANDBY' | 'CONSUMER';
-export type CranFilter = 'MASTER' | 'DISPATCHER' | 'BACKEND' | 'HANDOVER';
-export interface InventoryFilters { state?: CertState[]; expiringWithinDays?: number; cran?: CranFilter; owner?: 'CD' | 'CONSUMER' | 'AGENT'; sort?: 'expiry' | 'state' | 'name' }
+export type OwnerKind = 'CD' | 'DISPATCHER' | 'STANDBY' | 'CONSUMER';
+export type CranFilter = 'MASTER' | 'DISPATCHER' | 'HANDOVER';
+export interface InventoryFilters { state?: CertState[]; expiringWithinDays?: number; cran?: CranFilter; owner?: 'CD' | 'CONSUMER'; sort?: 'expiry' | 'state' | 'name' }
 
 const STATE_ORDER: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
 const DAY = 86_400_000;
@@ -42,7 +41,7 @@ function stateOf(r: Row, renewing: Set<string>, now: number): CertState {
 async function enrich(rows: Row[], now: Date) {
   const consumerIds = [...new Set(rows.map((r) => r.consumerId).filter((c): c is string => !!c))];
   const [consumers, domains, jobs] = await Promise.all([
-    consumerIds.length ? prisma.certConsumer.findMany({ where: { id: { in: consumerIds } }, select: { id: true, name: true, backendId: true, instanceId: true, standbyHost: { select: { id: true } } } }) : [],
+    consumerIds.length ? prisma.certConsumer.findMany({ where: { id: { in: consumerIds } }, select: { id: true, name: true, instanceId: true, standbyHost: { select: { id: true } } } }) : [],
     prisma.domain.findMany({ select: { id: true, name: true, tlsTermination: true, tlsTerminationActive: true } }),
     prisma.certJob.findMany({ where: { kind: 'RENEW', status: { in: ['PENDING', 'RUNNING'] } }, select: { payload: true } }),
   ]);
@@ -51,12 +50,10 @@ async function enrich(rows: Row[], now: Date) {
   const byName = new Map(domains.map((d) => [d.name.toLowerCase(), d]));
   return rows.map((r) => {
     const c = r.consumerId ? byConsumer.get(r.consumerId) : undefined;
-    const kind: OwnerKind = !r.consumerId ? 'CD' : c?.backendId ? 'AGENT' : c?.instanceId ? 'DISPATCHER' : c?.standbyHost ? 'STANDBY' : 'CONSUMER';
+    const kind: OwnerKind = !r.consumerId ? 'CD' : c?.instanceId ? 'DISPATCHER' : c?.standbyHost ? 'STANDBY' : 'CONSUMER';
     const owning = mostSpecificDomain(r.names[0] ?? '', domains.map((d) => d.name));
     const d = owning ? byName.get(owning) : undefined;
-    const cran = kind === 'AGENT'
-      ? { kind: 'BACKEND' as const, wish: null, active: null, handover: false, domain: null }
-      : { kind: (d?.tlsTerminationActive ?? null) as 'MASTER' | 'DISPATCHER' | null, wish: d?.tlsTermination ?? null, active: d?.tlsTerminationActive ?? null, handover: !!d && d.tlsTermination !== d.tlsTerminationActive, domain: d ? { id: d.id, name: d.name } : null };
+    const cran = { kind: (d?.tlsTerminationActive ?? null) as 'MASTER' | 'DISPATCHER' | null, wish: d?.tlsTermination ?? null, active: d?.tlsTerminationActive ?? null, handover: !!d && d.tlsTermination !== d.tlsTerminationActive, domain: d ? { id: d.id, name: d.name } : null };
     return {
       id: r.id, names: r.names, nameKey: r.nameKey, directory: r.directory, staging: r.directory === LETSENCRYPT_STAGING, challenge: r.challenge, custody: r.custody,
       owner: { kind, consumerId: r.consumerId, name: c?.name ?? null },
@@ -75,7 +72,6 @@ const matches = (row: InventoryRow, f: InventoryFilters): boolean => {
   if (f.cran && f.cran !== 'HANDOVER' && row.cran.kind !== f.cran) return false;
   if (f.owner === 'CD' && row.owner.kind !== 'CD') return false;
   if (f.owner === 'CONSUMER' && row.owner.kind === 'CD') return false;
-  if (f.owner === 'AGENT' && row.owner.kind !== 'AGENT') return false;
   return true;
 };
 

@@ -1,17 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * Vue transit TLS, lot T5 — the services list carries WHETHER a cert agent runs on each backend (its id only),
- * only when the agents are enabled (AGENT_ENABLED) AND their module is part of the edition; otherwise the plain
- * backend, as before. Never the agent's token hash, fingerprints or version.
+ * Retrait de l'agent (lot 3) — the services list reads the plain backend: no cert agent presence any more, even
+ * with AGENT_ENABLED set (the T5 include and its helper are gone).
  */
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 
-const presence = { value: true as unknown };
 const db = { service: { findMany: jest.fn(async (_a: unknown): Promise<unknown[]> => []) } };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: db, prisma: db }));
-jest.unstable_mockModule('../src/utils/backendAgentInclude.js', () => ({ backendInclude: () => presence.value }));
 jest.unstable_mockModule('../src/services/traefikService.js', () => ({ default: { autoApplyConfig: async () => ({}) } }));
 jest.unstable_mockModule('../src/routes/services/crud.js', () => ({ default: express.Router(), autoApplyForService: async () => {} }));
 jest.unstable_mockModule('../src/routes/services/backendHelpers.js', () => ({ cleanupOrphanEphemeralBackends: async () => 0 }));
@@ -22,14 +19,13 @@ const services = (await import('../src/routes/services/services.js')).default;
 const app = express(); app.use('/services', services);
 const backendArg = () => (db.service.findMany.mock.calls[db.service.findMany.mock.calls.length - 1][0] as { include: { backends: { include: { backend: unknown } } } }).include.backends.include.backend;
 
-describe('backend cert agent presence (T5)', () => {
+describe('no cert agent presence on the services list (retrait de l\'agent, lot 3)', () => {
   beforeEach(() => { db.service.findMany.mockClear(); delete process.env.AGENT_ENABLED; });
 
-  it('the services list passes it to the query: with the agents, the backend comes with its agent\'s id; without, as before', async () => {
-    presence.value = { include: { certAgent: { select: { id: true } } } };
+  it('the backend comes plain — with or without AGENT_ENABLED', async () => {
     await request(app).get('/services').expect(200);
-    expect(backendArg()).toEqual({ include: { certAgent: { select: { id: true } } } });
-    presence.value = true;
+    expect(backendArg()).toBe(true);
+    process.env.AGENT_ENABLED = 'true';
     await request(app).get('/services').expect(200);
     expect(backendArg()).toBe(true);
   });

@@ -7,8 +7,6 @@
  *
  *  - self:   own session / profile / preferences — every scoped account;
  *  - read:   perimeter-filtered reads (utils/scope.ts) — every scoped account;
- *  - agent: OPERATOR only — a backend's cert agent under the 1:1 rule (lot T6b: ee/agent/agentGuards.ts, FIRST in each
- *    chain; reads filtered to the agents it may manage);
  *  - write / deploy / delete: OPERATOR only. Each runs a perimeter guard BEFORE the handler
  *    (middleware/scopeGuards.ts on the `:id`, scopeBodyGuards.ts on what a creation references).
  *    `delete` entries vouch for the one `*:delete` permission the OPERATOR role lacks globally:
@@ -18,7 +16,7 @@
  */
 import { CLIENT_ALLOWLIST, type AllowEntry } from './clientAllowlist.js';
 
-export type Capability = 'self' | 'read' | 'write' | 'deploy' | 'delete' | 'agent';
+export type Capability = 'self' | 'read' | 'write' | 'deploy' | 'delete';
 export interface ScopedEntry extends AllowEntry { cap: Capability }
 
 const self = (method: AllowEntry['method'], path: string, why: string): ScopedEntry => ({ method, path, why, cap: 'self' });
@@ -68,17 +66,6 @@ export const SCOPED_ALLOWLIST: ScopedEntry[] = [
   { method: 'POST', path: '/api/services/:id/health', why: 'health-check of an exclusive service (operableService)', cap: 'deploy' },
   { method: 'POST', path: '/api/services/:id/backends/health', why: 'junction health of an exclusive service (scopedService)', cap: 'deploy' },
   { method: 'POST', path: '/api/services/:id/tls-probe', why: 'backend TLS probe of an exclusive service — a read-only measure, same SSRF guard (scopedService)', cap: 'deploy' },
-  // agent — lot T6b: the 1:1 rule (agentGuards: agentReader / agentByBackend / agentById first)
-  ...([
-    ['GET', '/api/agent/agents', 'its agents only (agentReader + filter)'], ['GET', '/api/agent/agents/:id', 'its agent (agentById)'],
-    ['GET', '/api/agent/releases', 'signed releases (agentReader)'], ['GET', '/api/agent/domain-coverage', 'its domains\' coverage, its agents only (agentReader + filter)'],
-    ['GET', '/api/agent/domain-coverage/:domainId', 'the same, one domain (agentReader + filter)'],
-    ['POST', '/api/agent/backends/:backendId/registration', 'enroll the agent of its exclusive backend (agentByBackend)'],
-    ['PUT', '/api/agent/agents/:id/domains', 'its agent\'s perimeter, its domains only (agentById + scopedPerimeterBody)'],
-    ['POST', '/api/agent/agents/:id/revoke', 'its agent (agentById)'], ['POST', '/api/agent/agents/:id/update', 'its agent (agentById)'],
-    ['POST', '/api/agent/agents/:id/deployments', 'its agent, a domain of its own (agentById + scopedDeploymentBody)'],
-    ['PUT', '/api/agent/agents/:id/deployments/:depId', 'the same (agentById + scopedDeploymentBody)'], ['DELETE', '/api/agent/agents/:id/deployments/:depId', 'its agent (agentById)'],
-  ] as const).map(([method, path, why]): ScopedEntry => ({ method, path, why, cap: 'agent' })),
   // delete — in scope and exclusive only; the cascade spares anything shared (utils/scopeCascade.ts)
   { method: 'DELETE', path: '/api/domains/:id', why: 'domain in scope + exclusive subtree (scopedDomain)', cap: 'delete', perm: 'domains:delete' },
   { method: 'DELETE', path: '/api/routes/:id', why: 'route in scope (scopedRoute)', cap: 'delete', perm: 'routes:delete' },
@@ -88,7 +75,7 @@ export const SCOPED_ALLOWLIST: ScopedEntry[] = [
 ];
 
 const VIEWER_CAPS: Capability[] = ['self', 'read'];
-const OPERATOR_CAPS: Capability[] = ['self', 'read', 'write', 'deploy', 'delete', 'agent'];
+const OPERATOR_CAPS: Capability[] = ['self', 'read', 'write', 'deploy', 'delete'];
 
 /** The entries a scoped account of this role may reach — none for any other role (fail-closed). */
 export function scopedAllowlistFor(role: string | null): ScopedEntry[] {

@@ -56,7 +56,7 @@ export default function CertificateDetail() {
       </section>
       <section className={card}>
         <h2 className={h2}>{t('detail.termination')}</h2>
-        <p className="text-sm text-content-secondary">{cert.cran.domain ? t('detail.terminationOf', { domain: cert.cran.domain.name }) : cert.cran.kind === 'BACKEND' ? t('detail.terminationBackend') : t('detail.terminationNone')}</p>
+        <p className="text-sm text-content-secondary">{cert.cran.domain ? t('detail.terminationOf', { domain: cert.cran.domain.name }) : t('detail.terminationNone')}</p>
         {cert.cran.domain && (isAdmin
           ? <Link to={tlsTerminationPath(cert.cran.domain.id)} className="text-sm text-link hover:text-link-hover" data-testid="cran-edit-link">{t('detail.changeOnDomain')}</Link>
           : <p className="text-xs text-content-muted" data-testid="cran-admin-only">{t('detail.adminOnly')}</p>)}

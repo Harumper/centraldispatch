@@ -1,7 +1,7 @@
 /**
  * Lot UI-1 — the certificate inventory against a REAL database (CERTS_DB_URL, throwaway; skipped
- * otherwise): owner (CD / backend agent / consumer), cran derived from the most specific domain (wish +
- * where TLS ends now → handover; an agent's certificate is BACKEND), state (expired, failing, renewing,
+ * otherwise): owner (CD / consumer — a former backend agent's identity reads as a consumer since the agent's
+ * removal, lot 3), cran derived from the most specific domain (wish + where TLS ends now → handover), state (expired, failing, renewing,
  * expiring, valid), filters and sort; the detail carries the issuance history and the remaining rate
  * limits; nothing exposes a key.
  */
@@ -68,14 +68,14 @@ describeRealDb('lot UI-1 — inventory, real database', dbUrl, () => {
     await prisma.$disconnect();
   });
 
-  it('owner, cran (wish / now / handover; BACKEND from an agent owner), state — and never a key', async () => {
+  it('owner, cran (wish / now / handover; a former agent identity = a consumer, no BACKEND rung), state — and never a key', async () => {
     const rows = mine(await svc.inventory({}, NOW));
     const by = (cid: string) => rows.find((r) => r.id === cid)!;
     expect(rows).toHaveLength(7);
     expect(by(id.valid)).toMatchObject({ state: 'VALID', owner: { kind: 'CD', consumerId: null }, custody: 'CENTRAL', cran: { kind: 'MASTER', wish: 'MASTER', active: 'MASTER', handover: false, domain: { name: `${T}.example.com` } } });
     expect(by(id.handover)).toMatchObject({ state: 'EXPIRING', cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: id.dHandover } } }); // the most specific domain wins
     expect(by(id.failing)).toMatchObject({ state: 'FAILING', renewFailures: 2, lastError: 'DNS problem' });
-    expect(by(id.agentCert)).toMatchObject({ owner: { kind: 'AGENT', consumerId: id.agent, name: `${T}-agent` }, cran: { kind: 'BACKEND', domain: null }, custody: 'ISOLATED' });
+    expect(by(id.agentCert)).toMatchObject({ owner: { kind: 'CONSUMER', consumerId: id.agent, name: `${T}-agent` }, cran: { kind: 'MASTER', domain: { name: `${T}.example.com` } }, custody: 'ISOLATED' }); // lot 3: no AGENT / BACKEND any more
     expect(by(id.consumerCert).owner.kind).toBe('CONSUMER');
     expect([by(id.expired).state, by(id.renewing).state]).toEqual(['EXPIRED', 'RENEWING']);
     expect(JSON.stringify(rows)).not.toContain('secret-never-sent');
@@ -87,8 +87,6 @@ describeRealDb('lot UI-1 — inventory, real database', dbUrl, () => {
     expect(await ids({ state: ['FAILING', 'EXPIRED'] })).toEqual([id.expired, id.failing]);
     expect(await ids({ expiringWithinDays: 30 })).toEqual([id.expired, id.failing, id.handover]);
     expect(await ids({ cran: 'HANDOVER' })).toEqual([id.handover]);
-    expect(await ids({ cran: 'BACKEND' })).toEqual([id.agentCert]);
-    expect(await ids({ owner: 'AGENT' })).toEqual([id.agentCert]);
     expect((await ids({ owner: 'CONSUMER' })).sort()).toEqual([id.agentCert, id.consumerCert].sort());
     expect(await ids({ owner: 'CD' })).not.toContain(id.agentCert);
     expect((await ids({ sort: 'state' })).slice(0, 3)).toEqual([id.expired, id.failing, id.renewing]);

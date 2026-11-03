@@ -14,11 +14,11 @@ export interface CertCheckRun { checked: number; statuses: Record<string, number
 
 /** Lot UI-1 — one certificate of the inventory: who holds the key (owner + custody), where TLS ends (cran), its state. */
 export type CertState = 'EXPIRED' | 'FAILING' | 'RENEWING' | 'EXPIRING' | 'VALID';
-export type OwnerKind = 'CD' | 'AGENT' | 'DISPATCHER' | 'STANDBY' | 'CONSUMER';
+export type OwnerKind = 'CD' | 'DISPATCHER' | 'STANDBY' | 'CONSUMER';
 export interface ManagedCertificate {
   id: string; names: string[]; nameKey: string; directory: string; staging: boolean; challenge: 'DNS01' | 'HTTP01'; custody: 'CENTRAL' | 'ISOLATED';
   owner: { kind: OwnerKind; consumerId: string | null; name: string | null };
-  cran: { kind: 'MASTER' | 'DISPATCHER' | 'BACKEND' | null; wish: 'MASTER' | 'DISPATCHER' | null; active: 'MASTER' | 'DISPATCHER' | null; handover: boolean; domain: { id: string; name: string } | null };
+  cran: { kind: 'MASTER' | 'DISPATCHER' | null; wish: 'MASTER' | 'DISPATCHER' | null; active: 'MASTER' | 'DISPATCHER' | null; handover: boolean; domain: { id: string; name: string } | null };
   state: CertState; notBefore: string; notAfter: string; daysLeft: number; fingerprint: string;
   renewFailures: number; lastError: string | null; nextAttemptAt: string | null; updatedAt: string;
 }
@@ -29,7 +29,7 @@ export interface CertificateDetail extends ManagedCertificate {
   rateLimit: { baseDomain: string; domainWeek: Quota; failedHour: Quota; consumerDay: Quota | null; blocked: string | null };
 }
 export interface Quota { used: number; limit: number; left: number }
-export interface InventoryFilters { state?: CertState[]; expiringWithinDays?: number; cran?: 'MASTER' | 'DISPATCHER' | 'BACKEND' | 'HANDOVER'; owner?: 'CD' | 'CONSUMER' | 'AGENT'; sort?: 'expiry' | 'state' | 'name' }
+export interface InventoryFilters { state?: CertState[]; expiringWithinDays?: number; cran?: 'MASTER' | 'DISPATCHER' | 'HANDOVER'; owner?: 'CD' | 'CONSUMER'; sort?: 'expiry' | 'state' | 'name' }
 /** What the live TLS probe returns (the same shape the domain « live certificate » panel shows). */
 export interface LiveProbe { ok: boolean; hostname: string; subject?: string; issuer?: string; validFrom?: string; validTo?: string; daysRemaining?: number; sans?: string[]; serialNumber?: string; error?: string }
 

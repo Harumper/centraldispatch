@@ -26,21 +26,21 @@ function Where() { const l = useLocation(); return <div data-testid="where">{l.p
 describe('Certificates (lot UI-1)', () => {
   beforeEach(() => { api.inventory.mockReset(); doms.list = []; });
 
-  it('one row per certificate: state, expiry, key location without a click, cran, owner — an agent reads « Backend (agent) »', async () => {
+  it('one row per certificate: state, expiry, key location without a click, cran, owner — a machine identity named (no agent any more, lot 3)', async () => {
     api.inventory.mockResolvedValue([
       aCert(),
-      aCert({ id: 'c2', names: ['api.client.example'], custody: 'ISOLATED', owner: { kind: 'AGENT', consumerId: 'k1', name: 'web-01' }, cran: { kind: 'BACKEND', wish: null, active: null, handover: false, domain: null }, state: 'EXPIRING', daysLeft: 12, staging: true }),
+      aCert({ id: 'c2', names: ['api.client.example'], custody: 'ISOLATED', owner: { kind: 'CONSUMER', consumerId: 'k1', name: 'web-01' }, cran: { kind: null, wish: null, active: null, handover: false, domain: null }, state: 'EXPIRING', daysLeft: 12, staging: true }),
     ]);
     renderIt();
-    const [cd, agent] = await rows();
+    const [cd, consumer] = await rows();
     expect(within(cd).getByTestId('cert-state-badge')).toHaveTextContent('Valid');
     expect(within(cd).getByTestId('key-location')).toHaveTextContent('Key held by CentralDispatch (encrypted)');
     expect(cd).toHaveTextContent('Master');
     expect(within(cd).getByRole('link')).toHaveAttribute('href', '/certificates/c1');
-    expect(within(agent).getByTestId('cert-state-badge')).toHaveTextContent('Expiring soon');
-    expect(within(agent).getByTestId('key-location')).toHaveTextContent('Key isolated on Backend (agent)');
-    expect(agent).toHaveTextContent('Backend (agent)');
-    expect(agent).toHaveTextContent(/staging/i); // the canvas' CertStateBadge, reused
+    expect(within(consumer).getByTestId('cert-state-badge')).toHaveTextContent('Expiring soon');
+    expect(within(consumer).getByTestId('key-location')).toHaveTextContent('Key isolated on Machine identity web-01');
+    expect(consumer).not.toHaveTextContent('agent');
+    expect(consumer).toHaveTextContent(/staging/i); // the canvas' CertStateBadge, reused
     expect(screen.queryByTestId('cran-handover')).toBeNull();
   });
 
@@ -156,9 +156,9 @@ describe('Certificates (lot UI-1)', () => {
     await userEvent.selectOptions(screen.getByLabelText('State'), 'FAILING');
     await userEvent.selectOptions(screen.getByLabelText('Expiry'), '7');
     await userEvent.selectOptions(screen.getByLabelText('TLS termination'), 'HANDOVER');
-    await userEvent.selectOptions(screen.getByLabelText('Owner'), 'AGENT');
+    await userEvent.selectOptions(screen.getByLabelText('Owner'), 'CONSUMER');
     await userEvent.selectOptions(screen.getByLabelText('Sort'), 'name');
-    await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'name', state: ['FAILING'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'AGENT' }));
+    await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'name', state: ['FAILING'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'CONSUMER' }));
     expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
   });
 

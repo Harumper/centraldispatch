@@ -15,7 +15,6 @@ const { SCOPED_ALLOWLIST, scopedAllowlistFor } = await import('../../src/ee/dele
 const { findClientEntry } = await import('../../src/ee/delegation/clientGate.js');
 const guards = await import('../../src/middleware/scopeGuards.js');
 const body = await import('../../src/middleware/scopeBodyGuards.js');
-const agentGuards = await import('../../src/ee/agent/agentGuards.js'); // lot T6b: the agent routes' 1:1 guards
 const denied: string[] = JSON.parse(readFileSync(new URL('./fixtures/scopedDeniedRoutes.json', import.meta.url), 'utf8')).denied;
 const key = (e: { method: string; path: string }) => `${e.method} ${e.path}`;
 const allowed = SCOPED_ALLOWLIST.map(key);
@@ -24,8 +23,7 @@ const GUESSED_ID = '5f0c2b1e-8a4d-4c1b-9e7f-2a6d3c8b9e01';
 const concrete = (path: string) => path.replace(/:[^/]+/g, GUESSED_ID);
 const chains = new Map<string, unknown[]>();
 const routes = await listAllRoutes((r, handlers) => chains.set(r, handlers));
-const ID_GUARDS = [guards.operableInstance, guards.operableService, guards.scopedDomain, guards.scopedRoute, guards.scopedService, guards.scopedBackend,
-  agentGuards.agentById, agentGuards.agentByBackend];
+const ID_GUARDS = [guards.operableInstance, guards.operableService, guards.scopedDomain, guards.scopedRoute, guards.scopedService, guards.scopedBackend];
 
 describe('scoped route inventory', () => {
   it('every mounted route is classified exactly once (a capability or explicitly refused)', () => {

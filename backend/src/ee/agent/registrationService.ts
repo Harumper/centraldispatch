@@ -1,21 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Backend cert agent (lot 6) — registration, on the model of the VPN throwaway enrollment: an admin
- * mints a one-time nonce for a Backend (only its SHA-256 is kept; 15 min; a new one supersedes the
- * previous), the agent generates its key ON the backend and sends nonce + CSR; CD signs a client
- * certificate bound to the backend's consumer. Single use, every refusal the same (no oracle). The
- * agent attaches to the existing Backend concept (LAN or VPN remote backend): one agent per backend,
- * identity = a CertConsumer with `backendId` (its broker perimeter, its revocation).
+ * Agent port — registration of a Master's standby host (étape 5), on the model of the VPN throwaway
+ * enrollment: an admin adds a standby host, which mints a one-time nonce (only its SHA-256 is kept;
+ * 15 min; a new one supersedes the previous); cd-agent generates its key ON the host and sends nonce + CSR;
+ * CD signs a client certificate bound to the standby's identity. Single use, every refusal the same (no
+ * oracle). Retrait de l'agent (lot 3): no backend agent any more — a nonce left for a backend's identity
+ * is refused like any other.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import prisma from '../../config/database.js';
-import { hashSecret, newSecret } from '../machineIdentity/identityToken.js';
 import { ensureAgentPki, signAgentCsr } from './agentPki.js';
 import { agentPort, REGISTRATION_TTL_MS } from './agentConstants.js';
 import { cut } from './agentRegistry.js';
 
 export class RegistrationRefused extends Error { constructor() { super('registration refused'); } }
-export class BackendNotFoundError extends Error {}
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 const NONCE = /^[A-Za-z0-9_-]{43}$/;
@@ -23,22 +21,9 @@ const NONCE = /^[A-Za-z0-9_-]{43}$/;
 /** Where agents dial CD (AGENT_PUBLIC_URL, else SERVER_HOST:AGENT_PORT). */
 export const agentPublicUrl = () => process.env.AGENT_PUBLIC_URL || `https://${process.env.SERVER_HOST || 'traefik-manager-api'}:${agentPort()}`;
 
-async function consumerFor(backend: { id: string; name: string }) {
-  const existing = await prisma.certConsumer.findUnique({ where: { backendId: backend.id }, select: { id: true } });
-  if (existing) return existing;
-  // the broker Basic secret is never used by an agent (it is authenticated by its certificate): a random, discarded one
-  return prisma.certConsumer.create({ data: { name: `agent:${backend.name}`, tokenHash: hashSecret(newSecret()), custody: 'CENTRAL', backendId: backend.id }, select: { id: true } });
-}
-
 export interface MintedRegistration { consumerId: string; url: string; caPem: string; nonce: string; expiresAt: Date; command: string }
 
-export async function mint(backendId: string): Promise<MintedRegistration> {
-  const backend = await prisma.backend.findUnique({ where: { id: backendId }, select: { id: true, name: true } });
-  if (!backend) throw new BackendNotFoundError(backendId);
-  return mintFor((await consumerFor(backend)).id);
-}
-
-/** A one-time registration for an existing agent identity (a backend's, or a Master standby host's — étape 5). */
+/** A one-time registration for a Master standby host's identity (étape 5). */
 export async function mintFor(consumerId: string): Promise<MintedRegistration> {
   const consumer = { id: consumerId };
   const { caCert } = await ensureAgentPki();
@@ -51,13 +36,14 @@ export async function mintFor(consumerId: string): Promise<MintedRegistration> {
   return { consumerId: consumer.id, url, caPem: caCert, nonce, expiresAt, command: `sudo cd-agent register --url ${url} --ca ${ca} --token ${nonce}` };
 }
 
-/** The agent's registration: nonce (single use) + CSR made on the backend → its client certificate. */
+/** The standby host's registration: nonce (single use) + CSR made on the host → its client certificate. */
 export async function register(body: { token?: unknown; csr?: unknown }): Promise<{ consumerId: string; certPem: string; caPem: string }> {
   const token = typeof body.token === 'string' ? body.token : '';
   const csr = typeof body.csr === 'string' ? body.csr : '';
   if (!NONCE.test(token) || csr.length > 8192) throw new RegistrationRefused();
-  const row = await prisma.agentRegistration.findUnique({ where: { nonceHash: sha256(token) } });
+  const row = await prisma.agentRegistration.findUnique({ where: { nonceHash: sha256(token) }, include: { consumer: { select: { standbyHost: { select: { id: true } } } } } });
   if (!row || row.status !== 'PENDING' || row.expiresAt <= new Date()) throw new RegistrationRefused();
+  if (!row.consumer.standbyHost) throw new RegistrationRefused(); // lot 3: a backend's former identity no longer enrolls
   const consumed = await prisma.agentRegistration.updateMany({ where: { id: row.id, status: 'PENDING' }, data: { status: 'USED', usedAt: new Date() } });
   if (consumed.count !== 1) throw new RegistrationRefused(); // raced: single use
   let signed: Awaited<ReturnType<typeof signAgentCsr>>;

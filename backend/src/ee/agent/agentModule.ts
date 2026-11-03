@@ -1,31 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Entry point of the opt-in backend cert agent module (lot 6) — imported by index.ts only when
- * AGENT_ENABLED=true. Admin API under /api/agent; the agents themselves dial the dedicated mTLS
- * port (agentServer.ts), started in the background.
+ * Entry point of the agent-port module — imported by index.ts only when AGENT_ENABLED=true. Retrait de
+ * l'agent (lot 3): no backend cert agent any more — no admin API (its router is empty) and no `certAgent`
+ * hook (certAgentHooks() stays null: the socle's two call sites are inert). What is left serves the standby
+ * hosts of multi-host HA only (registration + channel + mirror), until that goes too (lot 4).
  */
 import { Router } from 'express';
-import agentAdminRoutes from './agentAdminRoutes.js';
-import agentOpsRoutes from './agentOpsRoutes.js';
-import { pushCertificates, startCentralTick } from './centralService.js';
-import { startHousekeeping } from './agentHousekeeping.js';
-import type { CertAgentHooks } from '../../eeRegistry.js';
 import { startStandbySync } from '../masterHa/standby/standbySync.js';
 import { startAgentServer } from './agentServer.js';
 import { sweepRegistrations } from './registrationService.js';
 
 export const router = Router();
-router.use('/', agentAdminRoutes);
-router.use('/', agentOpsRoutes);
-
-/** Lot 6b: a CENTRAL certificate of an agent was stored by the socle (issuance or renewal) → push it. */
-export const certAgent: CertAgentHooks = { certificateStored: async (consumerId) => { await pushCertificates(consumerId); } };
 
 export function startBackground(): void {
   startAgentServer().catch((e) => console.error('[Agent] agent port not started:', (e as Error).message));
   setInterval(() => { sweepRegistrations().catch(() => {}); }, 60_000).unref();
-  startCentralTick();
-  startHousekeeping(); // lot C3: update orders without an answer expire
   startStandbySync(); // étape 5: data-plane mirror of the Masters' standby hosts
-  console.log('[Agent] Module enabled.');
+  console.log('[Agent] Module enabled (standby hosts only).');
 }

@@ -20,7 +20,7 @@ describe('useCertLayerState (lot UI-3a)', () => {
     vi.clearAllMocks(); localStorage.removeItem('canvas-cert-layer');
     api.getStatus.mockResolvedValue({ alive: true, state: { active: true, summary: { masterTlsSource: 'CD_FILES' } } });
     api.inventory.mockResolvedValue([
-      { id: 'c1', state: 'FAILING', challenge: 'HTTP01', owner: { kind: 'AGENT' }, cran: { domain: { id: 'd1', name: 'a' } } },
+      { id: 'c1', state: 'FAILING', challenge: 'HTTP01', owner: { kind: 'CONSUMER' }, cran: { domain: { id: 'd1', name: 'a' } } },
       { id: 'c4', state: 'VALID', challenge: 'DNS01', owner: { kind: 'CD' }, cran: { domain: { id: 'd1', name: 'a' } } },
       { id: 'c2', state: 'VALID', challenge: 'HTTP01', owner: { kind: 'CD' }, cran: { domain: { id: 'd2', name: 'b' } } },
       { id: 'c3', state: 'EXPIRED', challenge: 'DNS01', owner: { kind: 'CD' }, cran: { domain: null } },

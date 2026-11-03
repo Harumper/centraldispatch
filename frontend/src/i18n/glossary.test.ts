@@ -68,7 +68,5 @@ describe('glossary and vocabulary (lot IA-0a)', () => {
     expect(i18n.t('certificates:house.col.backend', { lng: 'en' })).toBe('Hop to the backend');
     expect(i18n.t('settings:subsections.certificates.emission', { lng: 'fr' })).toBe('Émission (réglages communs)');
     expect(i18n.t('certificates:house.axisA.emission', { lng: 'fr' })).toBe('Certificat de ce domaine');
-    expect(i18n.t('certificates:cran.BACKEND', { lng: 'fr' })).toBe("Backend : certificat de l'agent"); // lot IA-2b (A2): never a termination
-    expect(i18n.t('certificates:cran.BACKEND', { lng: 'en' })).toBe("Backend: agent's certificate");
   });
 });

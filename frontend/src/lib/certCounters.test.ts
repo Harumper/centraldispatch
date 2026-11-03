@@ -14,7 +14,7 @@ describe('certCounters', () => {
     expect(certCounters([c('VALID'), c('EXPIRING'), c('EXPIRING'), c('FAILING'), c('RENEWING')], 1, { sort: 'name' })).toEqual({ listed: 5, toRenew: 2, failing: 1, filtered: false });
   });
   it('a filter other than the sort → the counts are the filtered list\'s (said by `filtered`)', () => {
-    for (const f of [{ state: ['EXPIRING' as const] }, { expiringWithinDays: 7 }, { cran: 'MASTER' as const }, { owner: 'AGENT' as const }]) expect(certCounters([c('EXPIRING')], 0, f).filtered).toBe(true);
+    for (const f of [{ state: ['EXPIRING' as const] }, { expiringWithinDays: 7 }, { cran: 'MASTER' as const }, { owner: 'CONSUMER' as const }]) expect(certCounters([c('EXPIRING')], 0, f).filtered).toBe(true);
     expect(certCounters([c('EXPIRING')], 0, { sort: 'state' }).filtered).toBe(false);
   });
 });

@@ -36,14 +36,12 @@
   "cran": {
     "MASTER": "Master",
     "DISPATCHER": "Dispatcher",
-    "BACKEND": "Backend: agent's certificate",
     "unknown": "No domain",
     "handover": "to {{wish}}",
     "handoverTitle": "Handover in progress: {{wish}} wanted, TLS still ends on {{active}} (waiting for the certificate)"
   },
   "owner": {
     "CD": "CentralDispatch",
-    "AGENT": "Backend (agent)",
     "DISPATCHER": "Dispatcher",
     "STANDBY": "Standby host",
     "CONSUMER": "Machine identity {{name}}"
@@ -72,7 +70,6 @@
     "nextAttempt": "Next attempt: {{at}}",
     "termination": "TLS termination",
     "terminationOf": "Follows the domain {{domain}}.",
-    "terminationBackend": "Certificate installed by an agent on the backend: it encrypts the hop to the backend; the public TLS is still terminated by the Master or the Dispatcher.",
     "terminationNone": "No CentralDispatch domain covers these names.",
     "changeOnDomain": "Change termination and custody on the domain",
     "adminOnly": "Termination and custody are reserved to administrators (read only).",

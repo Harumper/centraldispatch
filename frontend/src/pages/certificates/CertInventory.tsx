@@ -21,8 +21,8 @@ import { certCounters } from '../../lib/certCounters';
 import RenewButton from './RenewButton';
 
 const STATES: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
-/** Lot IA-0b: the owners the server filters (CD / every machine identity / backend agents) and the two narrowed here. */
-const OWNERS = ['CD', 'CONSUMER', 'AGENT', 'DISPATCHER', 'STANDBY'] as const;
+/** Lot IA-0b: the owners the server filters (CD / every machine identity) and the two narrowed here. */
+const OWNERS = ['CD', 'CONSUMER', 'DISPATCHER', 'STANDBY'] as const;
 type OwnerChoice = (typeof OWNERS)[number];
 const LOCAL_OWNERS: ReadonlySet<OwnerKind> = new Set(['DISPATCHER', 'STANDBY']);
 // Lot 3: condensed filters — two per row on a narrow screen, one line when there is room (never a page scroll).
@@ -92,7 +92,7 @@ export default function CertInventory() {
         </select>
         <select aria-label={t('filters.cran')} className={select} value={filters.cran ?? ''} onChange={(e) => set('cran', e.target.value as InventoryFilters['cran'] | '')}>
           <option value="">{t('filters.anyCran')}</option>
-          {(['MASTER', 'DISPATCHER', 'BACKEND', 'HANDOVER'] as const).map((c) => <option key={c} value={c}>{c === 'HANDOVER' ? t('filters.handover') : t(`cran.${c}`)}</option>)}
+          {(['MASTER', 'DISPATCHER', 'HANDOVER'] as const).map((c) => <option key={c} value={c}>{c === 'HANDOVER' ? t('filters.handover') : t(`cran.${c}`)}</option>)}
         </select>
         <select aria-label={t('filters.owner')} className={select} value={ownerKind ?? filters.owner ?? ''} onChange={(e) => setOwner(e.target.value as OwnerChoice | '')}>
           <option value="">{t('filters.anyOwner')}</option>

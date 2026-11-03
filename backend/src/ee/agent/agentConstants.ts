@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Backend cert agent (lot 6) — constants. The agent channel is its OWN listener (mTLS, outbound from
- * the backend), apart from the VPN and from the UI's nginx: control and certificates keep flowing
- * when the VPN is down.
+ * Agent port — constants. The channel is its OWN listener (mTLS, outbound from the standby host), apart
+ * from the VPN and from the UI's nginx (lot 3 of the agent's removal: standby hosts only, until lot 4).
  */
 import os from 'node:os';
 
@@ -19,7 +18,5 @@ export const REGISTRATION_TTL_MS = 15 * 60_000;
 export const CLIENT_CERT_DAYS = 365;
 export const SERVER_CERT_DAYS = 825;
 export const CA_YEARS = 10;
-/** An agent silent for longer is shown stale (it pings every 30 s). */
-export const STALE_AFTER_MS = 90_000;
 /** URI SAN of an agent's client certificate — its identity (the consumer id). */
 export const agentUri = (consumerId: string) => `urn:centraldispatch:agent:${consumerId}`;
