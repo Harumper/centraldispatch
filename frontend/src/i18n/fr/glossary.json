@@ -47,7 +47,7 @@
     },
     "agent": {
       "label": "Agent de certificats (retiré)",
-      "def": "Retiré le 3 novembre 2026 (retrait de l'agent, lots 1 à 5). Il était installé sur un backend pour recevoir et installer le certificat de ses noms. Le TLS public est terminé par le Master ou le Dispatcher, ou par le backend lui-même en passthrough (cible Backend, sans agent)."
+      "def": "Retiré le 3 novembre 2026 (retrait de l'agent, lots 1 à 5). Il était installé sur un backend pour recevoir et installer le certificat de ses noms. Le TLS public est terminé par le Master ou le Dispatcher."
     },
     "machineIdentity": {
       "label": "Identité machine",

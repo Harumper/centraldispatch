@@ -605,9 +605,6 @@ model Route {
   middlewares     Json        @default("[]")
 
   tlsEnabled      Boolean     @default(true)
-  // Lot passthrough (option B): the BACKEND terminates this host's public TLS (TCP router, HostSNI + tls.passthrough on
-  // :443 of the terminating instance). Orthogonal to Domain.tlsTermination (never a value of it); off by default.
-  tlsPassthrough  Boolean     @default(false)
   brandAllErrors  Boolean     @default(false) // branded error page for ALL errors (4xx too) — websites only
   certResolver    String      @default("letsencrypt")
 

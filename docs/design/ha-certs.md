@@ -5,9 +5,9 @@ chaque lot s'y réfère.
 
 > **Note de retrait — 3 novembre 2026 (retrait de l'agent, lots 1 à 5).** L'**agent de certificats** `cd-agent` et la
 > **HA multi-hôte** (hôtes de secours, étape 5) décrits ci-dessous ont été **retirés** : plus de dépôt de certificat sur
-> un backend, plus de port mTLS 4245, plus de canal ni de miroir, plus de releases signées ni de code Go. Le cas « le
-> backend termine le TLS » est le **passthrough**, désormais dans le cœur (cible « Backend » de la terminaison, sans
-> agent). La **HA sur une machine** (répliques derrière l'edge HAProxy) reste inchangée. Le hook `certAgentHooks()` du
+> un backend, plus de port mTLS 4245, plus de canal ni de miroir, plus de releases signées ni de code Go. La terminaison
+> « Backend » (passthrough) est retirée elle aussi (lots A à C, 4 novembre 2026) : CentralDispatch termine le TLS public
+> au Master ou au Dispatcher, point. La **HA sur une machine** (répliques derrière l'edge HAProxy) reste inchangée. Le hook `certAgentHooks()` du
 > socle reste défini et inerte. Les tables `agent_deployments`, `agent_registrations`, `agent_pki` et `ha_standby_hosts`
 > sont supprimées (migration `20261115000000`, lot 6) ; `CertConsumer` et ses colonnes agent restent, inertes. Ces
 > passages sont conservés comme **historique de conception**.

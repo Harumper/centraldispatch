@@ -47,7 +47,7 @@
     },
     "agent": {
       "label": "Certificate agent (removed)",
-      "def": "Removed on November 3, 2026 (agent removal, lots 1 to 5). It was installed on a backend to receive and install the certificate of its names. The public TLS is ended by the Master or the Dispatcher, or by the backend itself in passthrough (Backend target, no agent)."
+      "def": "Removed on November 3, 2026 (agent removal, lots 1 to 5). It was installed on a backend to receive and install the certificate of its names. The public TLS is ended by the Master or the Dispatcher."
     },
     "machineIdentity": {
       "label": "Machine identity",
