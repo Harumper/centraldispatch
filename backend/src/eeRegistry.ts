@@ -74,11 +74,6 @@ export interface BrokerIdentityState {
   lastAuthFailure: string | null;
 }
 
-/** Backend cert agents (lot 6b) — kept as an inert seam since the agent's removal (lots 3-4): no module registers it, certAgentHooks() is null. */
-export interface CertAgentHooks {
-  certificateStored(consumerId: string): Promise<void>;
-}
-
 export interface ModuleExports {
   router: Router;
   /** Mounted under the module prefix, WITHOUT session auth, before its router. */
@@ -89,14 +84,12 @@ export interface ModuleExports {
   delegation?: DelegationHooks;
   masterHa?: MasterHaHooks;
   certBroker?: CertBrokerHooks;
-  certAgent?: CertAgentHooks;
 }
 
 const loaded = new Set<EeModuleName>();
 let delegation: DelegationHooks | null = null;
 let masterHa: MasterHaHooks | null = null;
 let certBroker: CertBrokerHooks | null = null;
-let certAgent: CertAgentHooks | null = null;
 
 /** Load a Pro module; null when it is not part of this edition (ee/ absent). */
 export async function loadEeModule(name: EeModuleName): Promise<ModuleExports | null> {
@@ -107,7 +100,6 @@ export async function loadEeModule(name: EeModuleName): Promise<ModuleExports | 
     if (mod.delegation) delegation = mod.delegation;
     if (mod.masterHa) masterHa = mod.masterHa;
     if (mod.certBroker) certBroker = mod.certBroker;
-    if (mod.certAgent) certAgent = mod.certAgent;
     return mod;
   } catch (error) {
     const e = error as { code?: string; message?: string };
@@ -132,9 +124,6 @@ export const certBrokerHooks = (): CertBrokerHooks | null => certBroker;
 /** Tests (and only tests) wire the cert broker hooks without going through loadEeModule. */
 export function registerCertBrokerHooks(hooks: CertBrokerHooks | null): void { certBroker = hooks; }
 
-/** Backend cert agent hooks; null in the core edition (no agent). */
-export const certAgentHooks = (): CertAgentHooks | null => certAgent;
-export function registerCertAgentHooks(hooks: CertAgentHooks | null): void { certAgent = hooks; }
 
 /** Tests (and only tests) wire the delegation hooks without going through loadEeModule. */
 export function registerDelegationHooks(hooks: DelegationHooks | null): void {

@@ -2,14 +2,13 @@
 /**
  * Lot CM — what the API still does around certificates, the engine being in the cert-manager:
  *  - follow what it stored: a CENTRAL certificate issued or renewed → the Dispatchers terminating
- *    CENTRAL domains regenerate (Docker and the config generation live in the API) and the agent of
- *    its consumer gets it (the agent channel lives in the API — lot 6b's certificateStored hook);
+ *    CENTRAL domains regenerate (Docker and the config generation live in the API) — lot D1: no agent
+ *    push any more (its hook left with the agent);
  *  - watch it: needed (issuer on, or a Master in files mode) but silent → loud alert, once per outage.
- * No issuance, no renewal, no /certs write here. At start nothing is replayed: an agent receives its
- * whole desired config on connect and the start-up reconcile regenerates the Dispatchers.
+ * No issuance, no renewal, no /certs write here. At start nothing is replayed: the start-up reconcile
+ * regenerates the Dispatchers.
  */
 import prisma from '../../config/database.js';
-import { certAgentHooks } from '../../eeRegistry.js';
 import { issuerEnabled } from '../certSocle/certDirectory.js';
 import { refreshDispatcherTls } from '../traefik/dispatcherTls/refresh.js';
 import { notifyCertificateRenewalFailed } from '../notification/eventNotifiers.js';
@@ -20,15 +19,12 @@ let since = new Date();
 let outage = false;
 let timer: ReturnType<typeof setInterval> | null = null;
 
-/** Certificates stored since the last pass → Dispatchers and agents follow. */
+/** Certificates stored since the last pass → the Dispatchers follow. */
 export async function followStored(): Promise<number> {
-  const changed = await prisma.issuedCertificate.findMany({ where: { custody: 'CENTRAL', updatedAt: { gt: since } }, select: { consumerId: true, updatedAt: true } });
+  const changed = await prisma.issuedCertificate.findMany({ where: { custody: 'CENTRAL', updatedAt: { gt: since } }, select: { updatedAt: true } });
   if (!changed.length) return 0;
   since = new Date(Math.max(...changed.map((c) => c.updatedAt.getTime())));
   await refreshDispatcherTls().catch((e) => console.error('[CertFollower] Dispatcher refresh failed:', (e as Error).message));
-  for (const consumerId of new Set(changed.map((c) => c.consumerId).filter((c): c is string => !!c))) {
-    await certAgentHooks()?.certificateStored(consumerId).catch((e) => console.error('[CertFollower] agent push failed:', (e as Error).message));
-  }
   return changed.length;
 }
 

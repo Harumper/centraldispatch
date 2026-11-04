@@ -23,7 +23,6 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
 } }));
 const refreshed: number[] = [];
 jest.unstable_mockModule('../src/services/traefik/dispatcherTls/refresh.js', () => ({ refreshDispatcherTls: async () => { refreshed.push(1); return 1; } }));
-const pushed: string[] = [];
 const alerts: string[] = [];
 const NOTIFIERS = ['notifyLocalDnsBlockerMissing', 'notifyLocalDnsLeak', 'notifyLocalDnsDown', 'notifyContainerUpdateAvailable', 'notifyContainerUpdated', 'notifyContainerStopped', 'notifyContainerStarted', 'notifyCertificateExpiring', 'notifyCertificateDefaultServed', 'notifyCertificateRenewed', 'notifyCertificateRenewalFailed', 'notifyBackupCompleted', 'notifyBackupFailed', 'notifyServiceUnhealthy', 'notifyServiceRecovered', 'notifySystemError'];
 jest.unstable_mockModule('../src/services/notification/eventNotifiers.js', () => ({
@@ -31,13 +30,11 @@ jest.unstable_mockModule('../src/services/notification/eventNotifiers.js', () =>
   notifyCertificateRenewalFailed: async (n: string) => { alerts.push(n); },
 }));
 
-const { registerCertAgentHooks } = await import('../src/eeRegistry.js');
-registerCertAgentHooks({ certificateStored: async (id: string) => { pushed.push(id); } } as never); // the lot 6b hook, as the agent module registers it
 const { initScheduler, stopScheduler } = await import('../src/services/schedulerService.js');
 const { CERT_RENEWAL_CRON, CERT_MISSING_CRON } = await import('../src/services/scheduler/certRenewalTask.js');
 const { followStored, watchCertManager, startCertFollower, stopCertFollower } = await import('../src/services/certManager/certFollower.js');
 
-beforeEach(() => { scheduled.length = 0; refreshed.length = 0; pushed.length = 0; alerts.length = 0; process.env.EXP02_WILDCARD_ISSUER = '1'; jest.spyOn(console, 'log').mockImplementation(() => {}); });
+beforeEach(() => { scheduled.length = 0; refreshed.length = 0; alerts.length = 0; process.env.EXP02_WILDCARD_ISSUER = '1'; jest.spyOn(console, 'log').mockImplementation(() => {}); });
 afterEach(() => { stopScheduler(); stopCertFollower(); process.env.CERT_ENGINE = 'local'; delete process.env.EXP02_WILDCARD_ISSUER; jest.restoreAllMocks(); });
 
 describe('lot CM — no certificate engine in the API', () => {
@@ -55,11 +52,11 @@ describe('lot CM — no certificate engine in the API', () => {
 });
 
 describe('lot CM — the API follows the cert-manager', () => {
-  it('a stored CENTRAL certificate → Dispatchers regenerated, its consumer\'s agent pushed — once', async () => {
+  it('a stored CENTRAL certificate → Dispatchers regenerated — once (lot D1: no agent push any more)', async () => {
     startCertFollower(); stopCertFollower(); // sets the starting point
     db.certs = [{ consumerId: null, updatedAt: new Date(Date.now() + 1000) }, { consumerId: 'agent-1', updatedAt: new Date(Date.now() + 2000) }];
     expect(await followStored()).toBe(2);
-    expect([refreshed.length, pushed]).toEqual([1, ['agent-1']]);
+    expect(refreshed.length).toBe(1);
     expect(await followStored()).toBe(0); // already followed
   });
   it('needed (issuer on) and silent → one alert per outage; not needed → silent', async () => {

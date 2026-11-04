@@ -16,7 +16,6 @@ import { buildDnsPort } from './dnsPort.js';
 import { prismaHttp01Port } from './http01.js';
 import { refreshMasterTls } from './master/masterTls.js';
 import { refreshDispatcherTls } from '../traefik/dispatcherTls/refresh.js';
-import { certAgentHooks } from '../../eeRegistry.js';
 import { withIssuanceLock } from './issuanceLock.js';
 import { engineLocal, isCertManager } from '../certManager/role.js';
 import { enqueueCertJob, waitForJob } from '../certManager/certJobs.js';
@@ -95,9 +94,8 @@ async function issueLocked(req: IssueRequest, deps: IssuanceDeps, k: { directory
   await logAttempt({ nameKey, baseDomain, directory, consumerId, ok: true });
   // Lot 2: a Master serving CD's certificates picks the new one up (new file name → tls.yml → hot reload).
   await refreshMasterTls().catch((e) => console.error('[Certs] Master tls.yml refresh failed:', (e as Error).message));
-  if (!isCertManager()) { // lot CM: in the cert-manager these follow from the API (certFollower.ts: Docker and the agent channel live there)
+  if (!isCertManager()) { // lot CM: in the cert-manager this follows from the API (certFollower.ts: Docker lives there)
     await refreshDispatcherTls().catch((e) => console.error('[Certs] Dispatcher refresh failed:', (e as Error).message)); // lot 5: CENTRAL Dispatchers
-    if (consumerId && custody === 'CENTRAL') await certAgentHooks()?.certificateStored(consumerId).catch((e) => console.error('[Certs] agent push failed:', (e as Error).message)); // lot 6b
   }
   console.log(`[Certs] issued ${nameKey} (${challenge}, ${custody}) until ${row.notAfter.toISOString()} — ${directory}`);
   return summary(row);
