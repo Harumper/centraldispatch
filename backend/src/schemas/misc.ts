@@ -37,7 +37,3 @@ export const BulkCreateRoutesSchema = z.object({
   domainId: z.guid(),
   routes: z.array(BulkRouteEntry).min(1).max(200),
 }).strict();
-
-export const CreateDefaultEntryPointsBodySchema = z.object({
-  force: z.boolean().optional(),
-}).strict();

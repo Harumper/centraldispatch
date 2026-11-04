@@ -93,7 +93,3 @@ export function startBackendReachabilitySweep(): void {
   timer = setInterval(() => { void tick(); }, BACKEND_SWEEP_INTERVAL_MS);
   console.log(`[BackendReachability] Host reachability sweep every ${BACKEND_SWEEP_INTERVAL_MS / 60_000} min`);
 }
-
-export function stopBackendReachabilitySweep(): void {
-  if (timer) { clearInterval(timer); timer = null; }
-}

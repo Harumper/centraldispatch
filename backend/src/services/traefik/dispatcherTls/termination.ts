@@ -59,9 +59,6 @@ export const fullyAtDispatcher = (child: { wafEnabled?: boolean | null }, domain
 export const preparingAtDispatcher = (child: { wafEnabled?: boolean | null }, domain: TerminationDomain): boolean =>
   eligible(child, domain) && wanted(domain) && !active(domain);
 
-/** Is a handover in progress for this domain (wish ≠ where TLS ends now)? */
-export const handoverPending = (domain: TerminationDomain): boolean => wanted(domain) !== active(domain);
-
 /** Dispatcher side: is `instance` (an internal dispatcher) ready to end this domain's TLS — wished or active? */
 export const terminatesAtDispatcher = (instance: InstanceLike, domain: TerminationDomain): boolean =>
   internalDispatcher(instance) && eligible(instance, domain) && (wanted(domain) || active(domain));

@@ -308,7 +308,7 @@ services:
     container_name: traefik-manager-vpn-enroll
     restart: unless-stopped
     network_mode: host # it binds the CD node's VPN address only (4243 phase 2), never 0.0.0.0
-    user: "2000:2000" # the API's uid — the owner of the 0660 phase-2 / broker sockets
+    user: "2000:2000" # the API's uid — the owner of the 0660 phase-2 socket
     entrypoint: ["node", "dist/ee/vpn/enrollRelay.js"]
     working_dir: /app
     environment:

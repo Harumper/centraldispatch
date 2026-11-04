@@ -11,8 +11,6 @@ const TransportSchema = z.enum(['TCP', 'UDP']);
 // Previously a hand-written z.enum(['HTTP','TCP','UDP']) where 'TCP'/'UDP' were
 // not even valid DB values, so HTTPS / *_PASSTHROUGH 400'd.
 const RoutingModeSchema = z.nativeEnum(RoutingMode);
-const WafModeSchema = z.enum(['BLOCK', 'DETECT']);
-const WafLevelSchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'PARANOID']);
 
 // respondingTimeouts in seconds, 0 = unlimited (Traefik semantics), capped at 24h.
 const TimeoutSeconds = z.number().int().min(0).max(86400);
@@ -33,16 +31,6 @@ export const CreateEntryPointSchema = z.object({
 }).strict();
 
 export const UpdateEntryPointSchema = CreateEntryPointSchema.partial().strict();
-
-export const CreateDefaultEntryPointsSchema = z.object({
-  force: z.boolean().optional(),
-}).strict().optional();
-
-export const UpdateWafSettingsSchema = z.object({
-  wafMode: WafModeSchema.optional(),
-  wafLevel: WafLevelSchema.optional(),
-  wafEnabled: z.boolean().optional(),
-}).strict();
 
 // ModSecurity target: COLLECTION or COLLECTION:name (e.g. ARGS, ARGS:code,
 // REQUEST_COOKIES:session). Constrained so it can't break out of the generated

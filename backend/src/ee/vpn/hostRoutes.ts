@@ -5,7 +5,7 @@
  */
 import { promises as fs } from 'fs';
 import { HOST_ROUTE_FILE } from './vpnConstants.js';
-import { formatCidr, type Cidr } from './cidr.js';
+import { type Cidr } from './cidr.js';
 
 export interface HostRoute { iface: string; cidr: Cidr }
 
@@ -34,8 +34,4 @@ export async function readHostRoutes(file = HOST_ROUTE_FILE): Promise<HostRoute[
   } catch {
     return null;
   }
-}
-
-export function describeRoute(r: HostRoute): string {
-  return `${formatCidr(r.cidr)} (${r.iface})`;
 }

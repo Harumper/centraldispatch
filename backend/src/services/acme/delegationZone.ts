@@ -15,7 +15,6 @@ export type ZoneVerification =
   | { status: 'not-in-account'; zones: string[] }
   | { status: 'unverified'; reason: string };
 
-export const ZONE_PATTERN = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 export const DEFAULT_ZONE_CHECK_TIMEOUT_MS = 8_000;
 
 export function normalizeZone(zone: string): string {

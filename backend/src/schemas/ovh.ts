@@ -61,10 +61,6 @@ export function foreignFields(provider: string, body: Record<string, unknown>): 
   return Object.keys(body).filter(k => all.includes(k) && !own.includes(k) && body[k] !== undefined);
 }
 
-// Backward-compatible names
-export const CreateOvhCredentialSchema = CreateDnsCredentialBodySchema;
-export const UpdateOvhCredentialSchema = UpdateDnsCredentialSchema;
-
 export const DnsRecordTypeSchema = z.enum(['A', 'AAAA', 'CNAME', 'TXT', 'MX', 'SRV', 'NS', 'PTR', 'CAA']);
 
 export const CreateDnsRecordSchema = z.object({

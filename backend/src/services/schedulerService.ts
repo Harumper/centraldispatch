@@ -126,11 +126,6 @@ export async function initScheduler(): Promise<void> {
   console.log('Scheduler initialized');
 }
 
-/** Public hook so the settings route can force a reload after writes. */
-export async function reloadScheduler(): Promise<void> {
-  await applyDynamicSchedules();
-}
-
 /**
  * Initialize or restart the container update task based on DB config
  */
