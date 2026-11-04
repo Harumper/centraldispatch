@@ -35,8 +35,6 @@ const CreateDomainBase = z.object({
   wildcardSans: z.array(DomainName.or(z.string().regex(/^\*\./))).max(16).optional(),
   /** DynHost (OVH_API) credential — L3 name; `ovhCredentialId` still accepted (preprocessed). */
   dnsCredentialId: z.guid().nullable().optional(),
-  /** L3 direct issuance: this DNS_WILDCARD public domain issues its own certificates with this credential. */
-  acmeCredentialId: z.guid().nullable().optional(),
   positionX: z.number().optional(),
   positionY: z.number().optional(),
 }).strict();

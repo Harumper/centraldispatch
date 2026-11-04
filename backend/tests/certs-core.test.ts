@@ -1,5 +1,5 @@
 /**
- * Certificate socle (lot 1) — the pure parts: name sets, where a DNS-01 TXT goes (direct / hub /
+ * Certificate socle (lot 1) — the pure parts: name sets, where a DNS-01 TXT goes (hub /
  * CNAME delegation), the issuance ORDER (locate everything before writing, cleanup on success
  * and failure, bounded propagation), the ACME directory gate (production only on the literal),
  * and the plan derived from the CD domains.
@@ -30,7 +30,6 @@ describe('name sets', () => {
 
 describe('where a DNS-01 TXT goes', () => {
   const deps = (o: Partial<LocateDeps> = {}): LocateDeps => ({
-    domainFor: async (n) => (n.endsWith('direct.fr') ? { name: 'direct.fr', acmeCredentialId: 'cf-1' } : null),
     hubCredentialId: 'ovh-hub',
     zonesOf: async (id) => (id === 'ovh-hub' ? ['example.test', 'hub.example.test'] : ['direct.fr']),
     cnameOf: async (fqdn) => (fqdn === '_acme-challenge.foreign.org' ? '_acme-challenge.hub.example.test.' : null),
@@ -40,8 +39,8 @@ describe('where a DNS-01 TXT goes', () => {
     expect(zoneHolding('_acme-challenge.a.hub.example.test', ['example.test', 'hub.example.test'])).toBe('hub.example.test');
     expect(zoneHolding('x.other.org', ['example.test'])).toBeNull();
   });
-  it('direct (the domain\'s own credential), hub (a hub zone), delegation (written AT the CNAME target)', async () => {
-    expect(await locateTxtTarget('*.shop.direct.fr', deps())).toEqual({ record: '_acme-challenge.shop.direct.fr', fqdn: '_acme-challenge.shop.direct.fr', zone: 'direct.fr', credentialId: 'cf-1', via: 'direct' });
+  it('hub (a hub zone), delegation (written AT the CNAME target) — lot D3: no « direct » branch any more', async () => {
+    await expect(locateTxtTarget('*.shop.direct.fr', deps())).rejects.toThrow(/not in a zone of the hub credential/); // a former direct domain: the hub path only
     expect(await locateTxtTarget('app.example.test', deps())).toMatchObject({ fqdn: '_acme-challenge.app.example.test', zone: 'example.test', credentialId: 'ovh-hub', via: 'hub' });
     expect(await locateTxtTarget('foreign.org', deps())).toEqual({ record: '_acme-challenge.foreign.org', fqdn: '_acme-challenge.hub.example.test', zone: 'hub.example.test', credentialId: 'ovh-hub', via: 'delegation' });
   });
@@ -68,12 +67,10 @@ describe('where a DNS-01 TXT goes', () => {
     expect(await locateTxtTarget('a.org', chain(null))).toMatchObject({ fqdn: '_acme-challenge.relay.example.test', via: 'delegation' });
     await expect(locateTxtTarget('a.org', chain('www.example.test'))).rejects.toThrow(/itself a CNAME to www\.example\.test \(not a delegation endpoint\)/);
   });
-  it('lot A — a domain with its OWN credential and a CNAME: its target in its zones → the direct credential; else in the hub → the hub; else a clear error', async () => {
-    const own = deps({ zonesOf: async (id) => (id === 'cf-1' ? ['direct.fr', 'acme-direct.fr'] : ['example.test', 'hub.example.test']), cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.acme-direct.fr' : null) });
-    expect(await locateTxtTarget('*.shop.direct.fr', own)).toEqual({ record: '_acme-challenge.shop.direct.fr', fqdn: '_acme-challenge.acme-direct.fr', zone: 'acme-direct.fr', credentialId: 'cf-1', via: 'delegation' });
+  it('lot A — a CNAME: its target in the hub zones → the hub; else a clear error (lot D3: never a domain\'s own credential)', async () => {
     const toHub = deps({ cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.hub.example.test' : null) });
     expect(await locateTxtTarget('shop.direct.fr', toHub)).toMatchObject({ fqdn: '_acme-challenge.hub.example.test', credentialId: 'ovh-hub', via: 'delegation' });
-    await expect(locateTxtTarget('shop.direct.fr', deps({ cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.elsewhere.net' : null) }))).rejects.toThrow(/outside every zone of the domain's own and the hub credentials/);
+    await expect(locateTxtTarget('shop.direct.fr', deps({ cnameOf: async (f) => (f === '_acme-challenge.shop.direct.fr' ? '_acme-challenge.elsewhere.net' : null) }))).rejects.toThrow(/outside every zone of the hub credential/);
   });
   it('no DNS-01 path → a clear error (no credential, not delegated, delegated outside the hub)', async () => {
     await expect(locateTxtTarget('a.example.test', deps({ hubCredentialId: null }))).rejects.toThrow(NoDnsPathError);

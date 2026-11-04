@@ -9,8 +9,8 @@ import { DOMAIN_WIZARD_INITIAL, toCreateDomainPayload, toDynHostPayload, stepKey
 import type { DomainFormData } from '../GeneralTab';
 import type { DomainWizardValues } from './types';
 
-/** Verbatim legacy DomainNew.handleSubmit (pre-wizard); the form had no `disableLanOnly` (S3, update-only). L3 adds `acmeCredentialId` ('' in the form = null on the wire = hub delegation). */
-const legacyCreatePayload = ({ disableLanOnly: _s3UpdateOnly, ...formData }: DomainFormData) => ({ ...formData, traefikId: formData.traefikId || null, acmeCredentialId: formData.acmeCredentialId || null });
+/** Verbatim legacy DomainNew.handleSubmit (pre-wizard); the form had no `disableLanOnly` (S3, update-only). Lot D3: no `acmeCredentialId` any more. */
+const legacyCreatePayload = ({ disableLanOnly: _s3UpdateOnly, ...formData }: DomainFormData) => ({ ...formData, traefikId: formData.traefikId || null });
 
 const form = (over: Partial<DomainFormData>): DomainFormData => ({ ...DOMAIN_WIZARD_INITIAL.domain, ...over });
 const values = (domain: DomainFormData, over: Partial<DomainWizardValues> = {}): DomainWizardValues => ({ ...DOMAIN_WIZARD_INITIAL, domain, ...over });
@@ -36,16 +36,13 @@ describe('toCreateDomainPayload === legacy form payload', () => {
   });
 });
 
-describe('masquage « Émission directe » (lot A) — the wizard creates hub domains only', () => {
-  it('a stale draft still carrying an emission credential posts acmeCredentialId null and keeps the delegation step', () => {
-    const hub = form({ name: 'example.fr', traefikId: 'i1' });
-    const stale = form({ name: 'cf.example', traefikId: 'i1', acmeCredentialId: 'cf' });
-    expect(toCreateDomainPayload(values(hub)).acmeCredentialId).toBeNull();
-    expect(toCreateDomainPayload(values(stale)).acmeCredentialId).toBeNull();
-    expect(stepKeys(values(hub))).toEqual(['domain', 'routing', 'challenge', 'summary']);
+describe('lot D3 — no acmeCredentialId on the wire, ever (the strict schema would refuse it)', () => {
+  it('a stale draft still carrying an emission credential never sends it, and keeps the delegation step', () => {
+    const stale = { ...form({ name: 'cf.example', traefikId: 'i1' }), acmeCredentialId: 'cf' } as unknown as DomainFormData;
+    expect(toCreateDomainPayload(values(stale))).not.toHaveProperty('acmeCredentialId');
+    expect(toCreateDomainPayload(values(form({ name: 'example.fr', traefikId: 'i1' })))).not.toHaveProperty('acmeCredentialId');
     expect(stepKeys(values(stale))).toEqual(['domain', 'routing', 'challenge', 'summary']);
-    // HTTP_PER_HOST never has a challenge step, whatever the credential
-    expect(stepKeys(values(form({ name: 'x.fr', traefikId: 'i1', certMode: 'HTTP_PER_HOST', acmeCredentialId: 'cf' })))).toEqual(['domain', 'routing', 'summary']);
+    expect(stepKeys(values(form({ name: 'x.fr', traefikId: 'i1', certMode: 'HTTP_PER_HOST' })))).toEqual(['domain', 'routing', 'summary']);
   });
 });
 

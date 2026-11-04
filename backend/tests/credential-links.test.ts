@@ -57,8 +57,8 @@ describe('DynHost handlers never leave a phantom credential link', () => {
 
 describe('credentialUsage filters', () => {
   it('real usage = link + DynHost OVH_API; phantom = link + (no DynHost | non-OVH_API DynHost)', () => {
-    // L3: real usage = DynHost OVH_API link OR direct issuance; the DynHost-only predicate is kept apart.
-    expect(realCredentialUsageWhere('k1')).toEqual({ OR: [{ dnsCredentialId: 'k1', dynHost: { is: { provider: 'OVH_API' } } }, { acmeCredentialId: 'k1' }] });
+    // lot D3: real usage = the DynHost OVH_API link (no direct issuance any more)
+    expect(realCredentialUsageWhere('k1')).toEqual({ dnsCredentialId: 'k1', dynHost: { is: { provider: 'OVH_API' } } });
     expect(dynHostCredentialUsageWhere('k1')).toEqual({ dnsCredentialId: 'k1', dynHost: { is: { provider: 'OVH_API' } } });
     expect(PHANTOM_CREDENTIAL_LINK_WHERE).toEqual({ dnsCredentialId: { not: null }, OR: [{ dynHost: { is: null } }, { dynHost: { is: { provider: { not: 'OVH_API' } } } }] });
   });

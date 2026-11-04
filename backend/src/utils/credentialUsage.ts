@@ -10,9 +10,9 @@
 import type { Prisma } from '@prisma/client';
 import prisma from '../config/database.js';
 
-/** Domains that really use this credential: DynHost OVH_API link, or direct certificate issuance (L3). */
+/** Domains that really use this credential: the DynHost OVH_API link (lot D3: no direct certificate issuance any more). */
 export function realCredentialUsageWhere(credentialId: string): Prisma.DomainWhereInput {
-  return { OR: [{ dnsCredentialId: credentialId, dynHost: { is: { provider: 'OVH_API' } } }, { acmeCredentialId: credentialId }] };
+  return { dnsCredentialId: credentialId, dynHost: { is: { provider: 'OVH_API' } } };
 }
 /** DynHost (OVH_API) usage only — the historical predicate. */
 export function dynHostCredentialUsageWhere(credentialId: string): Prisma.DomainWhereInput {

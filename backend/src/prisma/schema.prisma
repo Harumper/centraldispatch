@@ -295,10 +295,6 @@ model Domain {
   // DynHost credential (OVH_API protocol) — L3: renamed from ovhCredentialId, same column (@map).
   dnsCredentialId String?         @map("ovhCredentialId")
   dnsCredential   DnsCredential?  @relation("DomainDnsCredential", fields: [dnsCredentialId], references: [id])
-  // L3 direct issuance: when set, this DNS_WILDCARD domain issues its own certificates with THIS
-  // credential (no _acme-challenge CNAME to the hub). Null = hub delegation (default).
-  acmeCredentialId String?
-  acmeCredential   DnsCredential? @relation("DomainAcmeCredential", fields: [acmeCredentialId], references: [id])
 
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -308,7 +304,6 @@ model Domain {
 
   @@index([provider])
   @@index([syncStatus])
-  @@index([acmeCredentialId])
   @@index([traefikId])
   @@index([certificateType])
   @@index([name])
@@ -735,8 +730,6 @@ model DnsCredential {
 
   /// Domains whose DynHost (OVH_API) uses it.
   domains         Domain[]    @relation("DomainDnsCredential")
-  /// Domains issuing their certificates directly with it (L3).
-  acmeDomains     Domain[]    @relation("DomainAcmeCredential")
 
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt

@@ -19,7 +19,7 @@ const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error:
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
 const settings = { acmeCredentialId: 'c1', acmeDelegationZone: 'example.net', acmeChallengeType: 'DNS', dnsProvider: 'OVH' } as unknown as AppSettings;
-const renderIt = (s = settings, split?: { hub: number; direct: number; http: number }) => render(
+const renderIt = (s = settings, split?: { hub: number; http: number }) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter><AcmeHubSettings appSettings={s} split={split} /></MemoryRouter>
   </QueryClientProvider>
@@ -64,24 +64,14 @@ describe('AcmeHubSettings', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/could not be verified.*timeout/), expect.anything()));
   });
 
-  it('lot IA-4a (C1) — the help says the REAL split (hub vs direct), never « every domain »', async () => {
-    renderIt(settings, { hub: 3, direct: 2, http: 1 });
-    expect(await screen.findByTestId('acme-hub-split')).toHaveTextContent('under DNS delegation to the hub (3); 2 in direct issuance use their own credential');
-    expect(screen.getByTestId('acme-hub-settings')).not.toHaveTextContent(/every domain/i);
+  it('lot IA-4a (C1) — the help says the REAL split (the DNS-01 domains under the hub), never « every domain »; lot D3: no direct issuance', async () => {
+    renderIt(settings, { hub: 3, http: 1 });
+    expect(await screen.findByTestId('acme-hub-split')).toHaveTextContent('under DNS delegation to the hub (3).');
+    expect(screen.getByTestId('acme-hub-split')).not.toHaveTextContent(/direct/i);
   });
 
-  it('lot IA-4a (B5) — no hub while domains issue directly: a warning with the Master\'s Traefik ACME, an information with CD\'s files; nothing with a hub', async () => {
-    const noHub = { ...settings, acmeCredentialId: null, acmeDelegationZone: '' } as unknown as AppSettings;
-    const split = { hub: 0, direct: 2, http: 0 };
-    let r = renderIt({ ...noHub, masterTlsSource: 'TRAEFIK_ACME' } as AppSettings, split);
-    expect(await screen.findByTestId('acme-no-hub')).toHaveAttribute('data-level', 'warn');
-    expect(screen.getByTestId('acme-no-hub')).toHaveTextContent('2 domains issue directly');
-    expect(screen.getByTestId('acme-no-hub')).toHaveTextContent('not injected into the Master');
-    r.unmount();
-    r = renderIt({ ...noHub, masterTlsSource: 'CD_FILES' } as AppSettings, split);
-    expect(await screen.findByTestId('acme-no-hub')).toHaveAttribute('data-level', 'info');
-    r.unmount();
-    renderIt(settings, split);
+  it('lot D3 — no « no hub while domains issue directly » advice any more, hub or not', async () => {
+    renderIt({ ...settings, acmeCredentialId: null, acmeDelegationZone: '' } as unknown as AppSettings, { hub: 0, http: 0 });
     await screen.findByTestId('acme-hub-split');
     expect(screen.queryByTestId('acme-no-hub')).toBeNull();
   });

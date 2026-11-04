@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Maison TLS C1 — axis A EDITABLE in the TLS home through the EXISTING route (PUT /domains/:id, the domain tab's):
- * which certificate (only the 4 certificate fields, allowlisted) and where TLS ends (TerminationSection, reused);
+ * which certificate (only the 3 certificate fields, allowlisted — lot D3: no acmeCredentialId) and where TLS ends (TerminationSection, reused);
  * the guards still bite — a WAF domain cannot move its termination, a server refusal is said as is, a domain not
  * behind a Dispatcher says why it ends on the Master.
  */
@@ -30,7 +30,7 @@ vi.mock('../services/PostureBadge', () => ({ default: () => <span data-testid="p
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, agent: false, masterHa: false }) })); // lot T1: the tab reads the modules (the agent coverage marks)
 
-const domain = (over: Record<string, unknown> = {}) => ({ id: 'd1', name: 'shop.example.net', traefikId: 'disp', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], acmeCredentialId: null, tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER', ...over });
+const domain = (over: Record<string, unknown> = {}) => ({ id: 'd1', name: 'shop.example.net', traefikId: 'disp', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER', ...over });
 const view = (d: Record<string, unknown>, services: unknown[] = []) => ({ domain: d, cert: { tone: 'ok', status: 'OK', notAfter: null, managed: [] }, termination: { wish: d.tlsTermination, active: d.tlsTerminationActive, handover: false }, waf: { on: false, mode: null, level: null }, backend: { head: null, services } }) as unknown as DomainTls;
 const renderIt = (d = domain(), services: unknown[] = []) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><AxisHost v={view(d, services)} /></MemoryRouter></QueryClientProvider>);
 
@@ -43,7 +43,7 @@ beforeEach(() => {
 const enabledDispatcher = async () => { const r = await screen.findByRole('radio', { name: 'domains:termination.DISPATCHER' }); await waitFor(() => expect(r).toBeEnabled()); return r; };
 
 describe('axis A in the TLS home', () => {
-  it('three sections (Emission · Wildcards · Termination); the sticky bar appears on a change; a certificate change sends ONLY the 4 certificate fields', async () => {
+  it('three sections (Emission · Wildcards · Termination); the sticky bar appears on a change; a certificate change sends ONLY the 3 certificate fields', async () => {
     renderIt();
     for (const s of ['emission', 'wildcards', 'termination']) expect(await screen.findByTestId(`axis-a-${s}`)).toBeInTheDocument();
     expect(screen.queryByTestId('axis-a-bar')).toBeNull(); // nothing changed yet
@@ -53,8 +53,8 @@ describe('axis A in the TLS home', () => {
     await waitFor(() => expect(api.updateDomain).toHaveBeenCalledTimes(1));
     const [id, body] = api.updateDomain.mock.calls[0] as unknown as [string, Record<string, unknown>];
     expect(id).toBe('d1');
-    expect(Object.keys(body).sort()).toEqual(['acmeCredentialId', 'certMode', 'certificateType', 'wildcardSans']);
-    expect(body).toMatchObject({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST', acmeCredentialId: null });
+    expect(Object.keys(body).sort()).toEqual(['certMode', 'certificateType', 'wildcardSans']);
+    expect(body).toMatchObject({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST' });
   });
 
   it('where TLS ends: TerminationSection CONTROLLED (no own button), the automatic handover said (no « recreate » by hand); Master → Dispatcher through the ONE save; a server refusal is said as is', async () => {
@@ -134,15 +134,15 @@ describe('axis A in the TLS home', () => {
     expect(screen.getByRole('button', { name: 'domains:wildcards.remove' })).toBeInTheDocument();
   });
 
-  it('masquage « Émission directe » (lot A) — the issuance is said, not chosen: no direct choice, no zone check, no credential link; a domain still on its own credential is said so, read only', async () => {
+  it('lots A + D3 — the issuance is said, not chosen: hub only, no direct choice, no zone check, no credential link', async () => {
     const { unmount } = renderIt();
     expect((await screen.findByTestId('issuance-selector'))).toHaveAttribute('data-mode', 'hub');
     expect(screen.queryByTestId('issuance-direct')).toBeNull();
     expect(screen.queryByTestId('tls-issuance-verify')).toBeNull();
     expect(screen.queryByTestId('tls-issuance-manage-credentials')).toBeNull();
     unmount();
-    renderIt(domain({ acmeCredentialId: 'cf1' }));
-    expect(await screen.findByTestId('issuance-selector')).toHaveAttribute('data-mode', 'direct');
+    renderIt(domain({ acmeCredentialId: 'cf1' })); // lot D3: a stale row field changes nothing — hub only
+    expect(await screen.findByTestId('issuance-selector')).toHaveAttribute('data-mode', 'hub');
   });
 
   it('lot C — the mode cards show their whole description (never truncated)', async () => {

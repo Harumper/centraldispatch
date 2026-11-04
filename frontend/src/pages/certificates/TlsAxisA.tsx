@@ -93,7 +93,7 @@ export default function TlsAxisA({ v, f, part, onOpenTab }: Props) {
         {le && <CertModeSelector compact value={mode} locked={locked} certCount={perHostCertCount(f.routes)} idPrefix="tls-cert-mode"
           warnings={certModeWarnings({ certMode: mode, routes: f.routes, dns01Configured: acmeStatus?.dns01Configured })}
           onChange={(certMode) => f.setFormData({ ...f.formData, certMode })} />}
-        {le && <IssuanceModeSelector compact certMode={mode} locked={locked} value={f.formData.acmeCredentialId} />}
+        {le && <IssuanceModeSelector compact certMode={mode} locked={locked} />}
       </Section>
 
       {le && mode === 'DNS_WILDCARD' && (

@@ -27,14 +27,6 @@ async function cnameOf(fqdn: string): Promise<string | null> {
   try { return (await r.resolveCname(fqdn))[0]?.replace(/\.$/, '') ?? null; } catch { return null; }
 }
 
-/** The CD domain a name belongs to: longest domain name it equals or falls under. */
-async function domainFor(name: string) {
-  const labels = name.split('.');
-  const candidates = labels.map((_, i) => labels.slice(i).join('.')).filter((c) => c.includes('.'));
-  const rows = await prisma.domain.findMany({ where: { name: { in: candidates } }, select: { name: true, acmeCredentialId: true } });
-  return rows.sort((a, b) => b.name.length - a.name.length)[0] ?? null;
-}
-
 /**
  * Lot C1 — one tracked TXT, never fatal: an orphan whose credential is gone (deleted, deactivated —
  * e.g. after a rotation of the OVH key) can no longer be deleted at the provider: it is forgotten,
@@ -63,7 +55,7 @@ export async function buildDnsPort(): Promise<Dns01Port> {
   const resolver = nodeResolverPort();
 
   return {
-    locate: (identifier) => locateTxtTarget(identifier, { domainFor, hubCredentialId: settings?.acmeCredentialId ?? null, zonesOf, cnameOf }),
+    locate: (identifier) => locateTxtTarget(identifier, { hubCredentialId: settings?.acmeCredentialId ?? null, zonesOf, cnameOf }),
     async publish(target: TxtTarget, value: string) {
       await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId } });
       await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);

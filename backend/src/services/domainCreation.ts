@@ -11,7 +11,6 @@ import { logAudit, AuditAction, AuditCategory } from '../utils/audit.js';
 import dnsService from './dnsService.js';
 import traefikService from './traefikService.js';
 import { resolveCertMode } from './acme/certMode.js';
-import { validateDirectIssuance } from './acme/directIssuance.js';
 import { masterSideConflict } from './traefik/dispatcherTls/http01Guard.js';
 
 /** Pure local suffixes cannot obtain a publicly trusted certificate: steer to split-DNS. */
@@ -26,7 +25,6 @@ export interface CreateDomainInput {
   certificateType?: CertificateType | null;
   certMode?: CertMode;
   dnsCredentialId?: string | null;
-  acmeCredentialId?: string | null;
   positionX?: number;
   positionY?: number;
   wildcardSans?: string[];
@@ -47,7 +45,6 @@ export async function createDomainWithSetup(input: CreateDomainInput, userId: st
     certificateType,
     certMode,
     dnsCredentialId,
-    acmeCredentialId,
     positionX,
     positionY,
     wildcardSans,
@@ -72,9 +69,6 @@ export async function createDomainWithSetup(input: CreateDomainInput, userId: st
   const effectiveCertType = certificateType || 'LETSENCRYPT';
   // Lot A1: HTTP_PER_HOST only for a public domain (local suffix → DNS_WILDCARD).
   const mode = await resolveCertMode(domainName, certMode);
-  // L3: direct issuance only for a public DNS_WILDCARD domain, with an existing active credential.
-  const direct = await validateDirectIssuance(acmeCredentialId, { certMode: mode.certMode, isLocal: isLocalDomain });
-  if (!direct.ok) return { ok: false as const, error: direct.error };
   // Lot C2: a per-host domain must not give the Master an HTTP-01 resolver over its Dispatchers' own HTTP-01
   const http01Clash = await masterSideConflict({ traefikId: traefikId ?? null, certMode: mode.certMode, tlsTermination: 'MASTER' });
   if (http01Clash) return { ok: false as const, error: http01Clash };
@@ -89,7 +83,6 @@ export async function createDomainWithSetup(input: CreateDomainInput, userId: st
       certificateType: effectiveCertType,
       certMode: mode.certMode,
       dnsCredentialId,
-      acmeCredentialId: direct.acmeCredentialId,
       positionX: positionX || 0,
       positionY: positionY || 0,
       wildcardSans: wildcardSans || [],

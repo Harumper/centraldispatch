@@ -9,7 +9,6 @@ import { requirePermission } from '../../middleware/roleAuth.js';
 import { validateBody } from '../../middleware/validateBody.js';
 import { CreateDomainSchema, UpdateDomainSchema } from '../../schemas/domain.js';
 import { resolveCertMode } from '../../services/acme/certMode.js';
-import { validateDirectIssuance, isInternalName } from '../../services/acme/directIssuance.js';
 import { validateTermination } from '../../services/traefik/dispatcherTls/validateTermination.js';
 import { custodyDecision } from '../../services/traefik/dispatcherTls/consistencyGuards.js';
 import { custodyByMode } from '../../services/traefik/custodyByMode.js';
@@ -79,10 +78,6 @@ router.get('/:id', async (req, res) => {
         dnsCredential: {
           select: { id: true, name: true, provider: true, endpoint: true }
         },
-        // L3: direct-issuance credential (null = hub delegation)
-        acmeCredential: {
-          select: { id: true, name: true, provider: true }
-        }
       }
     });
 
@@ -127,10 +122,7 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
     if (adminOnly) return res.status(403).json({ error: adminOnly, code: 'ADMIN_ONLY' });
     // Lot A1: an internally-resolved domain (local suffix / Technitium zone) stays DNS_WILDCARD.
     const mode = updates.certMode !== undefined ? await resolveCertMode(previous.name, updates.certMode, previous.certMode) : null;
-    // L3: direct issuance guard on the effective mode (an HTTP_PER_HOST or internal domain cannot issue directly).
     const effectiveMode = mode?.certMode ?? previous.certMode;
-    const direct = await validateDirectIssuance(updates.acmeCredentialId !== undefined ? updates.acmeCredentialId : previous.acmeCredentialId, { certMode: effectiveMode, isLocal: await isInternalName(previous.name) });
-    if (!direct.ok) return res.status(400).json({ error: direct.error });
     // Lot R5: a Dispatcher's custody is deduced from the certificate mode (custodyByMode.ts), before the checks below
     const byMode = custodyByMode({ tlsTermination: updates.tlsTermination ?? previous.tlsTermination, certMode: effectiveMode, requested: updates.dispatcherCustody });
     if (!byMode.ok) return res.status(400).json({ error: byMode.error, code: byMode.code });
@@ -151,7 +143,6 @@ router.put('/:id', scopedDomain, requirePermission('domains:write'), validateBod
         certificateType: updates.certificateType,
         certMode: mode?.certMode,
         dnsCredentialId: updates.dnsCredentialId,
-        acmeCredentialId: updates.acmeCredentialId !== undefined || mode ? direct.acmeCredentialId : undefined,
         syncStatus: updates.syncStatus,
         positionX: updates.positionX,
         positionY: updates.positionY,

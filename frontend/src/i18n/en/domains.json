@@ -245,9 +245,6 @@
       "name": "DNS delegation to the hub",
       "desc": "Issued by the Master with the hub credential (Settings → Certificates). Needs the _acme-challenge CNAME to the hub zone. Default."
     },
-    "direct": {
-      "name": "Direct issuance"
-    },
     "notForPerHost": "HTTP-01 (per sub-domain) uses no DNS credential.",
     "lockedInternal": "Internally-resolved domains issue through the hub."
   },

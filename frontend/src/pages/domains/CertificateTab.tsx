@@ -32,7 +32,7 @@ export default function CertificateTab({ domain }: { domain: Domain }) {
     [t('domains:certificate.type'), le ? "Let's Encrypt" : t('common:none')],
     ...(le ? [
       [t('domains:certMode.label'), t(`domains:certMode.${domain.certMode ?? 'DNS_WILDCARD'}.name`)] as [string, string],
-      [t('domains:issuance.label'), domain.acmeCredentialId ? `${t('domains:issuance.direct.name')}${domain.acmeCredential?.name ? ` (${domain.acmeCredential.name})` : ''}` : t('domains:issuance.hub.name')] as [string, string],
+      [t('domains:issuance.label'), t('domains:issuance.hub.name')] as [string, string],
       [t('domains:termination.title'), t(`certificates:house.termination.${active}`)] as [string, string],
     ] : []),
   ];

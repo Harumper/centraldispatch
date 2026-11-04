@@ -14,8 +14,6 @@ import { DomainName } from '../../schemas/common.js';
 import { checkDelegation } from '../../services/acme/delegationCheck.js';
 import { nodeResolverPort } from '../../services/acme/authoritativeResolver.js';
 import { checkBlocker } from '../../services/dns/blockerCheck.js';
-import { checkDirectZone } from '../../services/acme/directIssuance.js';
-import cloudflareService from '../../services/cloudflareService.js';
 
 const router = Router();
 
@@ -25,14 +23,6 @@ router.get('/check-delegation', async (req, res) => {
     return res.status(400).json({ error: 'name must be a valid domain name' });
   }
   try {
-    // L3 direct issuance: `?acmeCredentialId=` → no CNAME to check, the zone must be in that account.
-    const directId = typeof req.query.acmeCredentialId === 'string' && req.query.acmeCredentialId ? req.query.acmeCredentialId : null;
-    if (directId) {
-      const cred = await prisma.dnsCredential.findUnique({ where: { id: directId } });
-      if (!cred) return res.status(400).json({ error: 'Unknown emission credential' });
-      const listZones = cred.provider === 'CLOUDFLARE' ? () => cloudflareService.listZones(cred) : () => ovhService.listDomains(cred);
-      return res.json(await checkDirectZone(parsed.data, cred.provider, listZones));
-    }
     const settings = await prisma.appSettings.findUnique({ where: { id: 'default' } });
     const credential = settings?.acmeCredentialId
       ? await prisma.dnsCredential.findUnique({ where: { id: settings.acmeCredentialId } })

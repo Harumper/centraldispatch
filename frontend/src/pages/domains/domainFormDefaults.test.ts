@@ -10,6 +10,7 @@ describe('domain form payloads', () => {
     const edit = pickDomainEditFields(form);
     for (const k of DOMAIN_CERT_FIELDS) expect(edit).not.toHaveProperty(k);
     expect(edit).not.toHaveProperty('stale');
-    expect(pickDomainFormFields(form)).toMatchObject({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST', wildcardSans: ['*.x.a.example.test'], acmeCredentialId: 'cred' });
+    expect(pickDomainFormFields(form)).toMatchObject({ certificateType: 'LETSENCRYPT', certMode: 'HTTP_PER_HOST', wildcardSans: ['*.x.a.example.test'] });
+    expect(pickDomainFormFields(form)).not.toHaveProperty('acmeCredentialId'); // lot D3: a stale draft's credential never passes the allowlist
   });
 });

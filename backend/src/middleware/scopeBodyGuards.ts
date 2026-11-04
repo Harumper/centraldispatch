@@ -44,7 +44,7 @@ function bodyGuard(check: Check): RequestHandler {
 }
 
 const notFound = (what: string): Refusal => ({ status: 404, error: `${what} not found` });
-const CREDENTIALS = ['dnsCredentialId', 'acmeCredentialId'] as const;
+const CREDENTIALS = ['dnsCredentialId'] as const;
 const CREDENTIAL_REFUSAL: Refusal = { status: 403, error: 'DNS / ACME credentials are managed by an administrator', code: 'SHARED_CREDENTIAL_FORBIDDEN' };
 const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
@@ -206,7 +206,7 @@ export const scopedDomainCreate: RequestHandler = bodyGuard(async (scope, body) 
 export const scopedDomainUpdate: RequestHandler = bodyGuard(async (scope, body, req) => {
   if ('traefikId' in body && !(await instanceOk(scope, body.traefikId))) return notFound('Instance');
   if (!CREDENTIALS.some((k) => k in body)) return null;
-  const current = await prisma.domain.findUnique({ where: { id: String(req.params.id) }, select: { dnsCredentialId: true, acmeCredentialId: true } });
+  const current = await prisma.domain.findUnique({ where: { id: String(req.params.id) }, select: { dnsCredentialId: true } });
   return CREDENTIALS.some((k) => k in body && (body[k] ?? null) !== (current?.[k] ?? null)) ? CREDENTIAL_REFUSAL : null;
 });
 

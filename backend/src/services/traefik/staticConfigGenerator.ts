@@ -116,7 +116,7 @@ function buildCertResolvers(instance: InstanceForStaticConfig, globalSettings: G
     if (challengeType === 'DNS' && globalSettings?.dnsProvider) {
       // DNS-01: one resolver per provider in use (L2). OVH keeps `letsencrypt` + acme.json —
       // an all-OVH setup produces exactly the pre-L2 block.
-      for (const provider of dnsProvidersInScope(instance, globalSettings.dnsProvider)) {
+      for (const provider of dnsProvidersInScope(globalSettings.dnsProvider)) {
         const legacy = dnsResolverName(provider) === DNS_RESOLVER;
         resolvers[dnsResolverName(provider)] = { acme: {
           email: acmeEmail,

@@ -9,7 +9,6 @@ import Docker from 'dockerode';
 import prisma from '../../config/database.js';
 import { CONFIG_BASE_PATH } from './dockerClient.js';
 import { evaluateStaticDrift, envFingerprint, hashText, type StaticDrift } from './staticDrift.js';
-import { loadExtraCredentials } from './extraCredentials.js';
 
 /** Desired static state vs what the container was created with (labels), legacy fallback on mtime. */
 export async function computeStaticDrift(instance: { id: string; role: string; parentId: string | null; containerName: string }, inspect: Docker.ContainerInspectInfo): Promise<StaticDrift> {
@@ -21,11 +20,10 @@ export async function computeStaticDrift(instance: { id: string; role: string; p
     // another process) would otherwise leave this computing the OLD mode: the Master « needs » its ACME
     // credential back, and the drift loops on credential-env after every recreate.
     Promise.resolve().then(() => prisma.appSettings.findUnique({ where: { id: 'default' } })).catch(() => null), // unreadable settings never fail the drift (as before)
-    prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } }, domains: { select: { certMode: true, acmeCredentialId: true, acmeCredential: { select: { provider: true } } } }, children: { select: { wafEnabled: true, domains: { select: { certMode: true, acmeCredentialId: true, acmeCredential: { select: { provider: true } }, tlsTermination: true, tlsTerminationActive: true, certificateType: true } } } } } }),
+    prisma.traefikInstance.findUnique({ where: { id: instance.id }, select: { entryPoints: { select: { routingMode: true, certResolver: true } }, domains: { select: { certMode: true } }, children: { select: { wafEnabled: true, domains: { select: { certMode: true, tlsTermination: true, tlsTerminationActive: true, certificateType: true } } } } } }),
   ]);
   const ovhCredential = settings?.acmeCredentialId ? await prisma.dnsCredential.findUnique({ where: { id: settings.acmeCredentialId } }).catch(() => null) : null;
-  const extraCredentials = withEps ? await loadExtraCredentials(withEps).catch(() => []) : [];
-  const desiredEnvFingerprint = envFingerprint({ globalSettings: settings, ovhCredential, extraCredentials }, { role: instance.role, parentId: instance.parentId, entryPoints: withEps?.entryPoints ?? [], domains: withEps?.domains ?? [], children: withEps?.children ?? [] });
+  const desiredEnvFingerprint = envFingerprint({ globalSettings: settings, ovhCredential }, { role: instance.role, parentId: instance.parentId, entryPoints: withEps?.entryPoints ?? [], domains: withEps?.domains ?? [], children: withEps?.children ?? [] });
   return evaluateStaticDrift({
     labels: inspect.Config?.Labels,
     desiredStaticHash: content === null ? null : hashText(content),

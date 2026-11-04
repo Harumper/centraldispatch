@@ -4,8 +4,8 @@ import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { ExclamationTriangleIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
-import { noHubAdvice, type EmissionSplit } from '../../lib/emissionSplit';
+import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import type { EmissionSplit } from '../../lib/emissionSplit';
 import { settingsApi, ovhApi } from '../../services/api';
 import { getApiErrorMessage } from '../../lib/apiError';
 import type { OvhCredential, AppSettings } from '../../types/models';
@@ -23,8 +23,8 @@ interface AcmeHubSettingsProps { appSettings?: AppSettings; lead?: ReactNode; sp
  * every certificate; the hub zone is where the `_acme-challenge` CNAME
  * delegations point. Both are baked into the Master container: a change takes
  * effect only after it is redeployed. Settings socle: its own SettingsSection, FormGrid rows and SaveBar (same payload).
- * Lot IA-4a: the help says the REAL split (hub vs direct issuance, C1 — never « every domain »), a missing hub while
- * domains issue directly is said (B5), and the « redeploy the Master » warning follows the Master's TLS source (B6: with
+ * Lot IA-4a: the help says the REAL split (DNS-01 domains under the hub — C1, never « every domain »; lot D3: no direct
+ * issuance any more), and the « redeploy the Master » warning follows the Master's TLS source (B6: with
  * CD's files, CD issues — nothing to redeploy). All computed on the client from the settings and the domain list.
  */
 export default function AcmeHubSettings({ appSettings, lead, split }: AcmeHubSettingsProps) {
@@ -70,7 +70,6 @@ export default function AcmeHubSettings({ appSettings, lead, split }: AcmeHubSet
 
   const selected = credentials?.find((c) => c.id === credentialId);
   const files = appSettings?.masterTlsSource === 'CD_FILES';
-  const advice = split ? noHubAdvice(split, !!appSettings?.acmeCredentialId, appSettings?.masterTlsSource) : null;
   const changed = credentialId !== (appSettings?.acmeCredentialId || '') || zone.trim() !== (appSettings?.acmeDelegationZone || '');
 
   const reset = () => { setCredentialId(appSettings?.acmeCredentialId || ''); setZone(appSettings?.acmeDelegationZone || ''); setDirty(false); };
@@ -78,16 +77,9 @@ export default function AcmeHubSettings({ appSettings, lead, split }: AcmeHubSet
   return (
     <SettingsSection title={t('settings:acmeSection.dns01ModeLabel')} help={t('settings:acmeSection.perDomainHelp')} testId="acme-hub-settings">
       {lead}
-      {advice && (
-        <div role={advice === 'warn' ? 'alert' : 'status'} data-testid="acme-no-hub" data-level={advice}
-          className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${advice === 'warn' ? 'border-warning-border bg-warning-bg text-warning' : 'border-info-border bg-info-bg text-info'}`}>
-          {advice === 'warn' ? <ExclamationTriangleIcon className="h-5 w-5 shrink-0" /> : <InformationCircleIcon className="h-5 w-5 shrink-0" />}
-          <span>{t(advice === 'warn' ? 'settings:acmeHub.noHubTraefik' : 'settings:acmeHub.noHubFiles', { count: split!.direct })}</span>
-        </div>
-      )}
       <FormGrid>
         <FormRow id="acme-credential" label={t('settings:acmeHub.emissionLabel')}
-          hint={<><span data-testid="acme-hub-split">{split ? t('settings:acmeHub.split', { hub: split.hub, direct: split.direct }) : null}</span>{' '}<Trans i18nKey="settings:acmeHub.emissionHelp" components={{ strong: <strong />, code: <code /> }} /></>}>
+          hint={<><span data-testid="acme-hub-split">{split ? t('settings:acmeHub.split', { hub: split.hub }) : null}</span>{' '}<Trans i18nKey="settings:acmeHub.emissionHelp" components={{ strong: <strong />, code: <code /> }} /></>}>
           <select id="acme-credential" value={credentialId} className={INPUT_CLASS_FORM}
             onChange={(e) => { setCredentialId(e.target.value); setDirty(true); }}>
             <option value="">{t('settings:acmeHub.selectPlaceholder')}</option>

@@ -11,7 +11,6 @@ import fs from 'fs/promises';
 import path from 'path';
 import yaml from 'js-yaml';
 import prisma from '../config/database.js';
-import { loadExtraCredentials } from './traefik/extraCredentials.js';
 import { CONFIG_BASE_PATH } from './traefik/dockerClient.js';
 import { generateStaticConfig } from './traefik/staticConfigGenerator.js';
 import { generateDynamicConfig } from './traefik/dynamicConfigGenerator.js';
@@ -68,7 +67,6 @@ class TraefikService {
                 }
               },
               records: { where: { traefikEnabled: true } },
-              acmeCredential: { select: { id: true, provider: true } }  // L3: direct issuance → resolver per domain
             }
           },
           children: {
@@ -76,7 +74,6 @@ class TraefikService {
               domains: {
                 include: {
                   routes: { where: LIVE_ROUTE_WHERE },  // Include routes to check if domain has active routes
-                  acmeCredential: { select: { id: true, provider: true } }
                 }
               },
               entryPoints: true  // Include entry points to determine child's internal port
@@ -93,13 +90,12 @@ class TraefikService {
       localZoneNames({ staleOnError: true })
     ]);
 
-    // The hub credential (any provider since L2) when DNS-01 is configured; L3: credentials of the
-    // domains issuing directly; lot 5: a terminating Dispatcher's env (broker identity, private CA).
+    // The hub credential (any provider since L2) when DNS-01 is configured; lot 5: a terminating Dispatcher's env
+    // (private CA). Lot D3: no per-domain direct credentials any more.
     const credentials: CredentialContext = {
       globalSettings,
       ovhCredential: globalSettings?.acmeChallengeType === 'DNS' && globalSettings?.acmeCredentialId
         ? await prisma.dnsCredential.findUnique({ where: { id: globalSettings.acmeCredentialId } }) : null,
-      extraCredentials: instance ? await loadExtraCredentials(instance) : [],
       dispatcherEnv: instance ? await dispatcherEnv(instance) : [],
     };
 

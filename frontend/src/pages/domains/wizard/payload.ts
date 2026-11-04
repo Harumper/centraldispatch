@@ -20,13 +20,12 @@ export const DOMAIN_WIZARD_INITIAL: DomainWizardValues = {
  * it is dropped here (no zone exists at creation; UpdateDomainSchema only).
  * Built from the field allowlist, never a raw spread: a draft saved by an older form
  * (with the removed `provider`) would otherwise hit the strict schema → 400.
- * Masquage « Émission directe » (lot A): a new domain always issues through the hub — `acmeCredentialId` is sent null,
- * whatever an older draft (sessionStorage) still carries.
+ * Lot D3: no `acmeCredentialId` any more (direct issuance removed) — an older draft (sessionStorage) still carrying one
+ * never sends it: the field allowlist drops it (the strict schema would refuse it).
  */
 export function toCreateDomainPayload(v: DomainWizardValues): Record<string, unknown> {
   const payload: Record<string, unknown> = { ...pickDomainFormFields(v.domain), traefikId: v.domain.traefikId || null };
   delete payload.disableLanOnly;
-  payload.acmeCredentialId = null; // hub delegation only: never a direct issuance from a stale draft
   if (v.options.wantDynHost && v.dynhost.provider === 'OVH_API' && v.options.dnsCredentialId) {
     payload.dnsCredentialId = v.options.dnsCredentialId;
   }

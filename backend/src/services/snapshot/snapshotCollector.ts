@@ -30,7 +30,7 @@ export interface SnapshotCollectionResult {
 
 async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
   const [domains, routes, services, presets, dnsRecords] = await Promise.all([
-    prisma.domain.findMany({ include: { traefik: { select: { name: true } }, dnsCredential: { select: { name: true } }, acmeCredential: { select: { name: true } } } }),
+    prisma.domain.findMany({ include: { traefik: { select: { name: true } }, dnsCredential: { select: { name: true } } } }),
     prisma.route.findMany({ include: { domain: { select: { name: true } } } }),
     prisma.service.findMany({ include: { backends: { include: { backend: true } } } }),
     prisma.middlewarePreset.findMany(),
@@ -69,8 +69,6 @@ async function collectMetadataBuckets(): Promise<Partial<SnapshotPayload>> {
       // Snapshot keys kept as `ovhCredential*` (pre-L3 snapshots); the row field is dnsCredentialId.
       ovhCredentialId: d.dnsCredentialId,
       ovhCredentialName: d.dnsCredential?.name ?? null,
-      acmeCredentialId: d.acmeCredentialId,
-      acmeCredentialName: d.acmeCredential?.name ?? null,
     })),
     services: services.map(s => ({
       name: s.name,

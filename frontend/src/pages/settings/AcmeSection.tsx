@@ -32,8 +32,8 @@ export default function AcmeSection() {
     queryFn: () => settingsApi.getSettings().then((res) => res.data),
   });
   const { data: acmeStatus } = useAcmeStatus();
-  // lot IA-4a: the domains' real split (hub / direct issuance / HTTP-01), from the list the TLS home reads too
-  const { data: domains } = useQuery({ queryKey: ['domains'], queryFn: () => domainApi.getDomains().then((r) => r.data as Array<{ certificateType?: string; certMode?: string; acmeCredentialId?: string | null }>) });
+  // lot IA-4a: the domains' real split (hub / HTTP-01), from the list the TLS home reads too
+  const { data: domains } = useQuery({ queryKey: ['domains'], queryFn: () => domainApi.getDomains().then((r) => r.data as Array<{ certificateType?: string; certMode?: string }>) });
   const split = domains ? emissionSplit(domains) : undefined;
 
   useEffect(() => {

@@ -180,9 +180,7 @@ export async function restoreDomain(raw: Record<string, unknown>, ctx: Context):
       ...(raw.wafMode ? { wafMode: raw.wafMode as WafMode } : {}), ...(raw.wafLevel ? { wafLevel: raw.wafLevel as WafLevel } : {}),
       ...(Array.isArray(raw.wafExclusions) ? { wafExclusions: raw.wafExclusions as Prisma.InputJsonValue } : {}),
       dnsCredentialId,
-      // L3 direct issuance credential, resolved by name like the DynHost one.
-      acmeCredentialId: await resolveRef(ctx, 'ovhCredentials', (raw.acmeCredentialName as string | null) ?? null, (raw.acmeCredentialId as string | null) ?? null,
-        async id => !!(await db.dnsCredential.findUnique({ where: { id }, select: { id: true } })), `domain ${name} (acme)`),
+      // lot D3: an older snapshot's acmeCredential* (direct issuance) is ignored — every domain issues through the hub
       positionX: (raw.positionX as number) ?? 0,
       positionY: (raw.positionY as number) ?? 0,
     },

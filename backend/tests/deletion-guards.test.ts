@@ -12,14 +12,13 @@ import request from 'supertest';
 const db = {
   instance: { id: 'i1', name: 'beta', containerName: 'traefik-beta', wafContainerName: null, domains: [] as Array<{ id: string; name: string }>, children: [] as Array<{ id: string; name: string }>, parent: null },
   domainsOfCredential: [] as Array<{ id: string; name: string }>,
-  domainsIssuing: [] as Array<{ id: string; name: string }>,
   routesUsingPreset: [] as Array<{ id: string; name: string }>,
 };
 const instanceDelete = jest.fn(async () => ({}));
 const credentialDelete = jest.fn(async () => ({ name: 'hub' }));
 const presetDelete = jest.fn(async () => ({}));
-// L3: the guard asks twice — DynHost (OVH_API) usage, then domains issuing directly with the credential.
-const domainFindMany = jest.fn(async (a: { where: Record<string, unknown> }) => ('acmeCredentialId' in a.where ? db.domainsIssuing : db.domainsOfCredential));
+// lot D3: the guard asks once — DynHost (OVH_API) usage (no domain issues with its own credential any more).
+const domainFindMany = jest.fn(async (_a: { where: Record<string, unknown> }) => db.domainsOfCredential);
 let settings: Record<string, unknown> = {};
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   $transaction: async (ops: unknown[]) => Promise.all(ops),
@@ -45,7 +44,7 @@ const app = express(); app.use(express.json());
 app.use('/traefik', instances); app.use('/ovh', credentials); app.use('/middlewares', middlewares);
 
 beforeEach(() => {
-  db.instance.domains = []; db.instance.children = []; db.domainsOfCredential = []; db.domainsIssuing = []; db.routesUsingPreset = []; settings = {};
+  db.instance.domains = []; db.instance.children = []; db.domainsOfCredential = []; db.routesUsingPreset = []; settings = {};
   [instanceDelete, credentialDelete, presetDelete, domainFindMany].forEach(m => m.mockClear());
 });
 
@@ -85,19 +84,11 @@ describe('OVH credential deletion', () => {
     await request(app).delete('/ovh/credentials/k1').expect(200);
     expect(credentialDelete).toHaveBeenCalledTimes(1);
   });
-  it('only REAL usage is queried: DynHost in OVH_API mode (phantom links never block) and direct issuance (L3)', async () => {
+  it('only REAL usage is queried: DynHost in OVH_API mode (phantom links never block) — lot D3: no direct-issuance query', async () => {
     settings = { acmeCredentialId: 'other' };
     await request(app).delete('/ovh/credentials/k1').expect(200);
-    expect(domainFindMany).toHaveBeenCalledTimes(2);
+    expect(domainFindMany).toHaveBeenCalledTimes(1);
     expect(domainFindMany.mock.calls[0][0].where).toEqual({ dnsCredentialId: 'k1', dynHost: { is: { provider: 'OVH_API' } } });
-    expect(domainFindMany.mock.calls[1][0].where).toEqual({ acmeCredentialId: 'k1' });
-  });
-  it('L3: a domain issuing its certificates directly with the credential → 409 naming that usage', async () => {
-    settings = { acmeCredentialId: 'other' }; db.domainsIssuing = [{ id: 'd9', name: 'cf.example' }];
-    const r = await request(app).delete('/ovh/credentials/k1').expect(409);
-    expect(r.body.dependencies[0]).toMatchObject({ kind: 'domains issuing their certificates with it', count: 1, items: [{ id: 'd9', name: 'cf.example' }] });
-    expect(r.body.dependencies[0].hint).toMatch(/Certificate tab/);
-    expect(credentialDelete).not.toHaveBeenCalled();
   });
 });
 

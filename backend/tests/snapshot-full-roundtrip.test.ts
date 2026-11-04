@@ -11,7 +11,7 @@ const NOW = new Date('2026-09-01T00:00:00Z');
 const domain = {
   id: 'dom-1', name: 'lab.example.test', description: 'Lab', provider: 'OVH', syncStatus: 'OK', traefikId: 'inst-1',
   positionX: 120, positionY: 40, autoSync: true, lastSyncAt: NOW, syncError: null, forceHttps: false, wwwRedirect: 'TO_WWW',
-  certificateType: 'LETSENCRYPT', wildcardSans: ['*.lab.example.test'], dnsCredentialId: 'ovh-1', acmeCredentialId: null, createdAt: NOW, updatedAt: NOW,
+  certificateType: 'LETSENCRYPT', wildcardSans: ['*.lab.example.test'], dnsCredentialId: 'ovh-1', createdAt: NOW, updatedAt: NOW,
 };
 const backend = {
   id: 'be-1', name: 'pve-host', host: '10.0.0.50', description: 'Proxmox', tags: ['infra'], ephemeral: true,
@@ -83,7 +83,7 @@ describe('snapshot round-trip', () => {
     const fromDisk = JSON.parse(JSON.stringify(payload));
     await restoreAll(fromDisk);
 
-    const DOMAIN = ['name', 'description', 'provider', 'certificateType', 'traefikId', 'wildcardSans', 'wwwRedirect', 'forceHttps', 'autoSync', 'positionX', 'positionY', 'dnsCredentialId', 'acmeCredentialId'];
+    const DOMAIN = ['name', 'description', 'provider', 'certificateType', 'traefikId', 'wildcardSans', 'wwwRedirect', 'forceHttps', 'autoSync', 'positionX', 'positionY', 'dnsCredentialId'];
     expect(pick(creates.domain[0], DOMAIN)).toEqual(pick(domain, DOMAIN));
 
     const BACKEND = ['name', 'host', 'description', 'tags', 'ephemeral'];

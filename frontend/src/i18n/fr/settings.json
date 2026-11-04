@@ -368,11 +368,7 @@
     "savedUnverified": "Enregistré, mais la zone hub n'a pas pu être vérifiée auprès du fournisseur DNS ({{reason}}). Vérifiez-la manuellement.",
     "saved": "Réglages d'émission ACME enregistrés — redéployez le Master pour appliquer",
     "saveFailed": "Échec de l'enregistrement des réglages d'émission ACME",
-    "split": "Il émet les certificats des domaines en délégation DNS vers le hub ({{hub}}) ; {{direct}} en émission directe utilisent leur propre identifiant.",
-    "noHubTraefik_one": "Aucun hub configuré alors qu'un domaine émet directement : avec l'ACME de Traefik sur le Master, son identifiant direct n'est pas injecté dans le Master — il n'obtiendra pas de certificat DNS-01 tant qu'un hub n'est pas choisi ci-dessous.",
-    "noHubTraefik_other": "Aucun hub configuré alors que {{count}} domaines émettent directement : avec l'ACME de Traefik sur le Master, leurs identifiants directs ne sont pas injectés dans le Master — ils n'obtiendront pas de certificat DNS-01 tant qu'un hub n'est pas choisi ci-dessous.",
-    "noHubFiles_one": "Aucun hub configuré : un domaine émet directement, par CentralDispatch (source TLS du Master : fichiers) avec son propre identifiant.",
-    "noHubFiles_other": "Aucun hub configuré : {{count}} domaines émettent directement, par CentralDispatch (source TLS du Master : fichiers) avec leur propre identifiant.",
+    "split": "Il émet les certificats des domaines en délégation DNS vers le hub ({{hub}}).",
     "redeployFiles": "Source TLS du Master : fichiers — c'est CentralDispatch qui émet avec cet identifiant ; rien à redéployer, le changement vaut pour les prochaines émissions."
   },
   "acmeServer": {

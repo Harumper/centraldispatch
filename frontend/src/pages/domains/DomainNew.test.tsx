@@ -35,8 +35,8 @@ vi.mock('react-hot-toast', () => ({ default: toast }));
 
 const DELEGATED = { name: 'example.fr', local: false, hubZone: 'example.net', managedByHub: false, expectedCname: '_acme-challenge.example.net', foundCname: '_acme-challenge.example.net', delegated: true, nameservers: ['ns1'], warning: null };
 const MISSING = { ...DELEGATED, foundCname: null, delegated: false };
-// L3: acmeCredentialId null = hub delegation (the default), always on the wire.
-const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', traefikId: 'i1', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true, acmeCredentialId: null };
+// Lot D3: no acmeCredentialId on the wire any more (every domain issues through the hub).
+const EXPECTED_PAYLOAD = { name: 'example.fr', description: '', traefikId: 'i1', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', wildcardSans: [], wwwRedirect: 'NONE', forceHttps: true };
 
 function renderPage(entry = '/domains/new') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

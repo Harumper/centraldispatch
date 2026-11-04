@@ -190,8 +190,6 @@ export interface Domain {
   /** DynHost (OVH_API) credential — L3 name (was ovhCredentialId). */
   dnsCredentialId?: string | null;
   /** L3 direct issuance: this domain issues its own certificates with this credential; null = hub delegation. */
-  acmeCredentialId?: string | null;
-  acmeCredential?: { id: string; name: string; provider: DnsProviderType } | null;
   createdAt: string;
   updatedAt: string;
 }

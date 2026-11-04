@@ -245,9 +245,6 @@
       "name": "Délégation DNS vers le hub",
       "desc": "Émis par le Master avec le credential hub (Paramètres → Certificats). Nécessite le CNAME _acme-challenge vers la zone hub. Par défaut."
     },
-    "direct": {
-      "name": "Émission directe"
-    },
     "notForPerHost": "HTTP-01 (par sous-domaine) n'utilise aucun credential DNS.",
     "lockedInternal": "Un domaine résolu en interne émet via le hub."
   },

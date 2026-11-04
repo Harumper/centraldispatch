@@ -3,28 +3,24 @@
  * Certificate socle — WHERE a DNS-01 TXT is written, for one identifier (pure, deps injected):
  *  0. Lot A (fix) — a CNAME on `_acme-challenge.<name>` (the operator delegated it, usually to a static
  *     `_acme-challenge.<hub zone>` shared by all their domains) is followed FIRST: the TXT goes AT its
- *     target — with the domain's own credential when the target lies in its zones, else the hub's,
- *     else a clear error. A TXT can never sit next to a CNAME (« CNAME and other data »): checking it
+ *     target — with the hub's credential when the target lies in its zones, else a clear error. A TXT can never sit next to a CNAME (« CNAME and other data »): checking it
  *     last, as before, wrote at the source whenever the source zone was in the same account as the
  *     delegation zone — lego (the Master's former ACME) follows the CNAME, the socle did not;
- *  1. direct: the CD domain the name belongs to has its OWN emission credential (L3) → the TXT
- *     goes in that credential's zone holding `_acme-challenge.<name>`;
- *  2. hub: the record lies in a zone of the hub credential's account → written there.
+ *  1. hub: the record lies in a zone of the hub credential's account → written there.
+ *     (Lot D3: the « direct » branch — a domain's own emission credential, L3 — is gone.)
  * Anything else has no DNS-01 path (→ HTTP-01, or a delegation to set up): a clear error.
  *     Lot A2 — only a CNAME to a DELEGATION ENDPOINT is followed: an `_acme-challenge.*` name (hop by hop,
  *     while each hop stays one). A CNAME
  *     to anything else — a zone wildcard `* CNAME www` swallowing `_acme-challenge.<sub>` — is no
- *     delegation: the hub/direct branch writes the SPECIFIC `_acme-challenge.<name>`, an explicit record
+ *     delegation: the hub branch writes the SPECIFIC `_acme-challenge.<name>`, an explicit record
  *     that masks the wildcard (never a TXT on www);
  * The shared target is safe: a TXT is ADDED (never replaced) and withdrawn by its exact value (dnsTxt.ts).
  * Lot D2: the brokered variant (a broker consumer's name, lot C2) is gone with the broker.
  */
-import { baseOf, challengeRecordOf } from './certNames.js';
+import { challengeRecordOf } from './certNames.js';
 import type { TxtTarget } from './issuer.js';
 
 export interface LocateDeps {
-  /** The CD domain a name belongs to (longest suffix match), with its direct credential if any. */
-  domainFor(name: string): Promise<{ name: string; acmeCredentialId: string | null } | null>;
   /** The hub (settings) emission credential, null when none. */
   hubCredentialId: string | null;
   /** Zones of a credential's account (cached by the caller). */
@@ -71,26 +67,18 @@ async function delegationTarget(identifier: string, record: string, deps: Locate
 
 export async function locateTxtTarget(identifier: string, deps: LocateDeps): Promise<TxtTarget> {
   const record = challengeRecordOf(identifier);
-  const domain = await deps.domainFor(baseOf(identifier));
   const target = await delegationTarget(identifier, record, deps);
-  if (target) return delegatedTarget(identifier, record, target, domain?.acmeCredentialId ?? null, deps);
-  if (domain?.acmeCredentialId) {
-    const zone = zoneHolding(record, await deps.zonesOf(domain.acmeCredentialId));
-    if (!zone) throw new NoDnsPathError(`${identifier}: the domain's own DNS credential has no zone holding ${record}`);
-    return { record, fqdn: record, zone, credentialId: domain.acmeCredentialId, via: 'direct' };
-  }
+  if (target) return delegatedTarget(identifier, record, target, deps);
   if (!deps.hubCredentialId) throw new NoDnsPathError(`${identifier}: no DNS credential to answer a DNS-01 challenge (set the hub credential, or use HTTP-01)`);
   const own = zoneHolding(record, await deps.zonesOf(deps.hubCredentialId));
   if (own) return { record, fqdn: record, zone: own, credentialId: deps.hubCredentialId, via: 'hub' };
   throw new NoDnsPathError(`${identifier}: not in a zone of the hub credential and ${record} is not delegated by CNAME (set the delegation, or use HTTP-01)`);
 }
 
-/** Lot A — `_acme-challenge.<name>` is a CNAME: the TXT goes AT its target, with the credential whose zones hold it. */
-async function delegatedTarget(identifier: string, record: string, target: string, directId: string | null, deps: LocateDeps): Promise<TxtTarget> {
+/** Lot A — `_acme-challenge.<name>` is a CNAME: the TXT goes AT its target, with the hub credential whose zones hold it. */
+async function delegatedTarget(identifier: string, record: string, target: string, deps: LocateDeps): Promise<TxtTarget> {
   const hubZones = deps.hubCredentialId ? await deps.zonesOf(deps.hubCredentialId) : [];
-  const direct = directId ? zoneHolding(target, await deps.zonesOf(directId)) : null;
-  if (directId && direct) return { record, fqdn: target, zone: direct, credentialId: directId, via: 'delegation' };
   const hub = deps.hubCredentialId ? zoneHolding(target, hubZones) : null;
   if (deps.hubCredentialId && hub) return { record, fqdn: target, zone: hub, credentialId: deps.hubCredentialId, via: 'delegation' };
-  throw new NoDnsPathError(`${identifier}: ${record} is delegated to ${target}, outside every zone of ${directId ? "the domain's own and the hub credentials" : 'the hub credential'}`);
+  throw new NoDnsPathError(`${identifier}: ${record} is delegated to ${target}, outside every zone of the hub credential`);
 }

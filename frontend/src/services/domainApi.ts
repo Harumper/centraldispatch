@@ -13,8 +13,8 @@ export const domainApi = {
   analyzeWildcards: (id: string) => api.get(`/domains/${id}/wildcards/analyze`),
   syncWildcards: (id: string, options: Record<string, unknown> = {}) => api.post(`/domains/${id}/wildcards/sync`, options),
   /** Lot 3 ACME: is `_acme-challenge.<name>` delegated to the hub zone? (authoritative NS lookup) */
-  /** Hub delegation check; with `acmeCredentialId` (L3 direct issuance) the zone is checked against that credential's account instead. */
-  checkDelegation: (name: string, acmeCredentialId?: string | null) => api.get('/domains/check-delegation', { params: acmeCredentialId ? { name, acmeCredentialId } : { name } }),
+  /** Hub delegation check (lot D3: the hub path only). */
+  checkDelegation: (name: string) => api.get('/domains/check-delegation', { params: { name } }),
   /** Split-DNS S1: is the wildcard-cascade TXT blocker in place (TXT present + probe NXDOMAIN on authoritative NS and public resolvers)? */
   checkBlocker: (name: string) => api.get('/domains/check-blocker', { params: { name } }),
   /** Track 2 brique 4 — the WAF of this domain (on/off, mode, paranoia, path exclusions). */

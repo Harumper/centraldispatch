@@ -368,11 +368,7 @@
     "savedUnverified": "Saved, but the hub zone could not be verified against the DNS provider ({{reason}}). Check it manually.",
     "saved": "ACME emission settings saved — redeploy the Master to apply",
     "saveFailed": "Failed to save ACME emission settings",
-    "split": "It issues the certificates of the domains under DNS delegation to the hub ({{hub}}); {{direct}} in direct issuance use their own credential.",
-    "noHubTraefik_one": "No hub configured while a domain issues directly: with the Master's own Traefik ACME, its direct credential is not injected into the Master — it will get no DNS-01 certificate until a hub is chosen below.",
-    "noHubTraefik_other": "No hub configured while {{count}} domains issue directly: with the Master's own Traefik ACME, their direct credentials are not injected into the Master — they will get no DNS-01 certificate until a hub is chosen below.",
-    "noHubFiles_one": "No hub configured: one domain issues directly, through CentralDispatch (Master TLS source: files) with its own credential.",
-    "noHubFiles_other": "No hub configured: {{count}} domains issue directly, through CentralDispatch (Master TLS source: files) with their own credential.",
+    "split": "It issues the certificates of the domains under DNS delegation to the hub ({{hub}}).",
     "redeployFiles": "Master TLS source: files — CentralDispatch issues with this credential; nothing to redeploy, the change applies to the next issuances."
   },
   "acmeServer": {

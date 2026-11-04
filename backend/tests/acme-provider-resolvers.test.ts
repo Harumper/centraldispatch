@@ -8,7 +8,7 @@
  *  - fingerprint changes with the provider / an extra credential, never contains a secret.
  */
 import { describe, it, expect, beforeAll, jest } from '@jest/globals';
-import { dnsResolverName, dnsAcmeStorage, dnsProvidersInScope, resolverForDomain, emissionProviderOf } from '../src/services/traefik/acmeModes.js';
+import { dnsResolverName, dnsAcmeStorage, dnsProvidersInScope, resolverForDomain, emissionProvider } from '../src/services/traefik/acmeModes.js';
 import { emissionCredentials, emissionFingerprintMaterial } from '../src/services/traefik/emissionCredentials.js';
 import { hashText } from '../src/services/traefik/staticDrift.js';
 
@@ -57,16 +57,13 @@ describe('acmeModes per provider', () => {
     expect(dnsResolverName('CLOUDFLARE')).toBe('letsencrypt-dns-cloudflare');
     expect(dnsAcmeStorage('OVH')).toBe('/letsencrypt/acme.json'); expect(dnsAcmeStorage('CLOUDFLARE')).toBe('/letsencrypt/acme-cloudflare.json');
   });
-  it('providers in scope: hub first, then the domains\' own providers; a hub unused by every domain is dropped; per-host domains ignored', () => {
-    expect(dnsProvidersInScope({ domains: [] }, 'OVH')).toEqual(['OVH']);
-    expect(dnsProvidersInScope({ domains: [{ certMode: 'DNS_WILDCARD' }] }, 'CLOUDFLARE')).toEqual(['CLOUDFLARE']);
-    expect(dnsProvidersInScope({ domains: [{ certMode: 'DNS_WILDCARD' }], children: [{ domains: [{ certMode: 'DNS_WILDCARD', acmeCredential: { provider: 'CLOUDFLARE' } }] }] }, 'OVH')).toEqual(['OVH', 'CLOUDFLARE']);
-    expect(dnsProvidersInScope({ domains: [{ certMode: 'DNS_WILDCARD', acmeCredential: { provider: 'CLOUDFLARE' } }] }, 'OVH')).toEqual(['CLOUDFLARE']);
-    expect(dnsProvidersInScope({ domains: [{ certMode: 'HTTP_PER_HOST', acmeCredential: { provider: 'CLOUDFLARE' } }] }, 'OVH')).toEqual(['OVH']);
-    expect(emissionProviderOf({}, null)).toBe('OVH');
+  it('lot D3 — the provider in scope is the hub\'s, alone (no domain-level credential); per-host domains use HTTP-01', () => {
+    expect(dnsProvidersInScope('OVH')).toEqual(['OVH']);
+    expect(dnsProvidersInScope('CLOUDFLARE')).toEqual(['CLOUDFLARE']);
+    expect(dnsProvidersInScope(null)).toEqual(['OVH']);
+    expect(emissionProvider(null)).toBe('OVH');
     expect(resolverForDomain({ certMode: 'DNS_WILDCARD' }, 'CLOUDFLARE')).toBe('letsencrypt-dns-cloudflare');
-    expect(resolverForDomain({ certMode: 'DNS_WILDCARD', acmeCredential: { provider: 'CLOUDFLARE' } }, 'OVH')).toBe('letsencrypt-dns-cloudflare');
-    expect(resolverForDomain({ certMode: 'HTTP_PER_HOST', acmeCredential: { provider: 'CLOUDFLARE' } }, 'OVH')).toBe('letsencrypt-http');
+    expect(resolverForDomain({ certMode: 'HTTP_PER_HOST' }, 'OVH')).toBe('letsencrypt-http');
     expect(resolverForDomain({}, 'OVH')).toBe('letsencrypt');
   });
 });
@@ -107,25 +104,15 @@ describe('Cloudflare hub', () => {
   });
 });
 
-describe('mixed instance (OVH hub + a domain with its own Cloudflare credential)', () => {
-  it('both resolvers with distinct storages, each router on its provider\'s resolver, both env sets, fingerprint covers both without secrets', async () => {
-    const cfDomain = domain('cf.example.test', { acmeCredential: { provider: 'CLOUDFLARE' } });
-    const inst = master([domain('ovh.example.test'), cfDomain]);
-    const r = resolvers(inst, settings('OVH'));
-    expect(Object.keys(r)).toEqual(['letsencrypt', 'letsencrypt-dns-cloudflare']);
-    expect((r.letsencrypt.acme as { storage: string }).storage).toBe('/letsencrypt/acme.json');
-    expect((r['letsencrypt-dns-cloudflare'].acme as { storage: string }).storage).toBe('/letsencrypt/acme-cloudflare.json');
+describe('lot D3 — no mixed instance any more (every domain issues through the hub)', () => {
+  it('one resolver (the hub\'s), every router on it, one env set; a second credential is never injected', async () => {
+    const inst = master([domain('ovh.example.test'), domain('cf.example.test')]);
+    expect(Object.keys(resolvers(inst, settings('OVH')))).toEqual(['letsencrypt']);
     const dyn = generateDynamicConfig(inst as never, { globalSettings: settings('OVH') } as never) as { http: { routers: Record<string, { tls?: { certResolver?: string } }> } };
-    const byResolver = Object.entries(dyn.http.routers).filter(([, x]) => x.tls?.certResolver).map(([name, x]) => [name.includes('cf-example') ? 'cf' : 'ovh', x.tls!.certResolver]);
-    expect(byResolver).toEqual(expect.arrayContaining([['cf', 'letsencrypt-dns-cloudflare'], ['ovh', 'letsencrypt']]));
-    const ctx = { globalSettings: settings('OVH'), ovhCredential: OVH, extraCredentials: [CF] };
-    const e = await env(inst, ctx);
-    expect(e.filter(v => /^(OVH_|CF_)/.test(v))).toEqual(['OVH_ENDPOINT=ovh-eu', 'OVH_APPLICATION_KEY=k', 'OVH_APPLICATION_SECRET=s', 'OVH_CONSUMER_KEY=c', 'CF_DNS_API_TOKEN=cf-token']);
-    const material = emissionFingerprintMaterial(emissionCredentials(ctx as never, inst as never));
-    expect(material).toBe('CLOUDFLARE:cf1:2026-10-01T00:00:00.000Z|OVH:k1:2026-09-01T00:00:00.000Z');
-    expect(material).not.toMatch(/cf-token|SECRET/);
-    // the same credential given twice (hub + domain) is injected once
-    expect((await env(inst, { ...ctx, extraCredentials: [OVH, CF] })).filter(v => v.startsWith('OVH_APPLICATION_KEY'))).toHaveLength(1);
+    expect([...new Set(Object.values(dyn.http.routers).map((x) => x.tls?.certResolver).filter(Boolean))]).toEqual(['letsencrypt']);
+    const ctx = { globalSettings: settings('OVH'), ovhCredential: OVH };
+    expect((await env(inst, ctx)).filter(v => /^(OVH_|CF_)/.test(v))).toEqual(['OVH_ENDPOINT=ovh-eu', 'OVH_APPLICATION_KEY=k', 'OVH_APPLICATION_SECRET=s', 'OVH_CONSUMER_KEY=c']);
+    expect(emissionFingerprintMaterial(emissionCredentials(ctx as never, inst as never))).toBe('k1:2026-09-01T00:00:00.000Z');
     expect(envForCredential({ provider: 'ROUTE53', id: 'x' })).toEqual([]); // not wired yet → nothing injected
   });
 });

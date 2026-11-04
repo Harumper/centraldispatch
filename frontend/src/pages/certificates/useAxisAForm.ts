@@ -20,12 +20,12 @@ import type { TerminationValue } from '../domains/TerminationSection';
 import type { Domain, Route, TraefikInstance } from '../../types';
 
 export interface WildcardAnalysis { missingWildcards?: { wildcard: string; subdomains: string[] }[]; routesAnalyzed: number; currentWildcards?: string[] }
-const CERT_FIELDS = ['certificateType', 'certMode', 'wildcardSans', 'acmeCredentialId'] as const;
+const CERT_FIELDS = ['certificateType', 'certMode', 'wildcardSans'] as const;
 
 const certOf = (d: Domain): DomainFormData => ({
   name: d.name, description: d.description || '', traefikId: d.traefikId || '', certificateType: d.certificateType || 'LETSENCRYPT',
   certMode: d.certMode || 'DNS_WILDCARD', wildcardSans: d.wildcardSans || [], wwwRedirect: d.wwwRedirect || 'NONE',
-  forceHttps: d.forceHttps !== false, disableLanOnly: d.disableLanOnly === true, acmeCredentialId: d.acmeCredentialId || '',
+  forceHttps: d.forceHttps !== false, disableLanOnly: d.disableLanOnly === true,
 });
 const termOf = (d: Domain): TerminationValue => ({ termination: d.tlsTermination ?? 'MASTER' });
 
