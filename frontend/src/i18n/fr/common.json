@@ -11,14 +11,11 @@
   "loading": "Chargement...",
   "saving": "Enregistrement...",
   "creating": "Création...",
-  "deleting": "Suppression...",
   "search": "Rechercher...",
-  "noResults": "Aucun résultat",
   "confirm": "Confirmer",
   "yes": "Oui",
   "no": "Non",
   "or": "ou",
-  "and": "et",
   "none": "Aucun",
   "all": "Tous",
   "filters": {
@@ -32,8 +29,6 @@
   "disabled": "Désactivé",
   "never": "Jamais",
   "notSpecified": "Non spécifié",
-  "expandAll": "Tout déplier",
-  "collapseAll": "Tout replier",
   "dangerZone": "Zone de danger",
   "relatedLinks": "Liens",
   "advanced": "Avancé",
@@ -56,9 +51,7 @@
   "roles": {
     "master": "Master",
     "dispatcher": "Dispatcher",
-    "admin": "Administrateur",
-    "editor": "Éditeur",
-    "viewer": "Lecteur"
+    "admin": "Administrateur"
   },
   "time": {
     "lastUsed": "Dernière utilisation",
@@ -74,10 +67,6 @@
     "saveFailed": "Échec de l'enregistrement",
     "deleteFailed": "Échec de la suppression",
     "unknown": "Erreur inconnue"
-  },
-  "empty": {
-    "noData": "Aucune donnée disponible",
-    "noItems": "Aucun élément"
   },
   "newPage": {
     "returnBanner": "Vous venez de {{label}} — vous y serez ramené une fois la création terminée.",

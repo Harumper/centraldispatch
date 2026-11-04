@@ -26,7 +26,6 @@
     "modeBlock": "Blocage",
     "modeDetect": "Détection",
     "inactive": "Inactif",
-    "toggleBlockedUndeployFirst": "Retirez d'abord le conteneur WAF (Undeploy) avant de désactiver",
     "actionDeploy": "Déployer",
     "actionDeploying": "Déploiement…",
     "noDomains": "Aucun domaine assigné",

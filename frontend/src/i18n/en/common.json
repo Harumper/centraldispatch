@@ -11,14 +11,11 @@
   "loading": "Loading...",
   "saving": "Saving...",
   "creating": "Creating...",
-  "deleting": "Deleting...",
   "search": "Search...",
-  "noResults": "No results",
   "confirm": "Confirm",
   "yes": "Yes",
   "no": "No",
   "or": "or",
-  "and": "and",
   "none": "None",
   "all": "All",
   "filters": {
@@ -32,8 +29,6 @@
   "disabled": "Disabled",
   "never": "Never",
   "notSpecified": "Not specified",
-  "expandAll": "Expand all",
-  "collapseAll": "Collapse all",
   "dangerZone": "Danger zone",
   "relatedLinks": "Links",
   "advanced": "Advanced",
@@ -56,9 +51,7 @@
   "roles": {
     "master": "Master",
     "dispatcher": "Dispatcher",
-    "admin": "Admin",
-    "editor": "Editor",
-    "viewer": "Viewer"
+    "admin": "Admin"
   },
   "time": {
     "lastUsed": "Last used",
@@ -74,10 +67,6 @@
     "saveFailed": "Failed to save",
     "deleteFailed": "Failed to delete",
     "unknown": "Unknown error"
-  },
-  "empty": {
-    "noData": "No data available",
-    "noItems": "No items yet"
   },
   "newPage": {
     "returnBanner": "You came from {{label}} — you will be taken back there once this is created.",

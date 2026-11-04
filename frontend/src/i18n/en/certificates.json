@@ -197,7 +197,6 @@
     "inRenewalWindow_one": "{{count}} imported certificate is already in its renewal window",
     "inRenewalWindow_other": "{{count}} imported certificates are already in their renewal window"
   },
-  "configure": "Configure",
   "search": "Search a name…",
   "searchEmpty": "No certificate matches the search.",
   "counters": {

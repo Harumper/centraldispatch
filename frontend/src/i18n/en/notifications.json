@@ -16,7 +16,6 @@
     "logs": "Logs"
   },
   "general": {
-    "channelInfo": "Channel Information",
     "name": "Name",
     "description": "Description",
     "type": "Type",
@@ -54,21 +53,16 @@
     "selectAll": "Select All",
     "deselectAll": "Deselect All",
     "eventsToNotify": "Events to notify",
-    "eventsSelected": "{{count}} event selected",
-    "eventsSelected_plural": "{{count}} events selected",
     "eventsUpdated": "Events updated",
     "categories": {
       "container": "Container Events",
       "certificate": "Certificate Events",
-      "backup": "Backup Events",
       "health": "Health Events",
       "system": "System Events"
     }
   },
   "logs": {
     "recentLogs": "Recent Logs",
-    "subject": "Subject",
-    "timestamp": "Timestamp",
     "success": "Success",
     "failed": "Failed",
     "error": "Error",
@@ -86,13 +80,10 @@
     "senderRequired": "Sender phone number is required"
   },
   "modal": {
-    "editChannel": "Edit Channel",
-    "addChannel": "Add Notification Channel",
     "channelType": "Channel Type",
     "channelUpdated": "Channel updated",
     "channelCreated": "Channel created",
     "failedSave": "Failed to save channel",
-    "updateChannel": "Update Channel",
     "createChannel": "Create Channel"
   },
   "toasts": {

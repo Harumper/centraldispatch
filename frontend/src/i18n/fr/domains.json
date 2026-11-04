@@ -35,34 +35,22 @@
     "wwwRedirectHint": "Redirection 301 permanente entre le domaine apex et le sous-domaine www"
   },
   "certificate": {
-    "certificateConfig": "Configuration du certificat",
     "certificateType": "Type de certificat",
     "wildcardSans": "SANs wildcard",
-    "certificateStatus": "Statut du certificat",
-    "generate": "Générer",
-    "regenerate": "Regénérer",
-    "downloadCaRoot": "Télécharger le certificat racine",
     "letsencrypt": "Let's Encrypt",
     "manual": "Manuel",
-    "noCertificate": "Aucun certificat configuré",
     "type": "Type",
-    "letsencryptDesc": "Certificat automatique, reconnu publiquement. À combiner avec le split-DNS pour les installations réservées au LAN (voir Documentation → DNS local).",
-    "noneDesc": "Pas de certificat TLS",
-    "saveConfig": "Enregistrer la configuration du certificat",
     "noTls": "Pas de TLS — le trafic ne sera pas chiffré.",
     "managedInTls": "La gestion TLS de ce domaine se fait dans TLS / SSL : quel certificat, où le TLS termine, renouvellement, journaux ACME.",
     "manageInTls": "Gérer dans TLS / SSL",
     "transitInTls": "Voir le transit TLS de ses services (dans TLS / SSL)"
   },
   "dynhost": {
-    "publicIp": "IP publique",
     "lastRecordedIp": "Dernière IP enregistrée",
     "lastUpdate": "Dernière mise à jour",
     "enabled": "Activé",
     "provider": "Fournisseur",
     "hostname": "Nom d'hôte",
-    "credentials": "Identifiants",
-    "checkInterval": "Intervalle de vérification",
     "testUpdate": "Tester la mise à jour",
     "saveDynhost": "Enregistrer le DynHost",
     "deleteDynhost": "Supprimer le DynHost",
@@ -87,7 +75,6 @@
     "selectCredentialFirst": "Sélectionnez d'abord l'identifiant OVH API de ce domaine (ci-dessous)"
   },
   "routes": {
-    "configuredRoutes": "Routes configurées",
     "editInServices": "Modifier dans les services",
     "createService": "Créer un service",
     "none": "Aucune route configurée pour ce domaine",
@@ -460,10 +447,8 @@
       "rawTcp": "TCP brut : le chiffrement applicatif éventuel n'est pas visible ici",
       "privateCa": "vérifié contre une CA privée",
       "pinned": "vérifié contre un certificat épinglé",
-      "serverName": "vérifié contre un nom découplé de l'hôte",
-      "byAgent": "vérifié contre le nom posé par l'agent de certificat"
+      "serverName": "vérifié contre un nom découplé de l'hôte"
     },
-    "wafBypassed": "Le WAF de ce Dispatcher est contourné : en passthrough, le flux va directement à son :443.",
     "unsupported": {
       "UDP": "Route UDP : pas de modèle TLS, non dessinée.",
       "noBackend": "Aucun backend : seule la partie bord est montrée.",

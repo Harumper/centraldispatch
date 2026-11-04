@@ -110,7 +110,6 @@
     "noTls": "No TLS",
     "addARoute": "Add a route",
     "deleteRoute": "Delete Route",
-    "deleteRouteConfirm": "Delete this route?",
     "deleteRouteDomainConfirm": "Delete route \"{{domain}}\"?",
     "routeCreated": "Route created",
     "routeUpdated": "Route updated",
@@ -124,7 +123,6 @@
   },
   "advanced": {
     "archiveService": "Archive Service",
-    "archiveDescription": "Archiving a service disables all its routes and removes it from the active configuration.",
     "restoreWithin30Days": "You can restore the service within 30 days."
   },
   "wizard": {
@@ -160,9 +158,7 @@
   "wizardDomain": {
     "associateDescription": "Associate this service with a domain to create a route.",
     "optionalNote": "(Optional - can be done later)",
-    "useExistingDomain": "Use an existing domain",
     "noDomainOption": "-- No domain (service without route) --",
-    "createNewDomain": "Create a new domain",
     "routeConfiguration": "Route configuration",
     "routeType": "Route type",
     "subdomain": "Subdomain",
@@ -183,13 +179,9 @@
     "publicUrl": "Public URL"
   },
   "drawer": {
-    "information": "Information",
-    "backendUrl": "Backend URL",
-    "lastHealthCheck": "Last health check",
     "serviceUpdated": "Service updated",
     "failedUpdate": "Failed to update service",
-    "backendsUpdated": "Backends updated",
-    "failedUpdateBackends": "Failed to update backends"
+    "backendsUpdated": "Backends updated"
   },
   "archiveSection": {
     "autoPurge": "Auto-purged after 30 days",
@@ -294,7 +286,6 @@
     "saved": "Strict verification applied",
     "failed": "Strict verification failed",
     "unchecked": "CD could not reach {{targets}} to check: applied unchecked.",
-    "byAgent": "Set automatically by the cert agent: verified against {{name}} (public roots). Saving a setting here replaces it and the agent will leave it alone.",
     "atomicNotice": "Certificate verification is currently skipped for this service. Saving turns that off in the same operation, only if the probe confirms this name and anchor on every backend — otherwise nothing changes.",
     "skipTurnedOff": "Verification on: « skip verification » turned off, name and anchor set in one operation",
     "failsNoOverride": "The probe does not validate this verification: « skip verification » stays on (turning it off would break the route). Fix the name or the anchor.",
@@ -313,7 +304,6 @@
       "mixedClear": "also answers in clear",
       "certExpiring": "cert. expiring",
       "certExpired": "cert. expired",
-      "agentManaged": "managed by the agent",
       "reprobe": "re-probe"
     },
     "upgrade": {
@@ -335,7 +325,6 @@
     "certExpiring_one": "the backend certificate expires on {{date}} (in {{count}} day): a « verified » will break then unless it is renewed.",
     "certExpiring_other": "the backend certificate expires on {{date}} (in {{count}} days): a « verified » will break then unless it is renewed.",
     "certExpired": "the backend certificate expired on {{date}}: renew it on the backend.",
-    "agentManaged": "this link's verification is set by the certificate agent: no duplicate recommendation.",
     "reprobeStale": "measured on {{date}}, too old for a reliable recommendation: re-probe first.",
     "reprobeNever": "never probed: re-probe first.",
     "chip": {

@@ -197,7 +197,6 @@
     "lifecycleAttach": "Attaché depuis un service — le sélecteur de backend permet de choisir un Backend existant ou d'en créer un nouveau en ligne.",
     "lifecycleHealth": "La joignabilité de l'hôte (résolution DNS + sonde TCP) est vérifiée automatiquement toutes les 5 minutes et à la demande via Vérifier maintenant ; un hôte jamais vérifié affiche « pas encore vérifié » plutôt qu'un état vert. La santé au niveau port est suivie par jonction (par attachement de service).",
     "lifecycleUnused": "Un Backend sans attachement actif est marqué « inutilisé » mais gardé dans le pool pour une réutilisation ultérieure.",
-    "deletion": "Suppression",
     "deletionDesc": "Un Backend ne peut pas être supprimé tant qu'il est encore attaché à un service. Détachez-le de chaque service d'abord, puis supprimez depuis l'onglet Avancé."
   },
   "docker": {

@@ -110,7 +110,6 @@
     "noTls": "Sans TLS",
     "addARoute": "Ajouter une route",
     "deleteRoute": "Supprimer la route",
-    "deleteRouteConfirm": "Supprimer cette route ?",
     "deleteRouteDomainConfirm": "Supprimer la route \"{{domain}}\" ?",
     "routeCreated": "Route créée",
     "routeUpdated": "Route mise à jour",
@@ -124,7 +123,6 @@
   },
   "advanced": {
     "archiveService": "Archiver le service",
-    "archiveDescription": "L'archivage d'un service désactive toutes ses routes et le retire de la configuration active.",
     "restoreWithin30Days": "Vous pouvez restaurer le service dans les 30 jours."
   },
   "wizard": {
@@ -160,9 +158,7 @@
   "wizardDomain": {
     "associateDescription": "Associez ce service à un domaine pour créer une route.",
     "optionalNote": "(Optionnel - peut être fait plus tard)",
-    "useExistingDomain": "Utiliser un domaine existant",
     "noDomainOption": "-- Pas de domaine (service sans route) --",
-    "createNewDomain": "Créer un nouveau domaine",
     "routeConfiguration": "Configuration de la route",
     "routeType": "Type de route",
     "subdomain": "Sous-domaine",
@@ -183,13 +179,9 @@
     "publicUrl": "URL publique"
   },
   "drawer": {
-    "information": "Information",
-    "backendUrl": "URL Backend",
-    "lastHealthCheck": "Dernière vérification de santé",
     "serviceUpdated": "Service mis à jour",
     "failedUpdate": "Échec de la mise à jour du service",
-    "backendsUpdated": "Backends mis à jour",
-    "failedUpdateBackends": "Échec de la mise à jour des backends"
+    "backendsUpdated": "Backends mis à jour"
   },
   "archiveSection": {
     "autoPurge": "Suppression automatique après 30 jours",
@@ -294,7 +286,6 @@
     "saved": "Vérification stricte appliquée",
     "failed": "Échec de la vérification stricte",
     "unchecked": "CD n'a pas pu joindre {{targets}} pour vérifier : appliqué sans contrôle.",
-    "byAgent": "Posé automatiquement par l'agent de certificat : vérifié contre {{name}} (racines publiques). Enregistrer un réglage ici le remplace et l'agent n'y touchera plus.",
     "atomicNotice": "La vérification du certificat est actuellement ignorée pour ce service. Enregistrer la coupe dans la même opération, seulement si la sonde confirme ce nom et cette ancre sur chaque backend — sinon rien ne change.",
     "skipTurnedOff": "Vérification activée : « ignorer la vérification » est coupé, nom et ancre posés en une seule opération",
     "failsNoOverride": "La sonde ne valide pas cette vérification : « ignorer la vérification » reste actif (le couper casserait la route). Corrigez le nom ou l'ancre.",
@@ -313,7 +304,6 @@
       "mixedClear": "répond aussi en clair",
       "certExpiring": "cert. bientôt expiré",
       "certExpired": "cert. expiré",
-      "agentManaged": "géré par l'agent",
       "reprobe": "à re-sonder"
     },
     "upgrade": {
@@ -335,7 +325,6 @@
     "certExpiring_one": "le certificat du backend expire le {{date}} (dans {{count}} jour) : un « vérifié » cassera à cette date s'il n'est pas renouvelé.",
     "certExpiring_other": "le certificat du backend expire le {{date}} (dans {{count}} jours) : un « vérifié » cassera à cette date s'il n'est pas renouvelé.",
     "certExpired": "le certificat du backend a expiré le {{date}} : renouvelez-le côté backend.",
-    "agentManaged": "la vérification de ce lien est posée par l'agent de certificats : aucune recommandation en double.",
     "reprobeStale": "mesure du {{date}}, trop ancienne pour une recommandation fiable : re-sondez d'abord.",
     "reprobeNever": "jamais sondé : re-sondez d'abord.",
     "chip": {

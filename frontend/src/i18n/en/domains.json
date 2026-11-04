@@ -35,34 +35,22 @@
     "wwwRedirectHint": "Permanent 301 redirect between apex domain and www subdomain"
   },
   "certificate": {
-    "certificateConfig": "Certificate Configuration",
     "certificateType": "Certificate Type",
     "wildcardSans": "Wildcard SANs",
-    "certificateStatus": "Certificate Status",
-    "generate": "Generate",
-    "regenerate": "Regenerate",
-    "downloadCaRoot": "Download CA Root",
     "letsencrypt": "Let's Encrypt",
     "manual": "Manual",
-    "noCertificate": "No certificate configured",
     "type": "Type",
-    "letsencryptDesc": "Automatic certificate, publicly trusted. Pair with split-DNS for LAN-only setups (see Documentation → Local DNS).",
-    "noneDesc": "No TLS certificate",
-    "saveConfig": "Save Certificate Config",
     "noTls": "No TLS — traffic will be unencrypted.",
     "managedInTls": "This domain's TLS is managed in TLS / SSL: which certificate, where TLS ends, renewal, ACME logs.",
     "manageInTls": "Manage in TLS / SSL",
     "transitInTls": "See its services' TLS transit (in TLS / SSL)"
   },
   "dynhost": {
-    "publicIp": "Public IP",
     "lastRecordedIp": "Last Recorded IP",
     "lastUpdate": "Last Update",
     "enabled": "Enabled",
     "provider": "Provider",
     "hostname": "Hostname",
-    "credentials": "Credentials",
-    "checkInterval": "Check Interval",
     "testUpdate": "Test Update",
     "saveDynhost": "Save DynHost",
     "deleteDynhost": "Delete DynHost",
@@ -87,7 +75,6 @@
     "selectCredentialFirst": "Select the OVH API credential of this domain first (below)"
   },
   "routes": {
-    "configuredRoutes": "Configured Routes",
     "editInServices": "Edit in Services",
     "createService": "Create Service",
     "none": "No routes configured for this domain",
@@ -460,10 +447,8 @@
       "rawTcp": "raw TCP: any application-level encryption is not visible here",
       "privateCa": "verified against a private CA",
       "pinned": "verified against a pinned certificate",
-      "serverName": "verified against a name decoupled from the host",
-      "byAgent": "verified against the name set by the cert agent"
+      "serverName": "verified against a name decoupled from the host"
     },
-    "wafBypassed": "This Dispatcher's WAF is bypassed: in passthrough the stream goes straight to its :443.",
     "unsupported": {
       "UDP": "UDP route: no TLS model, not drawn.",
       "noBackend": "No backend: only the edge part is shown.",

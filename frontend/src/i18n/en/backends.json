@@ -4,7 +4,6 @@
   "addBackend": "Add backend",
   "newBackend": "New backend",
   "newBackendDescription": "A backend represents a reusable host that can be attached to multiple services.",
-  "createFirst": "Create your first backend",
   "noBackends": "No backends yet",
   "unused": "unused",
   "searchPlaceholder": "Search name or host...",
@@ -43,7 +42,6 @@
   "button": {
     "createBackend": "Create backend",
     "creating": "Creating...",
-    "backToBackends": "Back to backends",
     "checkNow": "Check now",
     "checking": "Checking...",
     "deleteBackend": "Delete backend",
@@ -108,20 +106,14 @@
     "placeholder": "Pick a backend or type an address…",
     "searchPlaceholder": "A backend name, or an IP / host (e.g. 10.0.20.5)",
     "oneOffBadge": "one-off",
-    "useOneOff": "Use “{{host}}”",
-    "useOneOffHint": "one-off · not added to your list",
     "saveReusable": "…and save it as a reusable backend",
     "saveReusableHint": "added to your backends list",
     "noBackends": "No backends yet",
     "createFull": "Create a backend (full form)"
   },
   "selector": {
-    "placeholder": "Select a backend...",
     "searchPlaceholder": "Search by name or host...",
-    "noMatch": "No backend matches \"{{search}}\"",
-    "empty": "No backends yet",
-    "createInline": "Create a backend",
-    "createNew": "Create new backend"
+    "empty": "No backends yet"
   },
   "location": {
     "lan": "LAN",
@@ -144,8 +136,7 @@
     "portScopedHint": "Ports {{start}} to {{end}} only, without changing it.",
     "rangeHint": "Your ports on this backend: {{start}} to {{end}}.",
     "notice": "This backend is managed by the administrator: you can neither change nor delete it.",
-    "noticePorts": "You use it on your ports {{start}} to {{end}} only, without changing or deleting it.",
-    "portOutOfRange": "Port outside your range ({{start}}–{{end}})"
+    "noticePorts": "You use it on your ports {{start}} to {{end}} only, without changing or deleting it."
   },
   "errors": {
     "BACKEND_CREATE_FORBIDDEN": "Adding a host or changing a backend's address needs the right to add hosts: ask an administrator to grant you this backend.",

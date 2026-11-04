@@ -18,7 +18,6 @@
   },
   "common": {
     "previous": "Previous",
-    "settingsLink": "Open Settings",
     "saveFailed": "Could not save these settings."
   },
   "admin": {

@@ -197,7 +197,6 @@
     "lifecycleAttach": "Attach from a service — the backend selector lets you pick an existing Backend or create a new one inline.",
     "lifecycleHealth": "Host-level reachability (DNS resolution + TCP probe) is checked automatically every 5 minutes and on demand with Check now; a host never checked shows “not checked yet” rather than a green state. Port-level health is tracked per junction (per service attachment).",
     "lifecycleUnused": "A Backend with no active attachment is marked as “unused” but kept in the pool so you can reuse it later.",
-    "deletion": "Deletion",
     "deletionDesc": "A Backend cannot be deleted while it is still attached to a service. Detach it from every service first, then delete from the Advanced tab."
   },
   "docker": {

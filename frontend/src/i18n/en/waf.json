@@ -26,7 +26,6 @@
     "modeBlock": "Block",
     "modeDetect": "Detect",
     "inactive": "Inactive",
-    "toggleBlockedUndeployFirst": "Undeploy the WAF container first, then disable",
     "actionDeploy": "Deploy",
     "actionDeploying": "Deploying…",
     "noDomains": "No domain assigned",

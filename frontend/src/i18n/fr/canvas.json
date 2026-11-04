@@ -1,14 +1,12 @@
 {
   "allDomains": "Tous les domaines",
   "legend": "Légende",
-  "hide": "Masquer",
   "internet": "Internet",
   "internetToggle": "Afficher le nœud Internet",
   "refresh": "Actualiser",
   "configSynced": "Config synchronisée",
   "applyChanges": "Appliquer les modifications",
   "applying": "Application en cours...",
-  "pendingChanges": "Modifications en attente",
   "legendOpen": "Afficher la légende",
   "legendClose": "Fermer la légende",
   "legendNodeStates": "États des nœuds",
@@ -197,8 +195,7 @@
     },
     "path": {
       "central": "{{challenge}} · clé →",
-      "isolated": "{{challenge}} · sans clé",
-      "traefikAcme": "{{challenge}}"
+      "isolated": "{{challenge}} · sans clé"
     },
     "legendPath": "Le cadenas d'un domaine donne l'état de son certificat ; un clic ouvre son transit TLS.",
     "ca": {

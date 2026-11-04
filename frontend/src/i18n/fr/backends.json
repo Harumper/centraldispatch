@@ -4,7 +4,6 @@
   "addBackend": "Ajouter un backend",
   "newBackend": "Nouveau backend",
   "newBackendDescription": "Un backend représente un hôte réutilisable qui peut être attaché à plusieurs services.",
-  "createFirst": "Créer votre premier backend",
   "noBackends": "Aucun backend pour le moment",
   "unused": "inutilisé",
   "searchPlaceholder": "Rechercher par nom ou hôte...",
@@ -43,7 +42,6 @@
   "button": {
     "createBackend": "Créer le backend",
     "creating": "Création...",
-    "backToBackends": "Retour aux backends",
     "checkNow": "Vérifier maintenant",
     "checking": "Vérification...",
     "deleteBackend": "Supprimer le backend",
@@ -108,20 +106,14 @@
     "placeholder": "Choisir un backend ou saisir une adresse…",
     "searchPlaceholder": "Nom d’un backend, ou IP / hôte (ex. 10.0.20.5)",
     "oneOffBadge": "usage unique",
-    "useOneOff": "Utiliser « {{host}} »",
-    "useOneOffHint": "usage unique · non ajouté à votre liste",
     "saveReusable": "…et l’enregistrer comme backend réutilisable",
     "saveReusableHint": "ajouté à votre liste de backends",
     "noBackends": "Aucun backend enregistré",
     "createFull": "Créer un backend (formulaire complet)"
   },
   "selector": {
-    "placeholder": "Sélectionner un backend...",
     "searchPlaceholder": "Rechercher par nom ou hôte...",
-    "noMatch": "Aucun backend ne correspond à \"{{search}}\"",
-    "empty": "Aucun backend pour le moment",
-    "createInline": "Créer un backend",
-    "createNew": "Créer un nouveau backend"
+    "empty": "Aucun backend pour le moment"
   },
   "location": {
     "lan": "LAN",
@@ -144,8 +136,7 @@
     "portScopedHint": "Ports {{start}} à {{end}} seulement, sans le modifier.",
     "rangeHint": "Vos ports sur ce backend : {{start}} à {{end}}.",
     "notice": "Ce backend est géré par l'administrateur : vous ne pouvez ni le modifier ni le supprimer.",
-    "noticePorts": "Vous l'utilisez sur vos ports {{start}} à {{end}} seulement, sans le modifier ni le supprimer.",
-    "portOutOfRange": "Port hors de votre plage ({{start}}–{{end}})"
+    "noticePorts": "Vous l'utilisez sur vos ports {{start}} à {{end}} seulement, sans le modifier ni le supprimer."
   },
   "errors": {
     "BACKEND_CREATE_FORBIDDEN": "Ajouter un hôte ou changer l'adresse d'un backend demande le droit d'ajouter des hôtes : demandez à un administrateur de vous accorder ce backend.",
