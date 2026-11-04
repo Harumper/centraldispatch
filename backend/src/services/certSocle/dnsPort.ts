@@ -9,7 +9,7 @@
 import { Resolver } from 'node:dns/promises';
 import prisma from '../../config/database.js';
 import { nodeResolverPort } from '../acme/authoritativeResolver.js';
-import { locateTxtTarget, type LocateOptions } from './challengeTarget.js';
+import { locateTxtTarget } from './challengeTarget.js';
 import { txtOpsFor, zonesOfCredential } from './dnsTxt.js';
 import type { Dns01Port, TxtTarget } from './issuer.js';
 
@@ -56,20 +56,20 @@ async function cleanupRow(row: { id: string; credentialId: string | null; zone: 
   }
 }
 
-export async function buildDnsPort(opts: LocateOptions = {}): Promise<Dns01Port> {
-  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeCredentialId: true, acmeDelegationZone: true } });
+export async function buildDnsPort(): Promise<Dns01Port> {
+  const settings = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { acmeCredentialId: true } });
   const zoneCache = new Map<string, Promise<string[]>>();
   const zonesOf = (id: string) => { if (!zoneCache.has(id)) zoneCache.set(id, credential(id).then(zonesOfCredential)); return zoneCache.get(id)!; };
   const resolver = nodeResolverPort();
 
   return {
-    locate: (identifier) => locateTxtTarget(identifier, { domainFor, hubCredentialId: settings?.acmeCredentialId ?? null, zonesOf, cnameOf, delegationZone: settings?.acmeDelegationZone ?? null }, opts),
+    locate: (identifier) => locateTxtTarget(identifier, { domainFor, hubCredentialId: settings?.acmeCredentialId ?? null, zonesOf, cnameOf }),
     async publish(target: TxtTarget, value: string) {
       await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId } });
       await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
     },
     async cleanupAll(opts = {}) {
-      // The socle's own rows only: a broker consumer's in-flight TXT (consumerId set) is never purged here.
+      // The socle's own rows only: a row left by a former broker consumer (consumerId set) is never purged here.
       const rows = await prisma.acmeChallengeRecord.findMany({ where: {
         credentialId: { not: null }, fqdn: { not: null }, consumerId: null,
         ...(opts.values ? { value: { in: opts.values } } : {}),
@@ -82,59 +82,6 @@ export async function buildDnsPort(opts: LocateOptions = {}): Promise<Dns01Port>
       const ips = (await Promise.all(hosts.map((h) => resolver.resolve4(h).catch(() => [] as string[])))).flat();
       if (ips.length === 0) throw new Error(`no authoritative NS IP resolved for ${zone}`);
       return Promise.all(ips.map((ip) => resolver.resolveTxtOn(ip, fqdn).catch(() => [] as string[])));
-    },
-  };
-}
-
-/**
- * Lot 4 — the TXT primitive of the DNS-01 broker (its exposure — token, perimeter — is ee/delegation):
- * locate a name's target like the socle does, present a value FOR a consumer (tracked with its id,
- * persisted before the provider call), withdraw only THAT consumer's value. Never another
- * consumer's TXT, never the socle's.
- */
-export class ChallengeConflictError extends Error {}
-
-/**
- * Lot C2 — a consumer's TXT left behind (its ACME client died between present and cleanup): withdrawn
- * row by row like the socle's orphans — a credential gone or inactive forgets it, a transient provider
- * error keeps it for the next run (before: a credential gone made the purge fail on it forever).
- */
-export async function purgeConsumerOrphans(olderThanMs: number, now: Date = new Date()): Promise<number> {
-  const rows = await prisma.acmeChallengeRecord.findMany({ where: { consumerId: { not: null }, credentialId: { not: null }, fqdn: { not: null }, createdAt: { lt: new Date(now.getTime() - olderThanMs) } } });
-  for (const row of rows) await cleanupRow(row);
-  return rows.length;
-}
-
-export interface BrokerTxt {
-  locate(identifier: string): Promise<TxtTarget>;
-  present(target: TxtTarget, value: string, consumerId: string): Promise<void>;
-  withdraw(value: string, consumerId: string): Promise<number>;
-}
-
-export async function buildBrokerTxt(): Promise<BrokerTxt> {
-  const port = await buildDnsPort({ brokered: true }); // lot C2: no consumer-chosen CNAME into the hub
-  return {
-    locate: port.locate,
-    async present(target, value, consumerId) {
-      // Lot C2: an ACME client retrying with the same key authorization (value @unique) was a 500 — the
-      // same consumer's value is presented again (idempotent), another consumer's is a conflict.
-      const existing = await prisma.acmeChallengeRecord.findUnique({ where: { value } });
-      if (existing && existing.consumerId !== consumerId) throw new ChallengeConflictError('this challenge value is already presented by another consumer');
-      if (!existing) await prisma.acmeChallengeRecord.create({ data: { value, zone: target.zone, fqdn: target.fqdn, credentialId: target.credentialId, consumerId } });
-      try {
-        await txtOpsFor(await credential(target.credentialId)).create(target.zone, target.fqdn, value);
-      } catch (e) {
-        if (!existing) throw e; // a retry: the TXT may already be there from the first call
-        console.warn(`[CertBroker] ${target.fqdn}: TXT re-present failed (${(e as Error).message}) — kept the first one`);
-      }
-    },
-    async withdraw(value, consumerId) {
-      const rows = await prisma.acmeChallengeRecord.findMany({ where: { value, consumerId } });
-      for (const row of rows) {
-        if (row.credentialId && row.fqdn) await txtOpsFor(await credential(row.credentialId)).deleteByValue(row.zone, row.fqdn, row.value);
-        await prisma.acmeChallengeRecord.delete({ where: { id: row.id } });
-      }
-      return rows.length;
     },
   };
 }

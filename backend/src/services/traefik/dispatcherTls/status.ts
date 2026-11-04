@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C2 — what `certsMaster status` shows of the Dispatcher cran: per Dispatcher terminating (or about
- * to), its domains (wish / where TLS ends now / custody / mode), its broker identity (ok, revoked,
- * unreadable — never the secret) and its last refused broker call. Nothing here acts.
+ * to), its domains (wish / where TLS ends now / custody / mode). Nothing here acts. Lot D2: no broker identity
+ * any more (the broker is gone).
  */
 import prisma from '../../../config/database.js';
-import { certBrokerHooks } from '../../../eeRegistry.js';
 import { TERMINATED_BY_DISPATCHER_WHERE } from './termination.js';
 
 export async function dispatcherTlsStatus() {
@@ -23,9 +22,5 @@ export async function dispatcherTlsStatus() {
       ...(r.tlsTermination !== r.tlsTerminationActive ? { handover: 'pending — waiting for the new terminator to hold the certificate' } : {}),
     });
   }
-  const hook = certBrokerHooks()?.identityState;
-  return Promise.all([...byDispatcher.values()].map(async ({ id, ...d }) => {
-    const identity = hook ? await hook(id).catch(() => null) : null;
-    return { ...d, brokerIdentity: identity ? { state: identity.state, lastAuthFailureAt: identity.lastAuthFailureAt, lastAuthFailure: identity.lastAuthFailure } : null };
-  }));
+  return [...byDispatcher.values()].map(({ id: _id, ...d }) => d);
 }

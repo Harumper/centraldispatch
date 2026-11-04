@@ -55,25 +55,6 @@ export interface MasterHaHooks {
   haSwap(instance: { role: string; containerName: string }, emit: (step: string, status: 'in_progress' | 'done' | 'error', message: string) => void, swap: () => Promise<void>): Promise<void>;
 }
 
-/**
- * Certificate broker (ee/delegation, lot 5): the machine identity a Dispatcher terminating TLS uses
- * to get DNS-01 certificates through CD. Without the module, such a Dispatcher issues over HTTP-01.
- */
-export interface CertBrokerHooks {
-  /** Ensure the Dispatcher's consumer (perimeter = `domainIds`) and return its lego httpreq env. */
-  dispatcherEnv(instance: { id: string; containerName: string }, domainIds: string[], endpoint: string): Promise<string[]>;
-  /** Lot C2: the Dispatcher's broker identity, for drift and status — never its secret (a hash of it). */
-  identityState?(instanceId: string): Promise<BrokerIdentityState>;
-}
-
-/** Lot C2: `none` = no identity yet; `unreadable` = its secret can no longer be decrypted (ENCRYPTION_KEY changed) — it is rotated at the next build. */
-export interface BrokerIdentityState {
-  state: 'none' | 'ok' | 'revoked' | 'unreadable';
-  secretHash: string | null;
-  lastAuthFailureAt: Date | null;
-  lastAuthFailure: string | null;
-}
-
 export interface ModuleExports {
   router: Router;
   /** Mounted under the module prefix, WITHOUT session auth, before its router. */
@@ -83,13 +64,11 @@ export interface ModuleExports {
   startBackground?: () => void;
   delegation?: DelegationHooks;
   masterHa?: MasterHaHooks;
-  certBroker?: CertBrokerHooks;
 }
 
 const loaded = new Set<EeModuleName>();
 let delegation: DelegationHooks | null = null;
 let masterHa: MasterHaHooks | null = null;
-let certBroker: CertBrokerHooks | null = null;
 
 /** Load a Pro module; null when it is not part of this edition (ee/ absent). */
 export async function loadEeModule(name: EeModuleName): Promise<ModuleExports | null> {
@@ -99,7 +78,6 @@ export async function loadEeModule(name: EeModuleName): Promise<ModuleExports | 
     loaded.add(name);
     if (mod.delegation) delegation = mod.delegation;
     if (mod.masterHa) masterHa = mod.masterHa;
-    if (mod.certBroker) certBroker = mod.certBroker;
     return mod;
   } catch (error) {
     const e = error as { code?: string; message?: string };
@@ -119,10 +97,6 @@ export function registerMasterHaHooks(hooks: MasterHaHooks | null): void {
   if (hooks) loaded.add('masterHa'); else loaded.delete('masterHa');
 }
 
-/** Cert broker hooks; null in the core edition (a terminating Dispatcher uses HTTP-01). */
-export const certBrokerHooks = (): CertBrokerHooks | null => certBroker;
-/** Tests (and only tests) wire the cert broker hooks without going through loadEeModule. */
-export function registerCertBrokerHooks(hooks: CertBrokerHooks | null): void { certBroker = hooks; }
 
 
 /** Tests (and only tests) wire the delegation hooks without going through loadEeModule. */

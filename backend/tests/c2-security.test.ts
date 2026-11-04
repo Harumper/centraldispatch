@@ -1,8 +1,7 @@
 /**
  * Lot C2-séc (core parts):
- *  - a brokered name never follows a consumer-chosen CNAME into the hub (pointed at another hub
- *    domain's `_acme-challenge` → refused); only the target CD derives works; the socle's own
- *    delegation to `_acme-challenge.<hub zone>` is untouched;
+ *  - the socle's own delegation to `_acme-challenge.<hub zone>` works; lot D2: the brokered variant is gone — a
+ *    CNAME to a 32-hex label (a former broker target) is no delegation endpoint, never followed;
  *  - the most specific domain: `api.x` (another CD domain) is never `x`'s — a Dispatcher terminating
  *    `x` never gets `api.x`'s key; a wildcard covering a foreign domain belongs to no one's scope;
  *  - a reported chain must lead to a trusted CA (self-signed, unanchored, broken → refused);
@@ -14,7 +13,7 @@ import { X509Certificate } from 'node:crypto';
 import { testRoot, testLeaf, selfSignedLeaf } from './helpers/testChain.js';
 
 jest.unstable_mockModule('../src/services/appSettingsService.js', () => ({ resolveTraefikImage: async () => 'traefik:test', getSettings: async () => ({}), onSettingsChange: () => {} }));
-const { locateTxtTarget, brokerDelegationTarget, NoDnsPathError } = await import('../src/services/certSocle/challengeTarget.js');
+const { locateTxtTarget, NoDnsPathError } = await import('../src/services/certSocle/challengeTarget.js');
 const { belongsTo, mostSpecificDomain } = await import('../src/services/certSocle/domainOwnership.js');
 const { dispatcherScope } = await import('../src/services/traefik/dispatcherTls/dispatcherCerts.js');
 const { verifyChain, UntrustedChainError } = await import('../src/services/certSocle/chainTrust.js');
@@ -24,26 +23,15 @@ const { encrypt } = await import('../src/utils/encryption.js');
 
 const HUB = ['hub.net', 'victim.com'];
 const deps = (cname: Record<string, string>) => ({
-  domainFor: async () => null, hubCredentialId: 'hub', zonesOf: async () => HUB, delegationZone: 'hub.net',
+  domainFor: async () => null, hubCredentialId: 'hub', zonesOf: async () => HUB,
   cnameOf: async (fqdn: string) => cname[fqdn] ?? null,
 });
 
-describe('lot C2 — brokered CNAME (critique n°1)', () => {
-  it('a consumer pointing _acme-challenge.client CNAME at _acme-challenge.<a hub domain> is REFUSED', async () => {
-    const d = deps({ '_acme-challenge.client.org': '_acme-challenge.victim.com' });
-    await expect(locateTxtTarget('client.org', d, { brokered: true })).rejects.toThrow(NoDnsPathError);
-    await expect(locateTxtTarget('client.org', d, { brokered: true })).rejects.toThrow(/may only be delegated to [0-9a-f]{32}\.hub\.net/);
-    await expect(locateTxtTarget('client.org', deps({ '_acme-challenge.client.org': '_acme-challenge.hub.net' }), { brokered: true })).rejects.toThrow(NoDnsPathError);
-  });
-  it('the target CD derives works (wildcard = its base); it never is an _acme-challenge label', async () => {
-    const t = brokerDelegationTarget('client.org', 'hub.net');
-    expect(t).toMatch(/^[0-9a-f]{32}\.hub\.net$/);
-    expect(brokerDelegationTarget('*.client.org', 'hub.net')).toBe(t);
-    expect(await locateTxtTarget('*.client.org', deps({ '_acme-challenge.client.org': `${t}.` }), { brokered: true })).toMatchObject({ fqdn: t, zone: 'hub.net', via: 'delegation' });
-  });
-  it('no delegation zone configured → a brokered CNAME is refused', async () => {
-    const t = brokerDelegationTarget('client.org', 'hub.net');
-    await expect(locateTxtTarget('client.org', { ...deps({ '_acme-challenge.client.org': t }), delegationZone: null }, { brokered: true })).rejects.toThrow(/none is configured/);
+describe('lot C2 — delegation endpoints (lot D2: no brokered variant any more)', () => {
+  it('a CNAME to a 32-hex label (a former broker target) is no delegation endpoint: never followed — outside the hub zones, refused', async () => {
+    const t = `${'a'.repeat(32)}.hub.net`;
+    await expect(locateTxtTarget('client.org', deps({ '_acme-challenge.client.org': t }))).rejects.toThrow(NoDnsPathError);
+    await expect(locateTxtTarget('client.org', deps({ '_acme-challenge.client.org': t }))).rejects.toThrow(/not in a zone of the hub credential/);
   });
   it('the socle\'s OWN delegation (use case 2) is untouched: CNAME to _acme-challenge.<hub zone> still works', async () => {
     expect(await locateTxtTarget('mine.org', deps({ '_acme-challenge.mine.org': '_acme-challenge.hub.net' }))).toMatchObject({ fqdn: '_acme-challenge.hub.net', via: 'delegation' });

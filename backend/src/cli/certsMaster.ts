@@ -23,7 +23,6 @@ import { issueMissing } from '../services/certSocle/certPlanner.js';
 import { stagingWhereProductionExpected } from '../services/certSocle/directoryGuard.js';
 import { loadEeModule } from '../eeRegistry.js';
 import { renewalHealth } from '../services/certSocle/certRenewal.js';
-import { isDelegationEnabled } from '../utils/features.js';
 import { engineLocal } from '../services/certManager/role.js';
 import { certManagerState, enqueueCertJob, waitForJob } from '../services/certManager/certJobs.js';
 import { haBlocksDisable, enableRefusal, disableRefusal, enableMaster, disableMaster, PREFLIGHT_REFUSED } from '../services/certSocle/master/masterSwitch.js';
@@ -39,14 +38,13 @@ export { haBlocksDisable }; // lot C4 — the guard lives in services/certSocle/
 
 export async function main(argv: string[]): Promise<number> {
   await loadEeModule('masterHa'); // regenerated configs keep the HA bits when the edition has them
-  if (isDelegationEnabled()) await loadEeModule('delegation'); // lot 5: a regenerated Dispatcher keeps its broker resolver
   const [cmd, ...args] = argv;
   if (cmd === 'status') {
     const s = await prisma.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true } });
     const cm = await certManagerState();
     print({
       masterTlsSource: s?.masterTlsSource, ...(await masterFilesPreflight()), renewalFailing: await renewalHealth(), // lot C1: failures visible
-      dispatchers: await dispatcherTlsStatus(), // lot C2: handovers, broker identities
+      dispatchers: await dispatcherTlsStatus(), // lot C2: handovers
       certManager: { alive: cm.alive, active: cm.state?.active ?? false, beatAt: cm.state?.beatAt ?? null, drift: cm.state?.driftReason ?? null, health: cm.state?.summary ?? null }, // lot CM
     });
     return 0;

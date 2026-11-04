@@ -4,8 +4,8 @@
  * Master (Domain.tlsTermination). The Master then passes the TLS stream through by SNI (no key on
  * the Master), and the Dispatcher terminates on its own :443, behind PROXY protocol, with its L7
  * (lan-only, forceHttps, www/apex, branded errors). Two custodies:
- *  - ISOLATED (default): the key is born on the Dispatcher — DNS-01 through CD's broker when the
- *    Pro broker is available (ee/delegation), otherwise HTTP-01 by the Dispatcher itself;
+ *  - ISOLATED (default): the key is born on the Dispatcher — HTTP-01 by the Dispatcher itself (lot D2: the DNS-01
+ *    broker branch is gone with the broker);
  *  - CENTRAL: CD issues (certificate socle) and materializes the key in the Dispatcher's own
  *    certificate directory, restricted to its domains.
  * Only an INTERNAL dispatcher (one behind a Master) can terminate: anywhere else the field is inert.
@@ -15,17 +15,12 @@
  * :443, resolver, certificates) and keeps serving the Master's plain HTTP until it is active: the
  * handover (handover.ts) flips `tlsTerminationActive` once the new terminator holds the certificate.
  */
-import { certBrokerHooks } from '../../../eeRegistry.js';
-import { isDelegationEnabled } from '../../../utils/features.js';
 import { HTTP_RESOLVER } from '../acmeModes.js';
 import type { Prisma } from '@prisma/client';
 
 /** The terminating entry point a Dispatcher gets (unless its rows define an HTTPS one). */
 export const TERMINATING_EP = 'websecure';
 export const DISPATCHER_HTTPS_PORT = 443;
-/** DNS-01 through CD's broker (lego httpreq) — ISOLATED custody with the Pro broker. */
-export const BROKER_RESOLVER = 'cd-broker';
-export const BROKER_ACME_STORAGE = '/letsencrypt/acme-broker.json';
 
 export interface TerminationDomain {
   name?: string;
@@ -85,13 +80,6 @@ export const terminatingDomains = <D extends TerminationDomain>(instance: Instan
 
 export const isTerminatingDispatcher = (instance: InstanceLike): boolean => terminatingDomains(instance).length > 0;
 
-/** The Pro broker is part of this edition AND switched on. */
-export const brokerAvailable = (): boolean => certBrokerHooks() !== null && isDelegationEnabled();
-
-/** Does this domain get its certificate from the broker (ISOLATED + DNS_WILDCARD + broker)? */
-export const usesBroker = (domain: TerminationDomain): boolean =>
-  domain.dispatcherCustody !== 'CENTRAL' && domain.certMode !== 'HTTP_PER_HOST' && brokerAvailable();
-
 /** The HTTPS entry point(s) of a terminating Dispatcher: its HTTPS rows, else `websecure`. */
 export function terminatingEntryPoints(instance: InstanceLike): string[] {
   const rows = (instance.entryPoints ?? []).filter((e) => e.routingMode === 'HTTPS').map((e) => e.name);
@@ -109,9 +97,6 @@ export const httpsEntryPointsFor = (instance: InstanceLike, domain: TerminationD
 /** The router TLS of a domain terminated by its Dispatcher. */
 export function dispatcherRouterTls(domain: TerminationDomain & { name: string }): Record<string, unknown> {
   if (domain.dispatcherCustody === 'CENTRAL') return {}; // the Dispatcher's tls.certificates (CD's files)
-  if (usesBroker(domain)) {
-    return { certResolver: BROKER_RESOLVER, domains: [{ main: domain.name, sans: [`*.${domain.name}`, ...(domain.wildcardSans ?? [])] }] };
-  }
   return { certResolver: HTTP_RESOLVER }; // HTTP-01 by the Dispatcher, one certificate per Host() router
 }
 

@@ -12,7 +12,6 @@ import { lanOnlyPolicy } from '../src/services/traefik/lanOnly.js';
 import { applyFileTls, ACME_ROUTER_PRIORITY } from '../src/services/certSocle/master/fileTls.js';
 import { applyDispatcherTls } from '../src/services/traefik/dispatcherTls/dispatcherDynamic.js';
 import { instanceBinds } from '../src/services/traefik/instanceMounts.js';
-import { registerCertBrokerHooks } from '../src/eeRegistry.js';
 import { MASTER, GLOBAL_SETTINGS, MIDDLEWARE_PRESETS, LOCAL_ZONES, HTTP_EPS } from './fixtures/acmeBaseline.js';
 
 type Cfg = { http: { routers: Record<string, any>; services: Record<string, any>; middlewares: Record<string, any> }; tcp?: any; tls?: any };
@@ -29,7 +28,7 @@ const dispatcher = (domainOver: Record<string, unknown> = {}) => ({
   config: null, entryPoints: [], domains: [terminated(domainOver), { ...lab.domains[1], wwwRedirect: 'APEX_TO_WWW' }],
 });
 
-afterEach(() => { registerCertBrokerHooks(null); delete process.env.DELEGATION_ENABLED; });
+afterEach(() => { delete process.env.DELEGATION_ENABLED; });
 
 describe('Master: SNI passthrough for a Dispatcher-terminated domain', () => {
   const cfg = dyn(masterWith());
@@ -93,9 +92,9 @@ describe('Dispatcher: terminates on its own :443', () => {
     expect(r.entryPoints).toEqual(['web']);
     expect(r.tls).toBeUndefined();
   });
-  it('broker available (Pro hook + module on): one wildcard certificate over DNS-01 through cd-broker', () => {
-    registerCertBrokerHooks({ dispatcherEnv: async () => [] }); process.env.DELEGATION_ENABLED = 'true';
-    expect(dyn(dispatcher()).http.routers['router-pve-22222222'].tls).toEqual({ certResolver: 'cd-broker', domains: [{ main: 'lab.example.test', sans: ['*.lab.example.test', '*.phd.lab.example.test'] }] });
+  it('lot D2: no broker any more — delegation ON, an ISOLATED wildcard domain still gets HTTP-01 per host (never cd-broker)', () => {
+    process.env.DELEGATION_ENABLED = 'true';
+    expect(dyn(dispatcher()).http.routers['router-pve-22222222'].tls).toEqual({ certResolver: 'letsencrypt-http' });
   });
   it('CENTRAL custody: tls {} + tls.certificates of its own /certs only', () => {
     const inst = dispatcher({ dispatcherCustody: 'CENTRAL' });
@@ -134,11 +133,11 @@ describe('Dispatcher static config and mounts', () => {
     expect(s.certificatesResolvers['letsencrypt-http'].acme.caServer).toBe('https://acme-v02.api.letsencrypt.org/directory');
     err.mockRestore();
   });
-  it('broker: a cd-broker DNS-01 resolver with the httpreq provider', () => {
-    registerCertBrokerHooks({ dispatcherEnv: async () => [] }); process.env.DELEGATION_ENABLED = 'true';
+  it('lot D2: no cd-broker resolver, delegation ON or not — the HTTP-01 one only', () => {
+    process.env.DELEGATION_ENABLED = 'true';
     const s = generateStaticConfig(dispatcher() as never, GLOBAL_SETTINGS as never) as any;
-    expect(s.certificatesResolvers['cd-broker'].acme).toMatchObject({ storage: '/letsencrypt/acme-broker.json', dnsChallenge: { provider: 'httpreq' } });
-    expect(s.certificatesResolvers['letsencrypt-http']).toBeUndefined();
+    expect(s.certificatesResolvers['cd-broker']).toBeUndefined();
+    expect(s.certificatesResolvers['letsencrypt-http'].acme).toMatchObject({ storage: expect.any(String), httpChallenge: expect.any(Object) });
   });
   it('CENTRAL needs no resolver; a non-terminating internal dispatcher is unchanged (no :443)', () => {
     const central = generateStaticConfig(dispatcher({ dispatcherCustody: 'CENTRAL' }) as never, GLOBAL_SETTINGS as never) as any;

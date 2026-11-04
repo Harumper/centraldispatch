@@ -16,8 +16,6 @@ import { CERT_MANAGER_ALIAS } from '../../certManager/role.js';
 export const ACME_ROUTER = 'cd-acme-challenge';
 export const ACME_SERVICE = 'cd-acme-challenge';
 export const ACME_ROUTER_PRIORITY = 2_000_000;
-/** The API's alias on the Dispatchers' networks (the lot 4 broker endpoint, dispatcherEnv.ts). */
-export const API_ALIAS = 'cd-api';
 
 type Router = { tls?: Record<string, unknown> } & Record<string, unknown>;
 type Dynamic = { http?: { routers?: Record<string, Router>; services?: Record<string, unknown> }; tcp?: { routers?: Record<string, Router> } } & Record<string, unknown>;

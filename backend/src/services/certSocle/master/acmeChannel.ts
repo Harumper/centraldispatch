@@ -7,11 +7,9 @@
  * delays HTTP-01 issuance — DNS-01 does not use it); re-run at API start, after the cert-manager is
  * provisioned and after each Master (re)deploy, since a recreated container loses its extra networks.
  */
-import os from 'node:os';
 import type Docker from 'dockerode';
 import { docker, findContainerByName, ensureControlNetwork, connectContainerToNetwork } from '../../traefik/dockerClient.js';
 import { CERT_MANAGER_ALIAS, CERT_MANAGER_NAME } from '../../certManager/role.js';
-import { API_ALIAS } from './fileTls.js';
 
 export const acmeNetworkName = (masterContainerName: string) => `cd-acme-${masterContainerName.replace(/^traefik-/, '')}`;
 
@@ -38,27 +36,4 @@ export async function ensureAcmeChannelIfFiles(master: { containerName: string }
   const s = settings !== undefined ? settings
     : await (await import('../../../config/database.js')).default.appSettings.findUnique({ where: { id: 'default' }, select: { masterTlsSource: true } });
   return s?.masterTlsSource === 'CD_FILES' ? ensureAcmeChannel(master) : false;
-}
-
-/**
- * Lot C2 — a Dispatcher's broker channel: the same kind of network (`cd-acme-<dispatcher>`), but the
- * member is the API (alias `cd-api`): the broker (lot 4) stays in the API, the cert-manager only answers
- * the Master's HTTP-01. (Lot CM had pointed it at the cert-manager — the broker calls would have failed.)
- */
-export async function ensureApiChannel(instance: { containerName: string }, client: Docker = docker): Promise<boolean> {
-  try {
-    if (!(await findContainerByName(instance.containerName, { client }))) return false; // not deployed yet
-    const me = await client.getContainer(os.hostname()).inspect().catch(() => null);
-    if (!me) return false; // the API is not in a container it can inspect (tests, bare metal)
-    const name = acmeNetworkName(instance.containerName);
-    await ensureControlNetwork(name);
-    await connectContainerToNetwork(name, instance.containerName);
-    const network = client.getNetwork(name);
-    const members = (await network.inspect()) as { Containers?: Record<string, unknown> };
-    if (!members.Containers?.[me.Id]) await network.connect({ Container: me.Id, EndpointConfig: { Aliases: [API_ALIAS] } });
-    return true;
-  } catch (error) {
-    console.warn(`[DispatcherTls] broker channel for ${instance.containerName} not ready:`, (error as Error).message);
-    return false;
-  }
 }

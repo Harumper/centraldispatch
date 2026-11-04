@@ -62,7 +62,7 @@ export type ErrorSeverity = 'WARNING' | 'ERROR' | 'CRITICAL';
 export interface StaticDrift {
   /** null = cannot tell (legacy container without labels and no readable mtime). */
   recreateRequired: boolean | null;
-  reasons: Array<'static-config' | 'credential-env' | 'broker-identity'>;
+  reasons: Array<'static-config' | 'credential-env'>;
   detectedBy: 'labels' | 'mtime' | null;
 }
 

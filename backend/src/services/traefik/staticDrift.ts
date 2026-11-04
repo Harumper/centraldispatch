@@ -38,8 +38,7 @@ export function envFingerprint(ctx: CredentialContext, instance: AcmeEmitterInst
   return hashText(emissionFingerprintMaterial(emissionCredentials(ctx, instance)));
 }
 
-/** Lot C2: `broker-identity` = the Dispatcher holds a broker secret that is no longer its identity's (rotated). */
-export type DriftReason = 'static-config' | 'credential-env' | 'broker-identity';
+export type DriftReason = 'static-config' | 'credential-env';
 
 export interface StaticDrift {
   /** null = cannot tell (no label, no mtime). */

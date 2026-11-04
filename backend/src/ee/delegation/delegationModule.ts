@@ -4,7 +4,7 @@
  * DELEGATION_ENABLED=true and the module is part of this edition. It brings the grants API,
  * the edge-metrics route and the hooks the core calls on a CLIENT request. Lot R3: the DNS-01 cert broker
  * (machine consumers, Dispatcher identities) was removed — it registers no certBroker hook any more, so the core
- * behaves as in the core edition (brokerAvailable() = false). The RBAC (grants, gate, client views) is unchanged.
+ * behaves as in the core edition (lot D2: the core carries no broker seam at all). The RBAC (grants, gate, client views) is unchanged.
  */
 import { Router } from 'express';
 import prisma from '../../config/database.js';

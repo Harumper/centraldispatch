@@ -16,7 +16,7 @@ interface Props { drift?: StaticDrift; onRecreate: () => void; disabled?: boolea
 export default function StaticDriftBanner({ drift, onRecreate, disabled }: Props) {
   const { t } = useTranslation(['containers']);
   if (!drift?.recreateRequired) return null;
-  const KEY = { 'credential-env': 'reasonEnv', 'broker-identity': 'reasonBroker', 'static-config': 'reasonStatic' } as const; // lot C2: a rotated broker identity
+  const KEY = { 'credential-env': 'reasonEnv', 'static-config': 'reasonStatic' } as const;
   const reasons = drift.reasons.map(r => t(`containers:staticDrift.${KEY[r] ?? 'reasonStatic'}`));
   return (
     <div role="alert" data-testid="static-drift" className="mb-6 flex items-start gap-3 p-4 rounded-lg bg-warning-bg border border-warning-border">

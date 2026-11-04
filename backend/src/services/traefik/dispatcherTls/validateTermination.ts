@@ -14,7 +14,6 @@
 import prisma from '../../../config/database.js';
 import { issuerEnabled } from '../../certSocle/certDirectory.js';
 import { stagingWhereProductionExpected } from '../../certSocle/directoryGuard.js';
-import { brokerAvailable } from './termination.js';
 import { masterAnswersHttp01 } from './http01Guard.js';
 
 export interface TerminatingInstance { role: string; parentId: string | null; wafEnabled: boolean }
@@ -50,9 +49,9 @@ export async function validateTermination(input: TerminationInput): Promise<Term
     if (input.certMode === 'HTTP_PER_HOST') return { ok: false, error: 'CENTRAL custody needs DNS-01 (DNS_WILDCARD): with HTTP-01 the challenge would reach the Dispatcher, not CD' };
     return { ok: true };
   }
-  const http01 = input.certMode === 'HTTP_PER_HOST' || !brokerAvailable();
-  if (http01 && (await selfPerHostDuringHandover(input) || await masterAnswersHttp01(instance.parentId, input.domainId))) {
-    return { ok: false, error: 'HTTP-01 by the Dispatcher is impossible here: the Master has its own HTTP-01 resolver and answers every challenge on :80 first — use the broker (DNS-01), CENTRAL custody, or a Master in files mode' };
+  // ISOLATED: the Dispatcher issues over HTTP-01 (lot D2: no broker, hence no DNS-01 for it)
+  if (await selfPerHostDuringHandover(input) || await masterAnswersHttp01(instance.parentId, input.domainId)) {
+    return { ok: false, error: 'HTTP-01 by the Dispatcher is impossible here: the Master has its own HTTP-01 resolver and answers every challenge on :80 first — use CENTRAL custody, or a Master in files mode' };
   }
   return { ok: true };
 }

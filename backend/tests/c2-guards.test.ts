@@ -5,7 +5,7 @@
  *    per-host domain handed over while the Master still terminates it; files mode → fine;
  *  - the reverse: a per-host domain added on the Master side while Dispatchers pass their own HTTP-01;
  *  - STAGING where production is expected: termination refused, and Dispatchers / agents use production;
- *  - a Dispatcher whose broker identity drifted is recreated automatically.
+ *  (lot D2: the broker-identity repair is gone with the broker.)
  */
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 
@@ -20,8 +20,6 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
 const { validateTermination } = await import('../src/services/traefik/dispatcherTls/validateTermination.js');
 const { masterSideConflict } = await import('../src/services/traefik/dispatcherTls/http01Guard.js');
 const { directoryFor } = await import('../src/services/certSocle/directoryGuard.js');
-const { repairBrokerIdentities } = await import('../src/services/traefik/dispatcherTls/identityRepair.js');
-const { registerCertBrokerHooks } = await import('../src/eeRegistry.js');
 const { LETSENCRYPT_PRODUCTION, LETSENCRYPT_STAGING } = await import('../src/services/certSocle/certDirectory.js');
 
 const input = (over: Row = {}) => ({ tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED', traefikId: 'disp', certificateType: 'LETSENCRYPT', certMode: 'DNS_WILDCARD', domainId: 'd1', ...over });
@@ -30,7 +28,7 @@ beforeEach(() => {
   db.settings = { masterTlsSource: 'TRAEFIK_ACME', acmeChallengeType: 'DNS', acmeServer: LETSENCRYPT_STAGING };
   db.perHostCount = 0; db.dispatcherHttp01 = []; db.stored = null; db.prodRows = 0; process.env.EXP02_WILDCARD_ISSUER = '1';
 });
-afterEach(() => { delete process.env.EXP02_WILDCARD_ISSUER; registerCertBrokerHooks(null); delete process.env.DELEGATION_ENABLED; });
+afterEach(() => { delete process.env.EXP02_WILDCARD_ISSUER; delete process.env.DELEGATION_ENABLED; });
 
 describe('lot C2 — validateTermination', () => {
   it('CENTRAL + HTTP_PER_HOST refused; CENTRAL + DNS_WILDCARD fine', async () => {
@@ -74,17 +72,5 @@ describe('lot C2 — Dispatchers and agents never on STAGING where production is
     process.env.CERTS_ACME_DIRECTORY = 'https://pebble:14000/dir';
     expect(directoryFor({ acmeServer: LETSENCRYPT_PRODUCTION })).toBe('https://pebble:14000/dir'); // a deliberate private CA
     delete process.env.CERTS_ACME_DIRECTORY; err.mockRestore();
-  });
-});
-
-describe('lot C2 — a drifted broker identity is repaired, automatically', () => {
-  it('recreates exactly the drifted broker-using Dispatchers', async () => {
-    registerCertBrokerHooks({ dispatcherEnv: async () => [] }); process.env.DELEGATION_ENABLED = 'true';
-    db.dispatchers = [{ id: 'a', role: 'DISPATCHER', parentId: 'm', containerName: 'traefik-a' }, { id: 'b', role: 'DISPATCHER', parentId: 'm', containerName: 'traefik-b' }];
-    const recreated: string[] = [];
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(await repairBrokerIdentities({ drifted: async (i) => i.id === 'b', recreate: async (id) => { recreated.push(id); } })).toEqual(['traefik-b']);
-    expect(recreated).toEqual(['b']);
-    warn.mockRestore();
   });
 });

@@ -17,7 +17,6 @@ import { buildDnsEnvVars } from './dnsEnvVars.js';
 import { TRAEFIK_RUN_UID, TRAEFIK_RUN_GID, type CredentialContext, type InstanceForDeploy } from './composeGenerator.js';
 import { masterHaHooks } from '../../eeRegistry.js';
 import { TLS_SOURCE_MARKER } from '../certSocle/master/masterTls.js';
-import { BROKER_IDENTITY_LABEL, brokerIdentityLabel } from './dispatcherTls/identityLabel.js';
 
 /**
  * Ensure an image is present locally, pulling it if missing. Without this,
@@ -77,8 +76,6 @@ export async function createContainer(
     [ENV_FINGERPRINT_LABEL]: envFingerprint(credentialContext, instance),
     // lot C1: what this Master's static config serves from — until it is recreated, CD keeps its files in place
     ...(instance.role === 'MASTER' ? { [TLS_SOURCE_LABEL]: masterServesFiles(instance, credentialContext.globalSettings) ? 'CD_FILES' : 'TRAEFIK_ACME' } : {}),
-    // lot C2: which broker identity secret this Dispatcher holds (a hash) — a rotation becomes a visible drift
-    ...(brokerIdentityLabel(Env) ? { [BROKER_IDENTITY_LABEL]: brokerIdentityLabel(Env)! } : {}),
   };
 
   const containerConfig: Docker.ContainerCreateOptions = {

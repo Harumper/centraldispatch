@@ -101,7 +101,7 @@ let timer: ReturnType<typeof setInterval> | null = null;
 export function startHandovers(): void {
   if (timer) return;
   timer = setInterval(() => {
-    void advanceHandovers().then(async () => (await import('./identityRepair.js')).repairBrokerIdentities()).catch((e) => console.error('[DispatcherTls] periodic pass failed:', (e as Error).message));
+    void advanceHandovers().catch((e) => console.error('[DispatcherTls] periodic pass failed:', (e as Error).message));
   }, 30_000);
   timer.unref?.();
 }

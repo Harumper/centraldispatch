@@ -10,7 +10,6 @@
  * (acmeModes.masterKeeps). Files mode: the Master declares no resolver at all.
  */
 import prisma from '../../../config/database.js';
-import { brokerAvailable } from './termination.js';
 
 const masterOf = async (traefikId: string | null) => {
   if (!traefikId) return null;
@@ -30,13 +29,13 @@ export async function masterAnswersHttp01(masterId: string, exceptDomainId?: str
   } })) > 0;
 }
 
-/** The domains of this Master's tree a Dispatcher terminates over HTTP-01 (ISOLATED, without the broker or per-host). */
+/** The domains of this Master's tree a Dispatcher terminates over HTTP-01 (ISOLATED — lot D2: always HTTP-01, no broker). */
 export async function dispatcherHttp01Domains(masterId: string, exceptDomainId?: string): Promise<string[]> {
   const rows = await prisma.domain.findMany({ where: {
     traefik: { role: 'DISPATCHER', parentId: masterId, wafEnabled: false }, tlsTermination: 'DISPATCHER', dispatcherCustody: 'ISOLATED',
     certificateType: { not: 'NONE' }, ...(exceptDomainId ? { id: { not: exceptDomainId } } : {}),
-  }, select: { name: true, certMode: true } });
-  return rows.filter((d) => d.certMode === 'HTTP_PER_HOST' || !brokerAvailable()).map((d) => d.name);
+  }, select: { name: true } });
+  return rows.map((d) => d.name);
 }
 
 /**
