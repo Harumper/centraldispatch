@@ -13,7 +13,6 @@ import type { TraefikInstance } from '../../types/models';
 const api = vi.hoisted(() => ({ traefikApi: { getHostPorts: vi.fn() }, containerUpdatesApi: {} }));
 vi.mock('../../services/api', () => api);
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, p?: Record<string, unknown>) => (p ? `${k}|${Object.values(p).join('|')}` : k) }) }));
-vi.mock('./WafFormFields', () => ({ default: () => null }));
 vi.mock('./DockerProviderFields', () => ({ default: () => null }));
 
 const wrap = (ui: ReactNode) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);

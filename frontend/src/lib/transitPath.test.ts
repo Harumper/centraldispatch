@@ -87,7 +87,7 @@ describe('transitPath — the last hop (edge → backend)', () => {
     expect(last(service({ backends: [{ ...backend('10.0.0.5', 'https'), verifyAnchor: { kind: 'CA' } }] }))).toEqual({ state: 'verified', notes: ['privateCa'] });
     expect(last(service({ backends: [{ ...backend('10.0.0.5', 'https'), verifyAnchor: { kind: 'PIN' } }] }))).toEqual({ state: 'verified', notes: ['pinned'] });
     expect(last(service({ backends: [{ ...backend('10.0.0.5', 'https'), verifyServerName: 'app.example.net' }] }))).toEqual({ state: 'verified', notes: ['serverName'] });
-    expect(last(service({ backends: [{ ...backend('10.0.0.5', 'https'), verifyServerName: 'app.example.net', verifyByAgent: true }] }))).toEqual({ state: 'verified', notes: ['serverName', 'byAgent'] }); // Part B: set by the agent
+    expect(last(service({ backends: [{ ...backend('10.0.0.5', 'https'), verifyServerName: 'app.example.net', verifyByAgent: true } as never] }))).toEqual({ state: 'verified', notes: ['serverName'] }); // agent removal: a leftover flag adds no note
     expect(last(service({ backends: [{ ...backend('app.example.net', 'https'), verifyServerName: 'nas.lan' }] })).state).toBe('unverifiable'); // the NAME verified decides
     expect(last(service({ insecureSkipVerify: true, backends: [{ ...backend('10.0.0.5', 'https'), verifyAnchor: { kind: 'CA' } }] })).state).toBe('unverified'); // skip assumed wins
   });

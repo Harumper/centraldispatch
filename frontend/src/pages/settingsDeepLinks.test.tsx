@@ -21,7 +21,7 @@ vi.mock('./OvhCredentials', () => ({ default: () => <div data-testid="page-list"
 vi.mock('./ovhCredentials/OvhCredentialNew', () => ({ default: () => <div data-testid="page-new" /> }));
 vi.mock('./ovhCredentials/OvhCredentialDetail', () => ({ default: () => <div data-testid="page-detail" /> }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
-const features = vi.hoisted(() => ({ ready: true, vpn: true, delegation: false, masterHa: false, agent: false }));
+const features = vi.hoisted(() => ({ ready: true, vpn: true, delegation: false, masterHa: false }));
 vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => features }));
 
 // Component sources as raw text (Vite); the ee ones are absent from the core edition (ee/ removed).

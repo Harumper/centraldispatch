@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   deleteService: vi.fn(async () => ({ data: {} })),
   checkHealth: vi.fn(async () => ({ data: { status: 'ONLINE' } })),
 }));
-vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, agent: false }) }));
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false }) }));
 vi.mock('../../services/api', () => ({
   serviceApi: { getService: async () => ({ data: state.service }), deleteService: state.deleteService, checkHealth: state.checkHealth, updateService: vi.fn() },
   backendApi: { list: async () => ({ data: [] }), get: async () => ({ data: {} }) },

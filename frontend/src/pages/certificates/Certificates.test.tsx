@@ -13,8 +13,7 @@ const api = vi.hoisted(() => ({ inventory: vi.fn(), getStatus: vi.fn(async (): P
 vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
 const doms = vi.hoisted(() => ({ list: [] as unknown[] }));
 vi.mock('../../services/api', () => ({ certManagerApi: { inventory: api.inventory, getStatus: api.getStatus }, domainApi: { getDomains: async () => ({ data: doms.list }) } }));
-const mods = vi.hoisted(() => ({ agent: false }));
-vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, agent: mods.agent, masterHa: false }) })); // lot NAV-1: the TLS page reads the modules (identities tab)
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, masterHa: false }) })); // lot NAV-1: the TLS page reads the modules
 const ee = vi.hoisted(() => ({ available: true }));
 vi.mock('../../eeModules', () => ({ isEeAvailable: () => ee.available, eeLazy: () => () => null })); // NAV-3: the Pro code present or not (also in the core run)
 

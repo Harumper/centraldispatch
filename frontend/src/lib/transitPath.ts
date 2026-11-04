@@ -34,8 +34,7 @@ export type SegmentNote =
   | 'rawTcp' // TCP without TLS: whatever the application does itself is not visible here
   | 'privateCa' // brique 3: verified against a private CA (trust anchor)
   | 'pinned' // brique 3: verified against one pinned certificate
-  | 'serverName' // brique 3: verified against a server name decoupled from the host
-  | 'byAgent'; // brique 3 Part B: that name was set by the backend's cert agent (Pro)
+  | 'serverName'; // brique 3: verified against a server name decoupled from the host
 
 export type NodeKind = 'internet' | 'master' | 'waf' | 'dispatcher' | 'backend';
 export type CertOwner = 'CD' | 'TRAEFIK_ACME' | 'DISPATCHER' | 'UNKNOWN';
@@ -86,7 +85,7 @@ export interface TransitInstance {
 export interface TransitBackendJunction {
   backendId: string; port: number; protocol: string; backend?: { id: string; name: string; host: string; meshNodeId?: string | null };
   /** Brique 3: real strict bridging — the name verified and the trust anchor (absent: public roots, name = host). */
-  verifyServerName?: string | null; verifyAnchor?: { kind: 'CA' | 'PIN' } | null; verifyByAgent?: boolean;
+  verifyServerName?: string | null; verifyAnchor?: { kind: 'CA' | 'PIN' } | null;
 }
 export interface TransitService {
   id: string; name: string; insecureSkipVerify?: boolean; backends?: TransitBackendJunction[];
@@ -166,7 +165,7 @@ function backendSegment(j: TransitBackendJunction, service: TransitService): Tra
   // Brique 3: a trust anchor verifies whatever the name (private CA or pinned certificate); a server name replaces the host
   if (j.verifyAnchor) return seg('verified', ...notes, j.verifyAnchor.kind === 'PIN' ? 'pinned' : 'privateCa');
   const name = j.verifyServerName || j.backend?.host;
-  return seg(name && noPublicName(name) ? 'unverifiable' : 'verified', ...notes, ...(j.verifyServerName ? ['serverName' as const] : []), ...(j.verifyByAgent ? ['byAgent' as const] : []));
+  return seg(name && noPublicName(name) ? 'unverifiable' : 'verified', ...notes, ...(j.verifyServerName ? ['serverName' as const] : []));
 }
 
 function httpPaths(domain: TransitDomain, service: TransitService, owner: TransitInstance, master: TransitInstance | null, info: CertInfo): TransitPath[] {

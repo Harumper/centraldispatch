@@ -14,14 +14,6 @@ export const PROVIDERS: Array<{ value: DnsProviderType; label: string }> = [
 export const CLOUDFLARE_TOKENS_URL = 'https://dash.cloudflare.com/profile/api-tokens';
 export const CLOUDFLARE_PERMISSIONS = ['Zone:Read', 'DNS:Edit'] as const;
 
-export interface OvhFormData {
-  name: string;
-  appKey: string;
-  appSecret: string;
-  consumerKey: string;
-  endpoint: string;
-}
-
 interface Endpoint {
   value: string;
   label: string;

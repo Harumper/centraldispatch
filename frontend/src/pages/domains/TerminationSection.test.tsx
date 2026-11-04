@@ -17,7 +17,7 @@ import type { Domain } from '../../types/models';
 
 const api = vi.hoisted(() => ({ instances: [] as Array<Record<string, unknown>>, domains: [] as Array<Record<string, unknown>>, change: vi.fn(), delegation: true }));
 vi.mock('../../services/api', () => ({ traefikApi: { getInstances: async () => ({ data: api.instances }) }, domainApi: { getDomains: async () => ({ data: api.domains }) } }));
-vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, agent: false, masterHa: false, delegation: api.delegation }) }));
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, masterHa: false, delegation: api.delegation }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string, o?: Record<string, string>) => (o?.domains ? `${k}:${o.domains}` : k) }) }));
 
 const domain = { id: 'd1', name: 'lab.example.fr', traefikId: 'lab', certificateType: 'LETSENCRYPT', tlsTermination: 'MASTER', dispatcherCustody: 'ISOLATED' } as unknown as Domain;

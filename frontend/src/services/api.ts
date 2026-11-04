@@ -185,14 +185,6 @@ export const importApi = {
   exportCsv: (filters: ExportFilters = {}) => api.get('/import/csv/export', { params: filterParams(filters) }),
 };
 
-export const middlewareApi = {
-  getPresets: () => api.get('/middlewares/presets'),
-  getPreset: (name: string) => api.get(`/middlewares/presets/${name}`),
-  createPreset: (data: Record<string, unknown>) => api.post('/middlewares/presets', data),
-  updatePreset: (name: string, data: Record<string, unknown>) => api.put(`/middlewares/presets/${name}`, data),
-  deletePreset: (name: string) => api.delete(`/middlewares/presets/${name}`),
-};
-
 export const canvasApi = {
   getState: () => api.get('/canvas/state'),
   updateState: (state: Record<string, unknown>) => api.put('/canvas/state', state),

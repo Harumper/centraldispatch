@@ -20,7 +20,7 @@ vi.mock('../stores/authStore', () => ({
 vi.mock('../hooks/useTopologyEvents', () => ({ useTopologyEvents: () => {} }));
 vi.mock('../onboarding/TourController', () => ({ default: () => null }));
 // Every module on: every section and sub-section is reachable.
-vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: true, delegation: true, masterHa: true, agent: true }) }));
+vi.mock('../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: true, delegation: true, masterHa: true }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 vi.mock('../pages/certificates/Certificates', () => ({ default: () => <div data-testid="tls-home" /> })); // maison TLS: where Certificates now leads
 vi.mock('../pages/settings/SettingsSectionContent', () => ({ default: ({ section, subsection }: { section: string; subsection?: string }) => <div data-testid="view">{`${section}/${subsection ?? '-'}`}</div> }));

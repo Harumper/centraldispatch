@@ -10,7 +10,6 @@ import type { CertMode } from '../types/models';
 
 /** Above this many per-host certificates, warn about Let's Encrypt rate limits (50 / registered domain / week). */
 export const HTTP_PER_HOST_RATE_LIMIT_THRESHOLD = 20;
-export const DEFAULT_CERT_MODE: CertMode = 'DNS_WILDCARD';
 
 export interface RouteLike { subdomain?: string | null; enabled?: boolean }
 

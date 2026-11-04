@@ -35,7 +35,7 @@ vi.mock('../../services/api', () => ({
 }));
 vi.mock('../domains/transit/TransitTlsSection', () => ({ default: ({ domain }: { domain: { id: string } }) => <section id="transit-tls" data-testid="transit-tls">{domain.id}</section> })); // its own tests (T2)
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
-vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, agent: false, masterHa: false }) })); // lot NAV-1: the TLS page reads the modules (identities tab)
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: false, masterHa: false }) })); // lot NAV-1: the TLS page reads the modules (identities tab)
 
 function Where() { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; }
 const renderAt = (url: string) => render(

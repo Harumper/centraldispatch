@@ -11,7 +11,7 @@ const FRESH = '2026-10-15T12:00:00Z';
 const j = (over: Record<string, unknown> = {}) => ({
   id: 'j1', port: 443, protocol: 'https', backend: { host: '10.0.0.5' } as never, tlsProbedAt: FRESH, tlsSpeaks: true, tlsChainValid: true,
   tlsAnswersClear: false, tlsProbeName: '10.0.0.5', tlsNotAfter: '2027-06-01T00:00:00Z', tlsVerifyError: null, tlsSans: ['app.example.test'],
-  verifyServerName: null, verifyAnchorId: null, verifyByAgent: false, ...over,
+  verifyServerName: null, verifyAnchorId: null, ...over,
 });
 const reco = (over: Record<string, unknown>, skip: boolean) => recommendJunction(j(over), skip, { now: NOW });
 
@@ -37,7 +37,6 @@ describe('the table', () => {
     ['backend certificate expiring within 21 days → flag', { tlsNotAfter: '2026-10-26T00:00:00Z' }, false, [{ kind: 'certExpiring', date: '2026-10-26T00:00:00Z', days: 9 }]],
     ['backend certificate expired → flag, no upgrade proposed on it', { tlsChainValid: false, tlsVerifyError: 'CERT_HAS_EXPIRED', tlsNotAfter: '2026-10-01T00:00:00Z' }, true, [{ kind: 'certExpired', date: '2026-10-01T00:00:00Z' }]],
     ['unknown chain failure → said, no confident upgrade', { tlsChainValid: false, tlsVerifyError: 'SOMETHING_ELSE' }, true, [{ kind: 'chainInvalid', error: 'SOMETHING_ELSE' }]],
-    ['backend managed by the agent → « managed by the agent », nothing else', { verifyByAgent: true, tlsChainValid: false }, true, [{ kind: 'agentManaged' }]],
     ['stale probe → re-probe first, no confident recommendation', { tlsProbedAt: '2026-09-01T00:00:00Z' }, true, [{ kind: 'reprobe', probedAt: '2026-09-01T00:00:00Z' }]],
     ['never probed → re-probe first', { tlsProbedAt: null }, true, [{ kind: 'reprobe', probedAt: null }]],
   ])('%s', (_label, over, skip, expected) => {
@@ -49,7 +48,7 @@ describe('golden rule', () => {
   it('never a downgrade: over every combination of facts, only upgrades, flags or the honesty alert — no clear, no skip, nothing applied', () => {
     const bools = [true, false, null];
     const errors = [null, 'ERR_TLS_CERT_ALTNAME_INVALID', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'CERT_HAS_EXPIRED', 'X'];
-    const ALLOWED = new Set(['upgrade', 'claimOverstated', 'noTls', 'tlsAvailable', 'chainInvalid', 'mixedClear', 'certExpiring', 'certExpired', 'agentManaged', 'reprobe']);
+    const ALLOWED = new Set(['upgrade', 'claimOverstated', 'noTls', 'tlsAvailable', 'chainInvalid', 'mixedClear', 'certExpiring', 'certExpired', 'reprobe']);
     let n = 0;
     for (const protocol of ['https', 'http']) for (const speaks of bools) for (const valid of bools) for (const clear of bools) for (const err of errors) for (const skip of [true, false]) for (const anchor of [null, 'a1']) {
       const out = reco({ protocol, tlsSpeaks: speaks, tlsChainValid: valid, tlsAnswersClear: clear, tlsVerifyError: err, verifyAnchorId: anchor }, skip);

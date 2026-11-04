@@ -68,7 +68,6 @@ export default function StrictVerifyForm({ service, onRefresh, prefill }: { serv
         <p className="text-xs text-content-muted">{t('strict.help')}</p>
       </div>
       {atomic && <p className="text-xs badge-warning rounded px-2 py-1" data-testid="strict-atomic">{t('strict.atomicNotice')}</p>}
-      {current?.verifyByAgent && <p className="text-xs badge-info rounded px-2 py-1" data-testid="strict-by-agent">{t('strict.byAgent', { name: current.verifyServerName ?? '' })}</p>}
       {publicRootsFail && <p className="text-xs text-warning" data-testid="strict-needs-anchor">{t('strict.needsAnchor')}</p>}
       <label className="block space-y-1">
         <span className="text-xs text-content-secondary">{t('strict.serverName')}</span>

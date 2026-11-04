@@ -16,7 +16,6 @@ export const EXPIRY_WARN_DAYS = 21;
 export interface ApplyPrefill { serverName: string | null; anchorId: string | null }
 export type PostureReco =
   | { kind: 'reprobe'; probedAt: string | null }
-  | { kind: 'agentManaged' }
   | { kind: 'upgrade'; to: 'public' | 'anchor'; prefill: ApplyPrefill; needsAnchor: boolean; prerequisite?: 'skipVerifyOff' }
   | { kind: 'claimOverstated'; name: string; error: string | null; fix: { serverName: string | null; needsAnchor: boolean } | null }
   | { kind: 'noTls'; configuredHttps: boolean }
@@ -27,7 +26,7 @@ export type PostureReco =
   | { kind: 'certExpired'; date: string };
 export type JunctionReco = PostureReco & { junctionId: string; target: string };
 
-type Junction = Pick<ServiceBackend, 'id' | 'port' | 'protocol' | 'backend' | 'tlsProbedAt' | 'tlsSpeaks' | 'tlsChainValid' | 'tlsAnswersClear' | 'tlsProbeName' | 'tlsNotAfter' | 'tlsVerifyError' | 'tlsSans' | 'verifyServerName' | 'verifyAnchorId' | 'verifyByAgent'>;
+type Junction = Pick<ServiceBackend, 'id' | 'port' | 'protocol' | 'backend' | 'tlsProbedAt' | 'tlsSpeaks' | 'tlsChainValid' | 'tlsAnswersClear' | 'tlsProbeName' | 'tlsNotAfter' | 'tlsVerifyError' | 'tlsSans' | 'verifyServerName' | 'verifyAnchorId'>;
 export interface RecoService { insecureSkipVerify?: boolean; backends?: Junction[] }
 export interface RecoOptions { now?: Date; freshDays?: number; expiryDays?: number }
 
@@ -88,7 +87,6 @@ function https(j: Junction, skip: boolean): PostureReco[] {
 }
 
 export function recommendJunction(j: Junction, skip: boolean, { now = new Date(), freshDays = PROBE_FRESH_DAYS, expiryDays = EXPIRY_WARN_DAYS }: RecoOptions = {}): PostureReco[] {
-  if (j.verifyByAgent) return [{ kind: 'agentManaged' }]; // the agent already sets the verification (brique 3 Part B): no duplicate
   const fresh = !!j.tlsProbedAt && now.getTime() - new Date(j.tlsProbedAt).getTime() <= freshDays * 86_400_000;
   if (!fresh) return [{ kind: 'reprobe', probedAt: j.tlsProbedAt ?? null }]; // no confident recommendation on an old or absent measure
   const isHttps = j.protocol.toLowerCase() === 'https';

@@ -69,8 +69,3 @@ export function parseAnsi(input: string): AnsiSegment[] {
 
   return segments;
 }
-
-export function hasAnsiCodes(input: string): boolean {
-  // eslint-disable-next-line no-control-regex -- intentional ANSI escape sequence matching
-  return /\x1b\[|(?:^|\s)\[[0-9;]*m/.test(input);
-}

@@ -19,7 +19,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../../services/api', () => ({ traefikApi: api.traefik, domainApi: api.domain, serviceApi: api.service, certificateApi: api.cert }));
 vi.mock('../../hooks/useTopologyEvents', () => ({ useTopologyEvents: vi.fn() }));
-vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: true, agent: false, masterHa: false }) })); // the layout reads the modules (lot agent-2)
+vi.mock('../../hooks/useFeatures', () => ({ useFeatures: () => ({ ready: true, vpn: false, delegation: true, masterHa: false }) })); // the layout reads the modules (lot agent-2)
 vi.mock('../../onboarding/TourController', () => ({ default: () => null }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 const { default: Layout } = await import('../../components/Layout');

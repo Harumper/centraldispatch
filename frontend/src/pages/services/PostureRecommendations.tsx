@@ -13,7 +13,7 @@ import { recommendService, type ApplyPrefill, type JunctionReco } from '../../li
 
 const TONE: Record<JunctionReco['kind'], string> = {
   upgrade: 'badge-info', claimOverstated: 'badge-danger', noTls: 'badge-warning', tlsAvailable: 'badge-info', chainInvalid: 'badge-warning',
-  mixedClear: 'badge-warning', certExpiring: 'badge-warning', certExpired: 'badge-danger', agentManaged: 'badge-neutral', reprobe: 'badge-neutral',
+  mixedClear: 'badge-warning', certExpiring: 'badge-warning', certExpired: 'badge-danger', reprobe: 'badge-neutral',
 };
 /** The upgrade needs a name or an anchor (not just untick skip-verify): the strict form, atomically. */
 const needsChange = (r: JunctionReco & { kind: 'upgrade' }) => !!(r.prefill.serverName || r.prefill.anchorId || r.needsAnchor);
