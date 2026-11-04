@@ -45,7 +45,6 @@ export function RateLimits({ cert }: { cert: CertificateDetail }) {
       <ul className="text-sm space-y-1">
         <QuotaRow label={t('detail.quotaDomainWeek', { domain: r.baseDomain })} q={r.domainWeek} />
         <QuotaRow label={t('detail.quotaFailedHour')} q={r.failedHour} />
-        {r.consumerDay && <QuotaRow label={t('detail.quotaConsumerDay')} q={r.consumerDay} />}
       </ul>
       {r.blocked && <p className="text-xs text-warning">{t('detail.blocked', { reason: r.blocked })}</p>}
     </div>

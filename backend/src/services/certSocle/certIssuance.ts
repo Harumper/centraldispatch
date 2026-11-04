@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle — the entry point: issue a name set and store it. Gated by the issuer flag,
- * rate-limited (per domain / name set / consumer) BEFORE anything reaches the ACME server, every
- * attempt logged (the limits count them). CD-issued certificates are CENTRAL (CD holds the key,
- * encrypted); ISOLATED rows come from consumers in later lots. Nothing here touches the Master.
+ * rate-limited (per domain / name set) BEFORE anything reaches the ACME server, every attempt logged
+ * (the limits count them). CD-issued certificates are CENTRAL (CD holds the key, encrypted). Lot E4: CD
+ * issues for itself only — no consumer request any more. Nothing here touches the Master.
  */
 import prisma from '../../config/database.js';
 import { issueCertificate, type IssuerPorts } from './issuer.js';
@@ -25,7 +25,7 @@ const FRESH_FOR_MS = 30 * 86_400_000;
 /** An issuance asked of the cert-manager: DNS propagation (≤ 3 min) + order + a queue ahead of it. */
 const REMOTE_ISSUE_TIMEOUT_MS = 10 * 60_000;
 
-export interface IssueRequest { names: string[]; challenge?: Challenge; custody?: Custody; consumerId?: string | null }
+export interface IssueRequest { names: string[]; challenge?: Challenge; custody?: Custody }
 /** Injectable for tests and the Pebble bench (the ports) — production passes nothing. */
 export interface IssuanceDeps { ports?: Partial<IssuerPorts>; directory?: string; pollTimeoutMs?: number; pollIntervalMs?: number }
 
@@ -48,7 +48,7 @@ export async function issueAndStore(req: IssueRequest, deps: IssuanceDeps = {}):
   const custody: Custody = req.custody ?? 'CENTRAL';
   const queuedAt = new Date();
   return withIssuanceLock(async () => {
-    const fresh = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory_owner: { nameKey, directory, owner: req.consumerId ?? '' } } });
+    const fresh = await prisma.issuedCertificate.findUnique({ where: { nameKey_directory_owner: { nameKey, directory, owner: '' } } }); // CD's own row (lot E4: no consumer issues through CD)
     if (fresh && fresh.updatedAt >= queuedAt && fresh.custody === custody && fresh.notAfter > new Date(Date.now() + FRESH_FOR_MS)) {
       console.log(`[Certs] ${nameKey} was issued while this request waited — reused, not re-issued`);
       return summary(fresh);
@@ -58,7 +58,7 @@ export async function issueAndStore(req: IssueRequest, deps: IssuanceDeps = {}):
 }
 
 async function issueViaCertManager(req: IssueRequest): Promise<IssuedSummary> {
-  const job = await enqueueCertJob('ISSUE', { names: req.names, challenge: req.challenge ?? 'DNS01', custody: req.custody ?? 'CENTRAL', consumerId: req.consumerId ?? null }, 'api');
+  const job = await enqueueCertJob('ISSUE', { names: req.names, challenge: req.challenge ?? 'DNS01', custody: req.custody ?? 'CENTRAL' }, 'api');
   const done = await waitForJob(job.id, REMOTE_ISSUE_TIMEOUT_MS);
   const r = done.result as unknown as IssuedSummary;
   return { ...r, notAfter: new Date(r.notAfter) };
@@ -67,11 +67,10 @@ async function issueViaCertManager(req: IssueRequest): Promise<IssuedSummary> {
 async function issueLocked(req: IssueRequest, deps: IssuanceDeps, k: { directory: string; names: string[]; nameKey: string; custody: Custody }): Promise<IssuedSummary> {
   const { directory, names, nameKey, custody } = k;
   const challenge: Challenge = req.challenge ?? 'DNS01';
-  const consumerId = req.consumerId ?? null;
   const known = (await prisma.domain.findMany({ select: { name: true } })).map((d) => d.name);
   const baseDomain = baseDomainOf(names, known);
 
-  const refused = rateLimitReason(await countAttempts({ baseDomain, nameKey, directory, consumerId }), baseDomain);
+  const refused = rateLimitReason(await countAttempts({ baseDomain, nameKey, directory }), baseDomain);
   if (refused) throw new RateLimitedError(refused);
 
   const ports: IssuerPorts = {
@@ -87,11 +86,11 @@ async function issueLocked(req: IssueRequest, deps: IssuanceDeps, k: { directory
       pollTimeoutMs: deps.pollTimeoutMs, pollIntervalMs: deps.pollIntervalMs, log: (m) => console.log(m),
     });
   } catch (error) {
-    await logAttempt({ nameKey, baseDomain, directory, consumerId, ok: false, error: (error as Error).message });
+    await logAttempt({ nameKey, baseDomain, directory, ok: false, error: (error as Error).message });
     throw error;
   }
-  const row = await saveIssued({ names, directory, challenge, custody, certificate: result.certificate, privateKey: custody === 'CENTRAL' ? result.privateKey : null, consumerId });
-  await logAttempt({ nameKey, baseDomain, directory, consumerId, ok: true });
+  const row = await saveIssued({ names, directory, challenge, custody, certificate: result.certificate, privateKey: custody === 'CENTRAL' ? result.privateKey : null });
+  await logAttempt({ nameKey, baseDomain, directory, ok: true });
   // Lot 2: a Master serving CD's certificates picks the new one up (new file name → tls.yml → hot reload).
   await refreshMasterTls().catch((e) => console.error('[Certs] Master tls.yml refresh failed:', (e as Error).message));
   if (!isCertManager()) { // lot CM: in the cert-manager this follows from the API (certFollower.ts: Docker lives there)

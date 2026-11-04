@@ -98,9 +98,10 @@ describeRealDb('lot UI-1 — inventory, real database', dbUrl, () => {
     const d = (await detail.certificateDetail(id.valid, NOW))!;
     expect(d.probeHost).toBe(`${T}.example.com`);
     expect(d.history.map((h) => [h.ok, h.error])).toEqual([[true, null], [false, 'rate limited']]);
-    expect(d.rateLimit).toMatchObject({ baseDomain: `${T}.example.com`, domainWeek: { used: 3, limit: 20, left: 17 }, failedHour: { used: 0 }, consumerDay: null, blocked: null });
+    expect(d.rateLimit).toMatchObject({ baseDomain: `${T}.example.com`, domainWeek: { used: 3, limit: 20, left: 17 }, failedHour: { used: 0 }, blocked: null });
+    expect(d.rateLimit).not.toHaveProperty('consumerDay'); // lot E4: no per-consumer budget any more
     expect(JSON.stringify(d)).not.toContain('secret-never-sent');
-    expect((await detail.certificateDetail(id.agentCert, NOW))!.rateLimit.consumerDay).toMatchObject({ used: 0 });
+    expect((await detail.certificateDetail(id.agentCert, NOW))!.rateLimit).toMatchObject({ blocked: null }); // a former consumer's row: the normal limits only
     expect(await detail.certificateDetail('00000000-0000-0000-0000-000000000000', NOW)).toBeNull();
   });
 });

@@ -24,7 +24,7 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
 } }));
 const { issueAndStore } = await import('../src/services/certSocle/certIssuance.js');
 const { centralKey } = await import('../src/services/certSocle/certStore.js');
-const { RateLimitedError } = await import('../src/services/certSocle/rateLimit.js');
+const { RateLimitedError, LIMITS } = await import('../src/services/certSocle/rateLimit.js');
 const { IssuerDisabledError } = await import('../src/services/certSocle/certDirectory.js');
 
 const acme = (fail = false) => ({
@@ -62,17 +62,24 @@ describe('issueAndStore', () => {
     await expect(issueAndStore({ names: ['a.example.test'] }, deps(acme(true)))).rejects.toThrow(/acme:error:dns/);
     expect([state.saved.length, state.logs[0]]).toEqual([0, expect.objectContaining({ ok: false, error: expect.stringMatching(/acme:error:dns/) })]);
   });
-  it('rate limits stop the attempt BEFORE the ACME server: per domain / week, failed per name set / hour, per consumer / day', async () => {
-    for (const [counts, consumerId, why] of [
-      [{ domain: 20, failed: 0, consumer: 0 }, null, /7 days/], [{ domain: 0, failed: 3, consumer: 0 }, null, /last hour/], [{ domain: 0, failed: 0, consumer: 20 }, 'cons-1', /24 h/],
-    ] as const) {
+  it('rate limits stop the attempt BEFORE the ACME server: per domain / week, failed per name set / hour (lot E4: same thresholds, same messages)', async () => {
+    expect(LIMITS).toEqual({ perDomainWeek: 20, failedPerNameSetHour: 3 });
+    for (const [counts, why] of [[{ domain: 20, failed: 0, consumer: 0 }, /20 issuance attempts in 7 days \(limit 20\)/], [{ domain: 0, failed: 3, consumer: 0 }, /3 failed attempts for this name set in the last hour \(limit 3\)/]] as const) {
       state.counts = { ...counts };
       const a = acme();
-      await expect(issueAndStore({ names: ['a.example.test'], consumerId }, deps(a))).rejects.toThrow(RateLimitedError);
-      await expect(issueAndStore({ names: ['a.example.test'], consumerId }, deps(a))).rejects.toThrow(why);
+      await expect(issueAndStore({ names: ['a.example.test'] }, deps(a))).rejects.toThrow(RateLimitedError);
+      await expect(issueAndStore({ names: ['a.example.test'] }, deps(a))).rejects.toThrow(why);
       expect(a.prepare).not.toHaveBeenCalled();
     }
     expect(state.logs).toEqual([]); // a refused attempt never reached Let's Encrypt: not counted
+  });
+  it('lot E4 counter-proof — just below each threshold the attempt goes through (19 / week, 2 failed / hour), logged without any consumer', async () => {
+    state.counts = { domain: 19, failed: 2, consumer: 999 }; // the former per-consumer counter is no longer asked
+    const a = acme();
+    await issueAndStore({ names: ['a.example.test'] }, deps(a));
+    expect(a.prepare).toHaveBeenCalled();
+    expect(state.logs).toEqual([expect.objectContaining({ ok: true })]);
+    expect(state.logs[0]).not.toHaveProperty('consumerId');
   });
   it('lot C1: concurrent requests for the same set are serialized — the second reuses what the first stored, ACME reached once', async () => {
     const a = acme();

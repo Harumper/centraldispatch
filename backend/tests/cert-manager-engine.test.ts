@@ -49,10 +49,10 @@ async function completeNext(result: unknown) {
 describe('lot CM — the API never runs the engine', () => {
   it('issueAndStore outside the cert-manager → an ISSUE job, the outcome read back, no ACME port built', async () => {
     process.env.EXP02_WILDCARD_ISSUER = '1';
-    const pending = issueAndStore({ names: ['a.example.com'], consumerId: 'c1' });
+    const pending = issueAndStore({ names: ['a.example.com'] });
     const job = await completeNext({ id: 'cert-1', names: ['a.example.com'], directory: 'd', custody: 'CENTRAL', fingerprint: 'f', notAfter: '2027-01-01T00:00:00.000Z' });
     const r = await pending;
-    expect(job).toMatchObject({ kind: 'ISSUE', payload: { names: ['a.example.com'], challenge: 'DNS01', custody: 'CENTRAL', consumerId: 'c1' }, requestedBy: 'api' });
+    expect(job).toMatchObject({ kind: 'ISSUE', payload: { names: ['a.example.com'], challenge: 'DNS01', custody: 'CENTRAL' }, requestedBy: 'api' });
     expect([r.id, r.notAfter instanceof Date, built]).toEqual(['cert-1', true, []]);
   });
   it('a failed ISSUE job is the caller\'s error', async () => {

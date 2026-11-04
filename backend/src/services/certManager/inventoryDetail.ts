@@ -6,7 +6,7 @@
  */
 import prisma from '../../config/database.js';
 import { baseOf, baseDomainOf } from '../certSocle/certNames.js';
-import { countAttempts, rateLimitReason, LIMITS, consumerDayLimit } from '../certSocle/rateLimit.js';
+import { countAttempts, rateLimitReason, LIMITS } from '../certSocle/rateLimit.js';
 import { probeCertificate } from '../certificates/tlsProbe.js';
 import { inventoryRow } from './inventory.js';
 
@@ -17,14 +17,13 @@ export async function certificateDetail(id: string, now: Date = new Date()) {
   const row = await inventoryRow(id, now);
   if (!row) return null;
   const consumerId = row.owner.consumerId;
-  const [history, domains, perimeter] = await Promise.all([
+  const [history, domains] = await Promise.all([
+    // the row's own attempts (a former consumer's logs stay apart: consumerId kept in the filter)
     prisma.certIssuanceLog.findMany({ where: { nameKey: row.nameKey, consumerId }, orderBy: { createdAt: 'desc' }, take: 50, select: { ok: true, error: true, directory: true, createdAt: true } }),
     prisma.domain.findMany({ select: { name: true } }),
-    consumerId ? prisma.certConsumerDomain.count({ where: { consumerId } }) : Promise.resolve(0),
   ]);
   const baseDomain = baseDomainOf(row.names, domains.map((d) => d.name));
-  const counts = await countAttempts({ baseDomain, nameKey: row.nameKey, directory: row.directory, consumerId }, now);
-  const consumerLimit = consumerDayLimit(perimeter);
+  const counts = await countAttempts({ baseDomain, nameKey: row.nameKey, directory: row.directory }, now);
   const left = (limit: number, used: number) => ({ used, limit, left: Math.max(0, limit - used) });
   return {
     ...row, probeHost: probeHost(row.names), history,
@@ -32,8 +31,7 @@ export async function certificateDetail(id: string, now: Date = new Date()) {
       baseDomain,
       domainWeek: left(LIMITS.perDomainWeek, counts.domainWeek),
       failedHour: left(LIMITS.failedPerNameSetHour, counts.nameSetFailedHour),
-      consumerDay: counts.consumerDay === null ? null : left(consumerLimit, counts.consumerDay),
-      blocked: rateLimitReason(counts, baseDomain, consumerLimit),
+      blocked: rateLimitReason(counts, baseDomain), // lot E4: no per-consumer budget any more
     },
   };
 }

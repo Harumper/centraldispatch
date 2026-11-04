@@ -18,7 +18,7 @@ export function aDetail(over: Partial<CertificateDetail> = {}): CertificateDetai
   return {
     ...aCert(), probeHost: 'shop.example.net',
     history: [{ ok: true, error: null, directory: 'd', createdAt: inDays(-10) }, { ok: false, error: 'urn:acme:error:dns', directory: 'd', createdAt: inDays(-11) }],
-    rateLimit: { baseDomain: 'example.net', domainWeek: { used: 3, limit: 50, left: 47 }, failedHour: { used: 0, limit: 5, left: 5 }, consumerDay: null, blocked: null },
+    rateLimit: { baseDomain: 'example.net', domainWeek: { used: 3, limit: 50, left: 47 }, failedHour: { used: 0, limit: 5, left: 5 }, blocked: null },
     ...over,
   };
 }

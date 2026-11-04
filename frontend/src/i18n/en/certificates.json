@@ -81,7 +81,6 @@
     "rateLimit": "Remaining rate limits",
     "quotaDomainWeek": "Certificates this week ({{domain}})",
     "quotaFailedHour": "Failed validations this hour",
-    "quotaConsumerDay": "Identity issuances today",
     "blocked": "Issuance blocked: {{reason}}",
     "revoke": "Revoke",
     "revokeUnsupported": "Revocation is not supported by the socle."

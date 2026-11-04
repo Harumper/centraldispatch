@@ -75,12 +75,11 @@ describe('lot UI-2a — the CLI\'s guards, refused at once with the reason', () 
     expect(db.jobs).toEqual([]);
     await post({ kind: 'SYNC_TLS' }).expect(202);
   });
-  it('the cert-manager re-checks the directory on CD\'s own ISSUE (a consumer\'s keeps its own path)', async () => {
+  it('the cert-manager re-checks the directory on every ISSUE (lot E4: no consumer path around the guard any more)', async () => {
     process.env.CERTS_ACME_DIRECTORY = 'staging'; process.env.EXP02_WILDCARD_ISSUER = '1';
-    await expect(executeJob({ kind: 'ISSUE', payload: { names: ['shop.example.net'], consumerId: null } })).rejects.toThrow(/STAGING/);
+    await expect(executeJob({ kind: 'ISSUE', payload: { names: ['shop.example.net'] } })).rejects.toThrow(/STAGING/);
+    await expect(executeJob({ kind: 'ISSUE', payload: { names: ['shop.example.net'], consumerId: 'agent-1' } })).rejects.toThrow(/STAGING/); // a stale payload field changes nothing
     expect(issued).toEqual([]);
-    await executeJob({ kind: 'ISSUE', payload: { names: ['shop.example.net'], consumerId: 'agent-1' } });
-    expect(issued).toHaveLength(1);
   });
 });
 

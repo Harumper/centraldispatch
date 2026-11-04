@@ -81,7 +81,6 @@
     "rateLimit": "Limites de débit restantes",
     "quotaDomainWeek": "Certificats cette semaine ({{domain}})",
     "quotaFailedHour": "Échecs de validation cette heure",
-    "quotaConsumerDay": "Émissions de l'identité aujourd'hui",
     "blocked": "Émission bloquée : {{reason}}",
     "revoke": "Révoquer",
     "revokeUnsupported": "Révocation non prise en charge par le socle."

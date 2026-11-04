@@ -25,7 +25,8 @@ export const API_JOB_KINDS: CertJobKind[] = ['MASTER_ENABLE', 'MASTER_DISABLE', 
 
 async function renewNow(p: Payload) {
   const row = await prisma.issuedCertificate.findUniqueOrThrow({ where: { id: String(p.certificateId) } });
-  const r = await issueAndStore({ names: row.names, challenge: row.challenge as Challenge, custody: row.custody as Custody, consumerId: row.consumerId }, { directory: row.directory });
+  if (row.consumerId) throw new Error('a consumer\'s certificate is not renewed by CentralDispatch'); // lot E4: CD renews its own rows only
+  const r = await issueAndStore({ names: row.names, challenge: row.challenge as Challenge, custody: row.custody as Custody }, { directory: row.directory });
   await notifyCertificateRenewed(row.nameKey).catch((e) => console.error('[CertManager] renewal notification failed:', (e as Error).message));
   return r;
 }
@@ -45,9 +46,9 @@ export async function executeJob(job: Pick<CertJob, 'kind' | 'payload'>): Promis
   if (job.kind === 'SYNC_TLS') return { masters: await syncAllMasterTls() };
   if (!issuerEnabled()) throw new Error('the issuer is off (EXP02_WILDCARD_ISSUER is not 1): the cert-manager is inert');
   if (job.kind === 'ISSUE') {
-    const refused = p.consumerId || p.allowStaging ? null : await stagingWhereProductionExpected(); // lot UI-2a: CD's own issuance, guarded as issue-missing
+    const refused = p.allowStaging ? null : await stagingWhereProductionExpected(); // lot UI-2a: CD's own issuance, guarded as issue-missing
     if (refused) throw new Error(refused);
-    return issueAndStore({ names: p.names as string[], challenge: p.challenge as Challenge, custody: p.custody as Custody, consumerId: (p.consumerId as string | null) ?? null });
+    return issueAndStore({ names: p.names as string[], challenge: p.challenge as Challenge, custody: p.custody as Custody });
   }
   if (job.kind === 'RENEW') return renewNow(p);
   if (job.kind === 'ISSUE_MISSING') return issueMissingNow(p);

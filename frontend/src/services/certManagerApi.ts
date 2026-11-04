@@ -26,7 +26,7 @@ export interface ManagedCertificate {
 export interface CertificateDetail extends ManagedCertificate {
   probeHost: string;
   history: Array<{ ok: boolean; error: string | null; directory: string; createdAt: string }>;
-  rateLimit: { baseDomain: string; domainWeek: Quota; failedHour: Quota; consumerDay: Quota | null; blocked: string | null };
+  rateLimit: { baseDomain: string; domainWeek: Quota; failedHour: Quota; blocked: string | null };
 }
 export interface Quota { used: number; limit: number; left: number }
 export interface InventoryFilters { state?: CertState[]; expiringWithinDays?: number; cran?: 'MASTER' | 'DISPATCHER' | 'HANDOVER'; owner?: 'CD' | 'CONSUMER'; sort?: 'expiry' | 'state' | 'name' }
