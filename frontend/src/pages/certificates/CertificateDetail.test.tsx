@@ -39,6 +39,8 @@ describe('CertificateDetail (lot UI-1)', () => {
     expect(h1.className).toContain('[overflow-wrap:anywhere]');
     expect(h1.closest('.max-w-5xl')).not.toBeNull();
     expect(screen.getByRole('button', { name: /Certificates/ })).toBeInTheDocument();
+    expect(screen.getByTestId('cert-state-badge')).toBeInTheDocument(); // the other badges stay
+    expect(screen.queryByTestId('key-location')).toBeNull(); // no key badge: every certificate is CentralDispatch's
   });
 
   it('identity, fingerprint, history and the remaining rate limits; no failure panel when healthy', async () => {
@@ -91,11 +93,11 @@ describe('CertificateDetail (lot UI-1)', () => {
     expect(await screen.findByTestId('job-status')).toHaveTextContent('Done'); // lot UI-2a: the job's state stays in view
   });
 
-  it('« Renew » disabled WITH its reason when the consumer holds the key; absent for an account that may not write the job', async () => {
-    api.certificate.mockResolvedValue(aDetail({ custody: 'ISOLATED' }));
+  it('« Renew »: no « key isolated » blocker any more (every certificate is CentralDispatch\'s); absent for an account that may not write the job', async () => {
+    api.certificate.mockResolvedValue(aDetail({ custody: 'ISOLATED' })); // a stale custody field
     const first = renderIt();
-    expect(await screen.findByTestId('cert-renew')).toBeDisabled();
-    expect(screen.getByTestId('renew-blocked')).toHaveTextContent('Key isolated on the machine');
+    await screen.findByTestId('cert-renew');
+    expect(screen.queryByText(/Key isolated on the machine/)).toBeNull();
     first.unmount();
     api.certificate.mockResolvedValue(aDetail());
     as('VIEWER', ['settings:read']);

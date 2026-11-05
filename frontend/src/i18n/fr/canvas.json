@@ -155,12 +155,10 @@
     "toggle": "Couche TLS",
     "toggleTitle": "Montre, sans rien changer : qui détient la clé, où le TLS se termine, les bascules et les renouvellements en échec",
     "key": {
-      "CD": "Clé : CD",
       "MASTER_ACME": "Clé : Master",
       "DISPATCHER": "Clé : Dispatcher"
     },
     "keyTitle": {
-      "CD": "Clé détenue par CentralDispatch (chiffrée), certificat émis par le cert-manager",
       "MASTER_ACME": "Clé dans l'acme.json du Master (émise par Traefik)",
       "DISPATCHER": "Clé isolée chez le Dispatcher : elle ne transite jamais par CentralDispatch"
     },
@@ -173,7 +171,7 @@
     "renewalFailing": "Renouvellement en échec",
     "legendTitle": "Couche certs",
     "legend": {
-      "central": "Clé chez CentralDispatch (centralisée, chiffrée)",
+      "central": "Pas de marque de clé : clé chez CentralDispatch (par défaut, chiffrée)",
       "isolated": "Clé isolée (Master via acme.json, ou Dispatcher)",
       "handover": "Bascule de terminaison en cours",
       "failing": "Renouvellement en échec",

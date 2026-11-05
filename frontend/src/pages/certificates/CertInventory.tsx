@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { certManagerApi, type InventoryFilters, type CertState, type OwnerKind } from '../../services/certManagerApi';
-import { ExpiryBadge, CertStateCell, CranBadge, KeyLocation } from './certBadges';
+import { ExpiryBadge, CertStateCell, CranBadge } from './certBadges';
 import { useCertRedundancy } from './useCertRedundancy';
 import { ownerLabel } from './ownerLabel';
 import FailingBanner from './FailingBanner';
@@ -116,7 +116,7 @@ export default function CertInventory() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-content-muted border-b border-border">
-                {['names', 'expires', 'state', 'key', 'cran', 'owner', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium whitespace-nowrap">{t(`col.${c}`)}</th>)}
+                {['names', 'expires', 'state', 'cran', 'owner', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium whitespace-nowrap">{t(`col.${c}`)}</th>)}
                 <th className="py-3 px-4"><span className="sr-only">{t('actions.label')}</span></th>
               </tr>
             </thead>
@@ -127,7 +127,6 @@ export default function CertInventory() {
                   <td className="py-3 px-4 min-w-[12rem] max-w-[28rem] [overflow-wrap:anywhere]"><Link to={`/certificates/${c.id}`} className="text-link hover:text-link-hover focus:outline-none">{c.names.join(', ')}</Link></td>
                   <td className="py-3 px-4 whitespace-nowrap"><ExpiryBadge cert={c} /></td>
                   <td className="py-3 px-4"><CertStateCell cert={c} redundant={redundancy.byId.get(c.id)} /></td>
-                  <td className="py-3 px-4"><KeyLocation cert={c} /></td>
                   <td className="py-3 px-4"><CranBadge cert={c} /></td>
                   <td className="py-3 px-4 text-content-secondary">{ownerLabel(c, t)}</td>
                   <td className="py-3 px-4"><span className="text-xs px-2 py-1 rounded badge-info">{c.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</span></td>

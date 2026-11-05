@@ -29,7 +29,7 @@ const NODE_STATES: Array<{ key: string; swatch: string }> = [
 ];
 
 const CERT_LAYER: Array<{ key: string; swatch: string }> = [
-  { key: 'central', swatch: 'bg-primary-500/30 border border-primary-400' },
+  { key: 'central', swatch: 'border border-dashed border-border' }, // no key mark on the block: CD holds the key (the default)
   { key: 'isolated', swatch: 'bg-purple-500/30 border border-purple-400' },
   { key: 'handover', swatch: 'bg-cyan-500/30 border border-cyan-400' },
   { key: 'failing', swatch: 'bg-red-500/30 border border-red-400' },

@@ -43,15 +43,10 @@
     "DISPATCHER": "Dispatcher",
     "CONSUMER": "Machine identity {{name}}"
   },
-  "key": {
-    "central": "Key held by CentralDispatch (encrypted)",
-    "isolated": "Key isolated on {{owner}}"
-  },
   "col": {
     "names": "Names",
     "expires": "Expires",
     "state": "State",
-    "key": "Key",
     "cran": "TLS termination",
     "owner": "Owner",
     "mode": "Mode"
@@ -90,8 +85,7 @@
     "renew": "Renew now",
     "blocked": {
       "down": "The cert-manager (cd-certs) is not responding: nothing would be issued.",
-      "inert": "The cert-manager is inert (issuer off): it issues nothing.",
-      "isolated": "Key isolated on the machine: it renews itself."
+      "inert": "The cert-manager is inert (issuer off): it issues nothing."
     }
   },
   "jobs": {

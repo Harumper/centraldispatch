@@ -27,14 +27,24 @@ describe('the certificate layer on a domain block (lot UI-3a)', () => {
     expect(screen.queryByTestId('cert-layer-marks')).toBeNull();
     expect(screen.getByText(/expir/i)).toBeInTheDocument();
   });
-  it('ends at the Master in files mode: « Key: CD » (central), « TLS: Master »', () => {
+  it('ends at the Master in files mode: CD holds the key — no key mark (shown by exception), « TLS: Master » still said', () => {
     renderNode({ tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER' }, on());
-    expect(screen.getByTestId('cert-key-holder')).toHaveTextContent('Key: CD');
-    expect(screen.getByTestId('cert-key-holder')).toHaveAttribute('data-holder', 'CD');
+    expect(screen.getByTestId('cert-layer-marks')).toBeInTheDocument();
+    expect(screen.queryByTestId('cert-key-holder')).toBeNull();
     expect(screen.getByTestId('cert-terminates')).toHaveTextContent('TLS: Master');
     expect(screen.queryByTestId('cert-handover')).toBeNull();
   });
-  it('an isolated Dispatcher: « Key: Dispatcher », the key never transits', () => {
+  it('the exception, Master side: the Master on its own Traefik ACME → « Key: Master » is shown', () => {
+    renderNode({ tlsTermination: 'MASTER', tlsTerminationActive: 'MASTER' }, on({ masterTlsSource: 'TRAEFIK_ACME' }));
+    expect(screen.getByTestId('cert-key-holder')).toHaveTextContent('Key: Master');
+    expect(screen.getByTestId('cert-key-holder')).toHaveAttribute('data-holder', 'MASTER_ACME');
+  });
+  it('a CENTRAL Dispatcher: CD holds the key → no key mark either, « TLS: Dispatcher »', () => {
+    renderNode({ tlsTermination: 'DISPATCHER', tlsTerminationActive: 'DISPATCHER', dispatcherCustody: 'CENTRAL' }, on());
+    expect(screen.queryByTestId('cert-key-holder')).toBeNull();
+    expect(screen.getByTestId('cert-terminates')).toHaveTextContent('TLS: Dispatcher');
+  });
+  it('the exception, Dispatcher side: an isolated Dispatcher → « Key: Dispatcher » is shown, the key never transits', () => {
     renderNode({ tlsTermination: 'DISPATCHER', tlsTerminationActive: 'DISPATCHER', dispatcherCustody: 'ISOLATED' }, on());
     expect(screen.getByTestId('cert-key-holder')).toHaveTextContent('Key: Dispatcher');
     expect(screen.getByTestId('cert-key-holder')).toHaveAttribute('title', expect.stringContaining('never transits'));

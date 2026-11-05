@@ -25,7 +25,7 @@ function Where() { const l = useLocation(); return <div data-testid="where">{l.p
 describe('Certificates (lot UI-1)', () => {
   beforeEach(() => { api.inventory.mockReset(); doms.list = []; });
 
-  it('one row per certificate: state, expiry, key location without a click, cran, owner — a machine identity named (no agent any more, lot 3)', async () => {
+  it('one row per certificate: state, expiry, cran, owner — no key-location column any more (every certificate is CentralDispatch\'s); a machine identity named', async () => {
     api.inventory.mockResolvedValue([
       aCert(),
       aCert({ id: 'c2', names: ['api.client.example'], custody: 'ISOLATED', owner: { kind: 'CONSUMER', consumerId: 'k1', name: 'web-01' }, cran: { kind: null, wish: null, active: null, handover: false, domain: null }, state: 'EXPIRING', daysLeft: 12, staging: true }),
@@ -33,11 +33,12 @@ describe('Certificates (lot UI-1)', () => {
     renderIt();
     const [cd, consumer] = await rows();
     expect(within(cd).getByTestId('cert-state-badge')).toHaveTextContent('Valid');
-    expect(within(cd).getByTestId('key-location')).toHaveTextContent('Key held by CentralDispatch (encrypted)');
+    expect(screen.queryByTestId('key-location')).toBeNull(); // no key badge, on any row
+    expect(screen.queryByRole('columnheader', { name: 'Key' })).toBeNull();
     expect(cd).toHaveTextContent('Master');
     expect(within(cd).getByRole('link')).toHaveAttribute('href', '/certificates/c1');
     expect(within(consumer).getByTestId('cert-state-badge')).toHaveTextContent('Expiring soon');
-    expect(within(consumer).getByTestId('key-location')).toHaveTextContent('Key isolated on Machine identity web-01');
+    expect(consumer).toHaveTextContent('Machine identity web-01'); // the owner column still names it
     expect(consumer).not.toHaveTextContent('agent');
     expect(consumer).toHaveTextContent(/staging/i); // the canvas' CertStateBadge, reused
     expect(screen.queryByTestId('cran-handover')).toBeNull();

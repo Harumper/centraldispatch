@@ -43,15 +43,10 @@
     "DISPATCHER": "Dispatcher",
     "CONSUMER": "Identité machine {{name}}"
   },
-  "key": {
-    "central": "Clé chez CentralDispatch (chiffrée)",
-    "isolated": "Clé isolée chez {{owner}}"
-  },
   "col": {
     "names": "Noms",
     "expires": "Expiration",
     "state": "État",
-    "key": "Clé",
     "cran": "Terminaison TLS",
     "owner": "Propriétaire",
     "mode": "Mode"
@@ -90,8 +85,7 @@
     "renew": "Renouveler maintenant",
     "blocked": {
       "down": "Le cert-manager (cd-certs) ne répond pas : aucune émission ne partirait.",
-      "inert": "Le cert-manager est inerte (émetteur coupé) : il n'émet rien.",
-      "isolated": "Clé isolée sur la machine : elle renouvelle elle-même."
+      "inert": "Le cert-manager est inerte (émetteur coupé) : il n'émet rien."
     }
   },
   "jobs": {

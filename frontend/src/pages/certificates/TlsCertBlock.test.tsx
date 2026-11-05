@@ -47,12 +47,13 @@ describe('the certificates block', () => {
     expect(screen.getByRole('link', { name: '*.example.net' })).toHaveAttribute('href', '/certificates/c1');
   });
 
-  it('a key held on the Dispatcher (isolated custody) → Renew disabled with its reason, never called', async () => {
+  it('no « isolated » blocker any more (every inventory certificate is CentralDispatch\'s): a stale custody field does not block Renew', async () => {
     renderIt(view({}, [cert({ custody: 'ISOLATED' })]));
     const renew = await screen.findByTestId('cert-renew');
-    expect(renew).toBeDisabled();
-    expect(renew).toHaveAttribute('title', 'actions.blocked.isolated');
-    expect(api.renew).not.toHaveBeenCalled();
+    await waitFor(() => expect(renew).not.toBeDisabled());
+    expect(renew).not.toHaveAttribute('title', 'actions.blocked.isolated');
+    fireEvent.click(renew);
+    await waitFor(() => expect(api.renew).toHaveBeenCalledWith('c1'));
   });
 
   it('the served certificate is re-checked live through the domain tab\'s route; the ACME logs load only when opened', async () => {

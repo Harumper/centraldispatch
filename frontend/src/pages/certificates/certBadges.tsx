@@ -7,12 +7,11 @@
  */
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import { KeyIcon, ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
+import { ArrowsRightLeftIcon } from '@heroicons/react/24/outline';
 import { CertStateBadge } from '../../components/nodes/nodeBadges';
 import type { ManagedCertificate, CertState } from '../../services/certManagerApi';
 import type { Redundant } from '../../lib/certRedundancy';
 import { formatDateTime } from '../../utils/formatDate';
-import { ownerLabel } from './ownerLabel';
 
 const STATE_CLS: Record<CertState, string> = {
   EXPIRED: 'badge-danger', FAILING: 'badge-danger', RENEWING: 'badge-info',
@@ -62,17 +61,6 @@ export function CranBadge({ cert }: { cert: ManagedCertificate }) {
           <ArrowsRightLeftIcon className="h-3 w-3" />{t('cran.handover', { wish: t(`cran.${wish}`) })}
         </span>
       )}
-    </span>
-  );
-}
-
-/** The key's location — the first thing to read (principle of docs/design/ha-certs-ui.md). */
-export function KeyLocation({ cert }: { cert: ManagedCertificate }) {
-  const { t } = useTranslation('certificates');
-  const central = cert.custody === 'CENTRAL';
-  return (
-    <span className={clsx('inline-flex items-center gap-1 text-xs px-2 py-1 rounded whitespace-nowrap', central ? 'bg-primary-500/20 text-link-hover' : 'badge-cat-purple')} data-testid="key-location">
-      <KeyIcon className="h-3 w-3" />{central ? t('key.central') : t('key.isolated', { owner: ownerLabel(cert, t) })}
     </span>
   );
 }

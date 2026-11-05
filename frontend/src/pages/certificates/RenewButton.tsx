@@ -2,7 +2,7 @@
 /**
  * Lot UI-2a — « Renew now », the same action on the inventory row and the detail: a RENEW job, followed
  * to its outcome. Absent for an account that may not write jobs; otherwise disabled WITH its reason
- * when it could not run (the cert-manager down or inert, a key the consumer holds).
+ * when it could not run (the cert-manager down or inert). Every certificate here is CentralDispatch's own (CENTRAL).
  */
 import { useTranslation } from 'react-i18next';
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
@@ -18,7 +18,7 @@ export default function RenewButton({ cert, status, compact = false }: { cert: M
   const canWrite = useAuthStore((s) => s.hasPermission('settings:write'));
   const { start, job, refusal, busy } = useCertJob();
   if (!canWrite) return null;
-  const blocker = cert.custody !== 'CENTRAL' ? 'isolated' : engineBlocker(status);
+  const blocker = engineBlocker(status);
   const reason = blocker ? t(`actions.blocked.${blocker}`) : undefined;
   return (
     <span className="inline-flex flex-wrap items-center gap-2">

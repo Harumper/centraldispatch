@@ -14,7 +14,7 @@ import DetailLayout from '../../components/DetailLayout';
 import { certManagerApi } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import LiveCertPanel from '../domains/LiveCertPanel';
-import { ExpiryBadge, CertStateCell, CranBadge, KeyLocation } from './certBadges';
+import { ExpiryBadge, CertStateCell, CranBadge } from './certBadges';
 import { useCertRedundancy } from './useCertRedundancy';
 import { ownerLabel } from './ownerLabel';
 import { FailurePanel, HistoryTable, RateLimits } from './CertificateDetailSections';
@@ -41,7 +41,7 @@ export default function CertificateDetail() {
   return (
     <DetailLayout back={back} title={cert.names.join(', ')} maxWidth="5xl" card={false}
       icon={<div className="p-3 rounded-xl bg-surface-tertiary border border-border"><LockClosedIcon className="h-7 w-7 text-link" /></div>}
-      badges={<><CertStateCell cert={cert} redundant={redundancy.byId.get(cert.id)} /><KeyLocation cert={cert} /><CranBadge cert={cert} /><ExpiryBadge cert={cert} /></>}>
+      badges={<><CertStateCell cert={cert} redundant={redundancy.byId.get(cert.id)} /><CranBadge cert={cert} /><ExpiryBadge cert={cert} /></>}>
     <div className="space-y-6 min-w-0">
       <FailurePanel cert={cert} />
       <section className={card}>
