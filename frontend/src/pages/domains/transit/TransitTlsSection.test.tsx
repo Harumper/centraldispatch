@@ -76,7 +76,7 @@ describe('TransitTlsSection', () => {
 
   it('handover flagged; the edge certificate\'s real state (inventory) shown beside, staging included', async () => {
     data.services = [svc('a')];
-    data.inventory = [{ id: 'c', state: 'EXPIRING', staging: true, owner: { kind: 'CD' }, cran: { domain: { id: 'dom', name: 'example.net' } } }];
+    data.inventory = [{ id: 'c', state: 'EXPIRING', staging: true, cran: { domain: { id: 'dom', name: 'example.net' } } }];
     renderIt(domain({ tlsTermination: 'DISPATCHER', tlsTerminationActive: 'MASTER' }));
     expect(await screen.findByTestId('transit-handover')).toHaveTextContent('transit.handover');
     const edge = await screen.findByTestId('transit-edge-cert');

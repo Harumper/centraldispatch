@@ -44,7 +44,7 @@ describe('domainTlsViews', () => {
     expect([y.cert.tone, y.cert.renewalFailing]).toEqual(['ok', false]);
   });
   it('a redundant covered row (bare name failing, a served healthy wildcard covering it) no longer makes the domain « failing »', () => {
-    const base = { names: [], nameKey: '', directory: 'dir', owner: { kind: 'CD', consumerId: null } };
+    const base = { names: [], nameKey: '', directory: 'dir' };
     const bare = { ...base, id: 'bare', names: ['a.example.net'], state: 'FAILING', fingerprint: '11', cran: { domain: { id: 'a', name: 'a.example.net' } } };
     const wild = { ...base, id: 'wild', names: ['*.example.net'], state: 'VALID', fingerprint: 'ABCDEF0123456789', cran: { domain: null } };
     const [x] = domainTlsViews([domains[0]] as never, [], instances as never, [bare, wild] as never, { servedFiles: ['a-ABCDEF012345.crt'] });

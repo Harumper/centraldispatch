@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import Certificates from './Certificates';
 import { aCert } from './certTestData';
+import type { ManagedCertificate } from '../../services/certManagerApi';
 
 const api = vi.hoisted(() => ({ inventory: vi.fn(), getStatus: vi.fn(async (): Promise<unknown> => ({ alive: true, state: { active: true, summary: { failing: [] } }, certificates: [], jobs: [] })) }));
 vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: api.inventory, getStatus: api.getStatus } }));
@@ -25,38 +26,25 @@ function Where() { const l = useLocation(); return <div data-testid="where">{l.p
 describe('Certificates (lot UI-1)', () => {
   beforeEach(() => { api.inventory.mockReset(); doms.list = []; });
 
-  it('one row per certificate: state, expiry, cran, owner — no key-location column any more (every certificate is CentralDispatch\'s); a machine identity named', async () => {
+  it('one row per certificate: state, expiry, cran — no key nor owner column any more (every certificate is CentralDispatch\'s); a stale owner sent by the route is ignored', async () => {
     api.inventory.mockResolvedValue([
       aCert(),
-      aCert({ id: 'c2', names: ['api.client.example'], custody: 'ISOLATED', owner: { kind: 'CONSUMER', consumerId: 'k1', name: 'web-01' }, cran: { kind: null, wish: null, active: null, handover: false, domain: null }, state: 'EXPIRING', daysLeft: 12, staging: true }),
+      { ...aCert({ id: 'c2', names: ['api.client.example'], custody: 'ISOLATED', cran: { kind: null, wish: null, active: null, handover: false, domain: null }, state: 'EXPIRING', daysLeft: 12, staging: true }), owner: { kind: 'CONSUMER', consumerId: 'k1', name: 'web-01' } } as ManagedCertificate,
     ]);
     renderIt();
     const [cd, consumer] = await rows();
     expect(within(cd).getByTestId('cert-state-badge')).toHaveTextContent('Valid');
     expect(screen.queryByTestId('key-location')).toBeNull(); // no key badge, on any row
     expect(screen.queryByRole('columnheader', { name: 'Key' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Owner' })).toBeNull(); // lot D1: no owner column
+    expect(screen.queryByLabelText('Owner')).toBeNull(); // nor owner filter
     expect(cd).toHaveTextContent('Master');
     expect(within(cd).getByRole('link')).toHaveAttribute('href', '/certificates/c1');
     expect(within(consumer).getByTestId('cert-state-badge')).toHaveTextContent('Expiring soon');
-    expect(consumer).toHaveTextContent('Machine identity web-01'); // the owner column still names it
+    expect(consumer).not.toHaveTextContent(/machine identity|web-01/i); // the route's stale owner is not shown
     expect(consumer).not.toHaveTextContent('agent');
     expect(consumer).toHaveTextContent(/staging/i); // the canvas' CertStateBadge, reused
     expect(screen.queryByTestId('cran-handover')).toBeNull();
-  });
-
-  it('agent removal: an owner is plain text — no link to a « Machine identities » tab any more, whoever looks', async () => {
-    const { useAuthStore } = await import('../../stores/authStore');
-    api.inventory.mockResolvedValue([
-      aCert(),
-      aCert({ id: 'c4', names: ['disp.client.example'], owner: { kind: 'DISPATCHER', consumerId: 'k3', name: 'dispatcher:disp-a' } }),
-    ]);
-    useAuthStore.setState({ user: { id: 'u', email: 'a@b.c', role: 'ADMIN' } } as never);
-    try {
-      renderIt();
-      expect(await rows()).toHaveLength(2);
-      expect(screen.queryAllByTestId('cert-owner-link')).toHaveLength(0);
-      expect(screen.queryByTestId('tls-view-identities')).toBeNull();
-    } finally { useAuthStore.setState({ user: null } as never); }
   });
 
   it('the global TLS settings: a « Global settings » link to Settings › Certificates (no settings view in the TLS page any more)', async () => {
@@ -136,7 +124,7 @@ describe('Certificates (lot UI-1)', () => {
     expect(screen.queryByRole('group', { name: 'Actions' })).toBeNull();
     expect(screen.getByTestId('tls-global-settings')).toBeInTheDocument(); // the configuration: Settings › Certificates
     expect(screen.getByTestId('cert-search')).toBeInTheDocument();
-    for (const l of ['State', 'Expiry', 'TLS termination', 'Owner', 'Sort']) expect(screen.getByLabelText(l)).toBeInTheDocument(); // no filter removed
+    for (const l of ['State', 'Expiry', 'TLS termination', 'Sort']) expect(screen.getByLabelText(l)).toBeInTheDocument(); // lot D1: the owner filter only is gone
   });
   it('a handover in progress (wish ≠ where TLS ends now) shows its pill', async () => {
     api.inventory.mockResolvedValue([aCert({ cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: 'd1', name: 'shop.example.net' } } })]);
@@ -156,9 +144,8 @@ describe('Certificates (lot UI-1)', () => {
     await userEvent.selectOptions(screen.getByLabelText('State'), 'FAILING');
     await userEvent.selectOptions(screen.getByLabelText('Expiry'), '7');
     await userEvent.selectOptions(screen.getByLabelText('TLS termination'), 'HANDOVER');
-    await userEvent.selectOptions(screen.getByLabelText('Owner'), 'CONSUMER');
     await userEvent.selectOptions(screen.getByLabelText('Sort'), 'name');
-    await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'name', state: ['FAILING'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'CONSUMER' }));
+    await waitFor(() => expect(api.inventory).toHaveBeenLastCalledWith({ sort: 'name', state: ['FAILING'], expiringWithinDays: 7, cran: 'HANDOVER' }));
     expect(await screen.findByTestId('cert-inventory-empty')).toBeInTheDocument();
   });
 

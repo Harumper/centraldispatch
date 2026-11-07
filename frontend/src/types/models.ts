@@ -189,7 +189,6 @@ export interface Domain {
   _count?: { records?: number; routes?: number };
   /** DynHost (OVH_API) credential — L3 name (was ovhCredentialId). */
   dnsCredentialId?: string | null;
-  /** L3 direct issuance: this domain issues its own certificates with this credential; null = hub delegation. */
   createdAt: string;
   updatedAt: string;
 }

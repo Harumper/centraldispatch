@@ -14,11 +14,6 @@
     "cran": "Terminaison TLS",
     "anyCran": "Toutes les terminaisons",
     "handover": "Bascule en cours",
-    "owner": "Propriétaire",
-    "anyOwner": "Tous les propriétaires",
-    "ownerCD": "CentralDispatch",
-    "ownerCONSUMER": "Identités machine",
-    "ownerDISPATCHER": "Dispatchers",
     "sort": "Tri",
     "sort_expiry": "Par expiration",
     "sort_state": "Par état",
@@ -38,17 +33,11 @@
     "handover": "vers {{wish}}",
     "handoverTitle": "Bascule en cours : souhaité {{wish}}, le TLS se termine encore sur {{active}} (en attente du certificat)"
   },
-  "owner": {
-    "CD": "CentralDispatch",
-    "DISPATCHER": "Dispatcher",
-    "CONSUMER": "Identité machine {{name}}"
-  },
   "col": {
     "names": "Noms",
     "expires": "Expiration",
     "state": "État",
     "cran": "Terminaison TLS",
-    "owner": "Propriétaire",
     "mode": "Mode"
   },
   "detail": {

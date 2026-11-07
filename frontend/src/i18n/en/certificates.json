@@ -14,11 +14,6 @@
     "cran": "TLS termination",
     "anyCran": "Any termination",
     "handover": "Handover in progress",
-    "owner": "Owner",
-    "anyOwner": "Any owner",
-    "ownerCD": "CentralDispatch",
-    "ownerCONSUMER": "Machine identities",
-    "ownerDISPATCHER": "Dispatchers",
     "sort": "Sort",
     "sort_expiry": "By expiry",
     "sort_state": "By state",
@@ -38,17 +33,11 @@
     "handover": "to {{wish}}",
     "handoverTitle": "Handover in progress: {{wish}} wanted, TLS still ends on {{active}} (waiting for the certificate)"
   },
-  "owner": {
-    "CD": "CentralDispatch",
-    "DISPATCHER": "Dispatcher",
-    "CONSUMER": "Machine identity {{name}}"
-  },
   "col": {
     "names": "Names",
     "expires": "Expires",
     "state": "State",
     "cran": "TLS termination",
-    "owner": "Owner",
     "mode": "Mode"
   },
   "detail": {

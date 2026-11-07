@@ -16,7 +16,6 @@ import { useAuthStore } from '../../stores/authStore';
 import LiveCertPanel from '../domains/LiveCertPanel';
 import { ExpiryBadge, CertStateCell, CranBadge } from './certBadges';
 import { useCertRedundancy } from './useCertRedundancy';
-import { ownerLabel } from './ownerLabel';
 import { FailurePanel, HistoryTable, RateLimits } from './CertificateDetailSections';
 import RenewButton from './RenewButton';
 import { tlsTerminationPath, tlsAcmeLogsPath } from '../../lib/tlsLinks';
@@ -47,7 +46,6 @@ export default function CertificateDetail() {
       <section className={card}>
         <h2 className={h2}>{t('detail.identity')}</h2>
         <dl className="grid grid-cols-1 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] gap-x-6 gap-y-1 sm:gap-y-2 text-sm">
-          <dt className="text-content-muted">{t('col.owner')}</dt><dd className="text-content-primary">{ownerLabel(cert, t)}</dd>
           <dt className="text-content-muted">{t('col.mode')}</dt><dd className="text-content-primary">{cert.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</dd>
           <dt className="text-content-muted">{t('detail.directory')}</dt><dd className="text-content-primary [overflow-wrap:anywhere] mb-2 sm:mb-0">{cert.directory}</dd>
           <dt className="text-content-muted">{t('detail.fingerprint')}</dt><dd className="text-content-primary font-mono text-xs break-all" data-testid="cert-fingerprint">{cert.fingerprint}</dd>

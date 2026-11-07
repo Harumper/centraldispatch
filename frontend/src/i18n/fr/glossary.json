@@ -41,10 +41,6 @@
       "label": "Répartiteur de charge",
       "def": "La répartition des requêtes d'un service entre ses backends."
     },
-    "machineIdentity": {
-      "label": "Identité machine",
-      "def": "Une machine qui s'authentifiait auprès de CentralDispatch avec sa propre identité. Plus aucune n'est créée (agents de certificats, hôtes de secours et brokeur DNS-01 retirés) ; les certificats de celles qui restent sont listés sous ce propriétaire."
-    },
     "domainCertificate": {
       "label": "Certificat de ce domaine",
       "def": "Les réglages propres à un domaine : type, mode DNS-01 ou HTTP-01, délégation DNS par le hub, wildcards."

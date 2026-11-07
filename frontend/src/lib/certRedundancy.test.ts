@@ -25,9 +25,8 @@ describe('certRedundancy', () => {
     expect(redundantCover(aCert({ ...bare, names: ['other.test'] }), ctx())).toBeNull();
     for (const state of ['FAILING', 'EXPIRED'] as const) expect(redundantCover(bare, ctx({ all: [bare, { ...wild, state }] }))).toBeNull();
   });
-  it('only a FAILING row; the covering one must share owner and directory, and cover EVERY name', () => {
+  it('only a FAILING row; the covering one must share the directory, and cover EVERY name', () => {
     expect(redundantCover({ ...bare, state: 'EXPIRED' }, ctx())).toBeNull();
-    expect(redundantCover(bare, ctx({ all: [bare, { ...wild, owner: { kind: 'DISPATCHER', consumerId: 'k1', name: 'web' } }] }))).toBeNull();
     expect(redundantCover(bare, ctx({ all: [bare, { ...wild, directory: 'https://acme-staging-v02.api.letsencrypt.org/directory' }] }))).toBeNull();
     expect(redundantCover({ ...bare, names: ['shop.example.net', 'a.b.example.net'] }, ctx())).toBeNull();
     expect([...redundantRows(ctx()).keys()]).toEqual(['bare']);

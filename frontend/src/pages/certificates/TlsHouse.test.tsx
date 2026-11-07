@@ -20,7 +20,7 @@ const data = vi.hoisted(() => ({
   ],
   services: [{ id: 's1', name: 'web', status: 'ONLINE', routes: [{ id: 'r1', domainId: 'd1', type: 'HTTP', enabled: true, tlsEnabled: true }], backends: [{ id: 'j1', backendId: 'b1', port: 8443, protocol: 'https', weight: 1, backend: { id: 'b1', name: 'app', host: 'app.example.net' } }] }],
   instances: [{ id: 'm', name: 'master', role: 'MASTER', parentId: null }, { id: 'disp', name: 'edge', role: 'DISPATCHER', parentId: 'm' }],
-  certs: [{ id: 'c1', names: ['*.example.net'], cran: { kind: 'MASTER', domain: null, wish: null, active: 'MASTER', handover: false }, state: 'VALID', notAfter: '2030-01-01T00:00:00Z', daysLeft: 1000, owner: { kind: 'CD' }, custody: 'CENTRAL', challenge: 'DNS01' }],
+  certs: [{ id: 'c1', names: ['*.example.net'], cran: { kind: 'MASTER', domain: null, wish: null, active: 'MASTER', handover: false }, state: 'VALID', notAfter: '2030-01-01T00:00:00Z', daysLeft: 1000, custody: 'CENTRAL', challenge: 'DNS01' }],
 }));
 vi.mock('../../services/certManagerApi', async (orig) => ({ ...(await orig<object>()), certManagerApi: { inventory: async () => data.certs, getStatus: async () => ({ alive: true, state: null }), renew: writes.renew } }));
 vi.mock('../../services/api', () => ({

@@ -41,10 +41,6 @@
       "label": "Load balancer",
       "def": "How a service's requests are spread over its backends."
     },
-    "machineIdentity": {
-      "label": "Machine identity",
-      "def": "A machine that authenticated to CentralDispatch with its own identity. None is created any more (certificate agents, standby hosts and the DNS-01 broker are removed); the certificates of the remaining ones are listed under this owner."
-    },
     "domainCertificate": {
       "label": "This domain's certificate",
       "def": "A domain's own settings: type, DNS-01 or HTTP-01 mode, DNS delegation through the hub, wildcards."

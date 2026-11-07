@@ -11,6 +11,6 @@ export interface CertCounters { listed: number; toRenew: number; failing: number
 
 export function certCounters(certs: ReadonlyArray<{ state: CertState }> | undefined, failingCount: number, filters: InventoryFilters): CertCounters {
   const list = certs ?? [];
-  const filtered = !!(filters.state?.length || filters.expiringWithinDays !== undefined || filters.cran || filters.owner);
+  const filtered = !!(filters.state?.length || filters.expiringWithinDays !== undefined || filters.cran);
   return { listed: list.length, toRenew: list.filter((c) => c.state === 'EXPIRING').length, failing: failingCount, filtered };
 }

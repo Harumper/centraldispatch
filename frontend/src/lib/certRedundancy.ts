@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * An inventory certificate « redundant · covered » — PURE, display only (the engine is untouched: the row still
- * exists and its renewal still fails). A FAILING row is relabelled ONLY when another certificate of the SAME owner
- * and directory, itself VALID or EXPIRING, covers ALL its names, AND that covering certificate is shown to be served:
+ * exists and its renewal still fails). A FAILING row is relabelled ONLY when another certificate of the SAME
+ * directory, itself VALID or EXPIRING, covers ALL its names, AND that covering certificate is shown to be served:
  *  - exactly, when the Masters' tls.yml are known (CD_FILES): a served file carries its fingerprint
  *    (`<name>-<fingerprint[0:12]>.crt`) → proof « exact »;
  *  - otherwise (Traefik's own ACME, or not found in the files): the domain's live check on :443 is OK / EXPIRING →
@@ -44,8 +44,7 @@ const servesFingerprint = (files: readonly string[], fp: string) => !!fp && file
 
 export function redundantCover(cert: ManagedCertificate, ctx: RedundancyContext): Redundant | null {
   if (cert.state !== 'FAILING') return null;
-  const covering = ctx.all.filter((c) => c.id !== cert.id && c.directory === cert.directory && c.owner.kind === cert.owner.kind
-    && c.owner.consumerId === cert.owner.consumerId && (c.state === 'VALID' || c.state === 'EXPIRING')
+  const covering = ctx.all.filter((c) => c.id !== cert.id && c.directory === cert.directory && (c.state === 'VALID' || c.state === 'EXPIRING')
     && cert.names.every((n) => nameCovered(c.names, n)));
   if (!covering.length) return null;
   if (ctx.servedFiles) {

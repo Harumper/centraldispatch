@@ -7,7 +7,7 @@ const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString(
 export function aCert(over: Partial<ManagedCertificate> = {}): ManagedCertificate {
   return {
     id: 'c1', names: ['*.shop.example.net', 'shop.example.net'], nameKey: '*.shop.example.net,shop.example.net', directory: 'https://acme-v02.api.letsencrypt.org/directory', staging: false,
-    challenge: 'DNS01', custody: 'CENTRAL', owner: { kind: 'CD', consumerId: null, name: null },
+    challenge: 'DNS01', custody: 'CENTRAL',
     cran: { kind: 'MASTER', wish: 'MASTER', active: 'MASTER', handover: false, domain: { id: 'd1', name: 'shop.example.net' } },
     state: 'VALID', notBefore: inDays(-10), notAfter: inDays(80), daysLeft: 80, fingerprint: 'AB:CD:EF', renewFailures: 0, lastError: null, nextAttemptAt: null, updatedAt: inDays(-10),
     ...over,

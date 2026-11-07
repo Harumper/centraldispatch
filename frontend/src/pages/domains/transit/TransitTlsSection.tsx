@@ -33,7 +33,7 @@ export default function TransitTlsSection({ domain }: { domain: Domain }) {
   const result = loading ? null : transitPath(domain, services.data ?? [], instances.data ?? [], { masterTlsSource: status.data?.state?.summary?.masterTlsSource ?? null });
   const gapCount = result?.paths.reduce((n, p) => n + axisBGaps(p).length, 0) ?? 0;
   const graph = result ? transitGraph(result) : null;
-  const edgeCert = inventory.data?.find((c) => c.cran.domain?.id === domain.id && c.owner.kind === 'CD') ?? inventory.data?.find((c) => c.cran.domain?.id === domain.id);
+  const edgeCert = inventory.data?.find((c) => c.cran.domain?.id === domain.id);
 
   return (
     <section id="transit-tls" className="space-y-4 scroll-mt-20" data-testid="transit-tls">

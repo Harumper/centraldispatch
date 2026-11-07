@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Maison TLS — a domain's TLS forms, ONE draft (useAxisAForm, owned by the page) shown in two tabs (lot IA-1a):
- *  - part « certificate » (the Certificate tab): « This domain's certificate » (type, ACME mode, hub / direct issuance,
+ *  - part « certificate » (the Certificate tab): « This domain's certificate » (type, ACME mode, hub delegation,
  *    compact cards) and the Wildcards (DNS-01 only; « Synchronise » stays immediate);
- *  - part « termination » (the Termination tab): where TLS ends + custody (admin-only, refused under a WAF) with its
- *    guide — and, lot T1 / T3.2, the cert agents covering the domain (their own buttons, never this draft's save).
+ *  - part « termination » (the Termination tab): where TLS ends (admin-only, refused under a WAF) with its guide;
+ *    the custody is deduced from the certificate mode, never chosen.
  * The save is the page's ONE bar (AxisSaveBar): ONE PUT /domains/:id with what changed in either tab — unchanged.
  */
 import { type FormEvent, type ReactNode } from 'react';

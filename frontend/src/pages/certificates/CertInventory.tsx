@@ -1,30 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Maison TLS: the « Certificates » view of the TLS / SSL page (unchanged inventory, moved out of the page shell).
- * Lot UI-1 — the certificate inventory: one row per certificate CentralDispatch knows (its own and its
- * consumers'), filterable and sortable; who holds the key and where TLS ends readable without a click.
+ * Lot UI-1 — the certificate inventory: one row per certificate CentralDispatch issued,
+ * filterable and sortable; where TLS ends readable without a click.
  * A row opens the certificate's detail. Lot UI-2a: renew a row; renewals failing in a banner; `?state=FAILING` opens on
- * them. Lot IA-0b: the owner filter also offers the Dispatchers (no standby host since lot 4) — narrowed on the client over the
- * server's « machine identities » filter (the inventory route's filter is unchanged).
+ * them. Lot D1: no owner filter nor column any more — every certificate is CentralDispatch's own (no consumer since E4).
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
-import { certManagerApi, type InventoryFilters, type CertState, type OwnerKind } from '../../services/certManagerApi';
+import { certManagerApi, type InventoryFilters, type CertState } from '../../services/certManagerApi';
 import { ExpiryBadge, CertStateCell, CranBadge } from './certBadges';
 import { useCertRedundancy } from './useCertRedundancy';
-import { ownerLabel } from './ownerLabel';
 import FailingBanner from './FailingBanner';
 import { certCounters } from '../../lib/certCounters';
 import RenewButton from './RenewButton';
 
 const STATES: CertState[] = ['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'];
-/** Lot IA-0b: the owners the server filters (CD / every machine identity) and the two narrowed here. */
-const OWNERS = ['CD', 'CONSUMER', 'DISPATCHER'] as const;
-type OwnerChoice = (typeof OWNERS)[number];
-const LOCAL_OWNERS: ReadonlySet<OwnerKind> = new Set(['DISPATCHER']);
 // Lot 3: condensed filters — two per row on a narrow screen, one line when there is room (never a page scroll).
 const select = 'w-full sm:w-auto min-w-0 px-2.5 py-1.5 bg-surface-tertiary border border-border-secondary rounded-lg text-sm text-content-primary focus:outline-none focus:border-primary-500';
 
@@ -35,14 +29,7 @@ export default function CertInventory() {
   const [filters, setFilters] = useState<InventoryFilters>({ sort: 'expiry', ...(fromUrl?.length ? { state: fromUrl } : {}) });
   const { data: status } = useQuery({ queryKey: ['cert-manager'], queryFn: certManagerApi.getStatus, refetchInterval: 15_000 });
   const set = <K extends keyof InventoryFilters>(k: K, v: InventoryFilters[K] | '') => setFilters((f) => ({ ...f, [k]: v === '' ? undefined : v }));
-  const [ownerKind, setOwnerKind] = useState<OwnerKind | null>(null); // DISPATCHER: narrowed on the client
-  const setOwner = (v: OwnerChoice | '') => {
-    const local = v !== '' && LOCAL_OWNERS.has(v);
-    setOwnerKind(local ? v : null);
-    set('owner', local ? 'CONSUMER' : (v as InventoryFilters['owner'] | ''));
-  };
-  const { data: served, isLoading, isError } = useQuery({ queryKey: ['cert-inventory', filters], queryFn: () => certManagerApi.inventory(filters), refetchInterval: 30_000 });
-  const certs = useMemo(() => (ownerKind ? served?.filter((c) => c.owner.kind === ownerKind) : served), [served, ownerKind]);
+  const { data: certs, isLoading, isError } = useQuery({ queryKey: ['cert-inventory', filters], queryFn: () => certManagerApi.inventory(filters), refetchInterval: 30_000 });
   const navigate = useNavigate();
   // The whole row opens the detail (the site's list pattern) — but never over a link or an action of its own,
   // nor when the user was selecting text. The name stays the keyboard target (a real link).
@@ -94,10 +81,6 @@ export default function CertInventory() {
           <option value="">{t('filters.anyCran')}</option>
           {(['MASTER', 'DISPATCHER', 'HANDOVER'] as const).map((c) => <option key={c} value={c}>{c === 'HANDOVER' ? t('filters.handover') : t(`cran.${c}`)}</option>)}
         </select>
-        <select aria-label={t('filters.owner')} className={select} value={ownerKind ?? filters.owner ?? ''} onChange={(e) => setOwner(e.target.value as OwnerChoice | '')}>
-          <option value="">{t('filters.anyOwner')}</option>
-          {OWNERS.map((o) => <option key={o} value={o}>{t(`filters.owner${o}`)}</option>)}
-        </select>
         <select aria-label={t('filters.sort')} className={select} value={filters.sort ?? 'expiry'} onChange={(e) => set('sort', e.target.value as InventoryFilters['sort'])}>
           {(['expiry', 'state', 'name'] as const).map((s) => <option key={s} value={s}>{t(`filters.sort_${s}`)}</option>)}
         </select>
@@ -116,7 +99,7 @@ export default function CertInventory() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-content-muted border-b border-border">
-                {['names', 'expires', 'state', 'cran', 'owner', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium whitespace-nowrap">{t(`col.${c}`)}</th>)}
+                {['names', 'expires', 'state', 'cran', 'mode'].map((c) => <th key={c} className="py-3 px-4 font-medium whitespace-nowrap">{t(`col.${c}`)}</th>)}
                 <th className="py-3 px-4"><span className="sr-only">{t('actions.label')}</span></th>
               </tr>
             </thead>
@@ -128,7 +111,6 @@ export default function CertInventory() {
                   <td className="py-3 px-4 whitespace-nowrap"><ExpiryBadge cert={c} /></td>
                   <td className="py-3 px-4"><CertStateCell cert={c} redundant={redundancy.byId.get(c.id)} /></td>
                   <td className="py-3 px-4"><CranBadge cert={c} /></td>
-                  <td className="py-3 px-4 text-content-secondary">{ownerLabel(c, t)}</td>
                   <td className="py-3 px-4"><span className="text-xs px-2 py-1 rounded badge-info">{c.challenge === 'DNS01' ? 'DNS-01' : 'HTTP-01'}</span></td>
                   {/* The row's own action: its click never opens the detail */}
                   <td className="py-3 px-4 text-right cursor-default" onClick={(e) => e.stopPropagation()}><RenewButton cert={c} status={status} compact /></td>

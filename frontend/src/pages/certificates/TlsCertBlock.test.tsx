@@ -28,7 +28,7 @@ vi.mock('../../services/api', () => ({
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }), initReactI18next: { type: '3rdParty', init: () => {} } }));
 
-const cert = (over: Record<string, unknown> = {}) => ({ id: 'c1', names: ['*.example.net'], custody: 'CENTRAL', state: 'VALID', notAfter: '2030-01-01T00:00:00Z', daysLeft: 1000, cran: { domain: null }, owner: { kind: 'CD' }, challenge: 'DNS01', ...over });
+const cert = (over: Record<string, unknown> = {}) => ({ id: 'c1', names: ['*.example.net'], custody: 'CENTRAL', state: 'VALID', notAfter: '2030-01-01T00:00:00Z', daysLeft: 1000, cran: { domain: null }, challenge: 'DNS01', ...over });
 const view = (over: Record<string, unknown> = {}, managed = [cert()]) => ({ domain: { id: 'd1', name: 'shop.example.net', certificateType: 'LETSENCRYPT', ...over }, cert: { tone: 'ok', status: 'OK', notAfter: null, managed }, termination: {}, waf: {}, backend: {} }) as unknown as DomainTls;
 const renderIt = (v = view(), at = '/') => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[at]}><TlsCertBlock v={v} /></MemoryRouter></QueryClientProvider>);
 
