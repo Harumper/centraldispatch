@@ -25,15 +25,20 @@ beforeEach(() => { inventory.mockClear(); certificateDetail.mockClear(); probeFo
 
 describe('lot UI-1 — the inventory routes', () => {
   it('filters and sort reach the service, typed', async () => {
-    await request(app).get('/cert-manager/certificates?state=FAILING,EXPIRED&expiringWithinDays=7&cran=HANDOVER&owner=CONSUMER&sort=state').expect(200);
-    expect(inventory).toHaveBeenCalledWith({ state: ['FAILING', 'EXPIRED'], expiringWithinDays: 7, cran: 'HANDOVER', owner: 'CONSUMER', sort: 'state' });
-    await request(app).get('/cert-manager/certificates?owner=AGENT').expect(400); // lot 3: no agent owner any more
+    await request(app).get('/cert-manager/certificates?state=FAILING,EXPIRED&expiringWithinDays=7&cran=HANDOVER&sort=state').expect(200);
+    expect(inventory).toHaveBeenCalledWith({ state: ['FAILING', 'EXPIRED'], expiringWithinDays: 7, cran: 'HANDOVER', sort: 'state' });
     await request(app).get('/cert-manager/certificates?cran=BACKEND').expect(400);
     await request(app).get('/cert-manager/certificates').expect(200, [{ id: 'c1' }]);
     expect(inventory).toHaveBeenLastCalledWith({});
   });
+  it('lot D1-back: a stale ?owner= from an old client is dropped silently — no 400, no filtering', async () => {
+    for (const v of ['CONSUMER', 'CD', 'AGENT', 'ME']) {
+      await request(app).get(`/cert-manager/certificates?owner=${v}&cran=MASTER`).expect(200, [{ id: 'c1' }]);
+      expect(inventory).toHaveBeenLastCalledWith({ cran: 'MASTER' }); // owner never reaches the service
+    }
+  });
   it('an invalid filter is a 400 (never silently ignored)', async () => {
-    for (const q of ['state=BOGUS', 'expiringWithinDays=-1', 'expiringWithinDays=abc', 'cran=EDGE', 'owner=ME', 'sort=random']) {
+    for (const q of ['state=BOGUS', 'expiringWithinDays=-1', 'expiringWithinDays=abc', 'cran=EDGE', 'sort=random']) {
       await request(app).get(`/cert-manager/certificates?${q}`).expect(400);
     }
     expect(inventory).not.toHaveBeenCalled();

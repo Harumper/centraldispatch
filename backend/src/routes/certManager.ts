@@ -19,19 +19,19 @@ const router = Router();
 router.get('/', requirePermission('settings:read'), async (_req, res) => {
   try {
     const { state, alive } = await certManagerState();
-    res.json({ alive, state, certificates: await inventory(), jobs: await recentJobs(), container: await certManagerContainerInfo() }); // lot UI-1: the enriched rows (owner, cran, state); part B: the container (image, state) for the canvas panel
+    res.json({ alive, state, certificates: await inventory(), jobs: await recentJobs(), container: await certManagerContainerInfo() }); // lot UI-1: the enriched rows (cran, state — CD's own); part B: the container (image, state) for the canvas panel
   } catch (error) {
     console.error('[CertManagerRoute] status failed:', (error as Error).message);
     res.status(500).json({ error: 'Failed to read the cert-manager state' });
   }
 });
 
-// Lot UI-1 — the inventory: filters (state, expiring within N days, cran, owner) and sort; then one certificate.
+// Lot UI-1 — the inventory: filters (state, expiring within N days, cran) and sort; then one certificate. Lot D1-back: no owner
+// filter any more — z.object (not strict) drops a stale `?owner=` from an old client silently, never a 400.
 const Filters = z.object({
   state: z.string().optional().transform((v) => (v ? v.split(',') : undefined)).pipe(z.array(z.enum(['EXPIRED', 'FAILING', 'RENEWING', 'EXPIRING', 'VALID'])).max(5).optional()),
   expiringWithinDays: z.coerce.number().int().min(0).max(3650).optional(),
   cran: z.enum(['MASTER', 'DISPATCHER', 'HANDOVER']).optional(),
-  owner: z.enum(['CD', 'CONSUMER']).optional(),
   sort: z.enum(['expiry', 'state', 'name']).optional(),
 });
 

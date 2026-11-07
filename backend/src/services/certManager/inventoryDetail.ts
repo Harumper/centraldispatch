@@ -16,10 +16,9 @@ export const probeHost = (names: string[]): string => baseOf(names.find((n) => !
 export async function certificateDetail(id: string, now: Date = new Date()) {
   const row = await inventoryRow(id, now);
   if (!row) return null;
-  const consumerId = row.owner.consumerId;
   const [history, domains] = await Promise.all([
-    // the row's own attempts (a former consumer's logs stay apart: consumerId kept in the filter)
-    prisma.certIssuanceLog.findMany({ where: { nameKey: row.nameKey, consumerId }, orderBy: { createdAt: 'desc' }, take: 50, select: { ok: true, error: true, directory: true, createdAt: true } }),
+    // CD's own attempts only (a former consumer's logs stay apart, like its row — inventory.ts)
+    prisma.certIssuanceLog.findMany({ where: { nameKey: row.nameKey, consumerId: null }, orderBy: { createdAt: 'desc' }, take: 50, select: { ok: true, error: true, directory: true, createdAt: true } }),
     prisma.domain.findMany({ select: { name: true } }),
   ]);
   const baseDomain = baseDomainOf(row.names, domains.map((d) => d.name));
@@ -38,6 +37,6 @@ export async function certificateDetail(id: string, now: Date = new Date()) {
 
 /** The certificate actually served for it, probed now (serial, issuing CA, SANs, validity). */
 export async function probeFor(id: string) {
-  const row = await prisma.issuedCertificate.findUnique({ where: { id }, select: { names: true } });
+  const row = await prisma.issuedCertificate.findFirst({ where: { id, consumerId: null }, select: { names: true } }); // as the detail: CD's rows only
   return row ? probeCertificate(probeHost(row.names)) : null;
 }

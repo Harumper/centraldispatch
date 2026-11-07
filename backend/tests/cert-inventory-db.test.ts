@@ -1,7 +1,7 @@
 /**
  * Lot UI-1 — the certificate inventory against a REAL database (CERTS_DB_URL, throwaway; skipped
- * otherwise): owner (CD / consumer — a former backend agent's identity reads as a consumer since the agent's
- * removal, lot 3), cran derived from the most specific domain (wish + where TLS ends now → handover), state (expired, failing, renewing,
+ * otherwise): CD's own certificates only (lot D1-back, option ii: a row with consumerId set — a former agent's or
+ * consumer's — is neither listed, nor readable, nor probed, and a consumer's log is not in a detail's history), cran derived from the most specific domain (wish + where TLS ends now → handover), state (expired, failing, renewing,
  * expiring, valid), filters and sort; the detail carries the issuance history and the remaining rate
  * limits; nothing exposes a key.
  */
@@ -40,7 +40,6 @@ describeRealDb('lot UI-1 — inventory, real database', dbUrl, () => {
     const backend = await prisma.backend.create({ data: { name: `${T}-web`, host: `${T}.web.lan` } });
     const agent = await prisma.certConsumer.create({ data: { name: `${T}-agent`, tokenHash: 'x', backendId: backend.id } });
     const other = await prisma.certConsumer.create({ data: { name: `${T}-ci`, tokenHash: 'x' } });
-    id.agent = agent.id;
     id.valid = (await cert([`*.${T}.example.com`, `${T}.example.com`])).id;
     id.handover = (await cert([`shop.${T}.example.com`], { notAfter: inDays(20) })).id; // expiring, under a handover
     id.failing = (await cert([`api.${T}.example.com`], { renewFailures: 2, lastError: 'DNS problem', nextAttemptAt: inDays(1), notAfter: inDays(10) })).id;
@@ -68,40 +67,49 @@ describeRealDb('lot UI-1 — inventory, real database', dbUrl, () => {
     await prisma.$disconnect();
   });
 
-  it('owner, cran (wish / now / handover; a former agent identity = a consumer, no BACKEND rung), state — and never a key', async () => {
+  it('option (ii): a consumer row (consumerId set) is invisible — not listed (any filter), its detail and probe are null (route: 404)', async () => {
+    const all = mine(await svc.inventory({}, NOW)).map((r) => r.id);
+    for (const cid of [id.agentCert, id.consumerCert]) {
+      expect((await prisma.issuedCertificate.findUnique({ where: { id: cid } }))?.consumerId).toBeTruthy(); // it IS in the table
+      expect(all).not.toContain(cid);
+      for (const f of [{ state: ['VALID' as const] }, { cran: 'MASTER' as const }, { expiringWithinDays: 365 }, { sort: 'name' as const }]) expect(mine(await svc.inventory(f, NOW)).map((r) => r.id)).not.toContain(cid);
+      expect(await svc.inventoryRow(cid, NOW)).toBeNull();
+      expect(await detail.certificateDetail(cid, NOW)).toBeNull(); // the route maps null to 404
+      expect(await detail.probeFor(cid)).toBeNull(); // no live probe either (/live: 404)
+    }
+  });
+
+  it('cran (wish / now / handover), state — no owner in the rows — and never a key', async () => {
     const rows = mine(await svc.inventory({}, NOW));
     const by = (cid: string) => rows.find((r) => r.id === cid)!;
-    expect(rows).toHaveLength(7);
-    expect(by(id.valid)).toMatchObject({ state: 'VALID', owner: { kind: 'CD', consumerId: null }, custody: 'CENTRAL', cran: { kind: 'MASTER', wish: 'MASTER', active: 'MASTER', handover: false, domain: { name: `${T}.example.com` } } });
+    expect(rows).toHaveLength(5); // the 7 rows minus the 2 consumer ones
+    for (const r of rows) expect(r).not.toHaveProperty('owner');
+    expect(by(id.valid)).toMatchObject({ state: 'VALID', custody: 'CENTRAL', cran: { kind: 'MASTER', wish: 'MASTER', active: 'MASTER', handover: false, domain: { name: `${T}.example.com` } } });
     expect(by(id.handover)).toMatchObject({ state: 'EXPIRING', cran: { kind: 'MASTER', wish: 'DISPATCHER', active: 'MASTER', handover: true, domain: { id: id.dHandover } } }); // the most specific domain wins
     expect(by(id.failing)).toMatchObject({ state: 'FAILING', renewFailures: 2, lastError: 'DNS problem' });
-    expect(by(id.agentCert)).toMatchObject({ owner: { kind: 'CONSUMER', consumerId: id.agent, name: `${T}-agent` }, cran: { kind: 'MASTER', domain: { name: `${T}.example.com` } }, custody: 'ISOLATED' }); // lot 3: no AGENT / BACKEND any more
-    expect(by(id.consumerCert).owner.kind).toBe('CONSUMER');
     expect([by(id.expired).state, by(id.renewing).state]).toEqual(['EXPIRED', 'RENEWING']);
     expect(JSON.stringify(rows)).not.toContain('secret-never-sent');
     expect(Object.keys(by(id.valid))).not.toEqual(expect.arrayContaining(['keyEnc', 'certPem']));
   });
 
-  it('filters (state, expiring within, cran, owner) and sort (expiry, state, name)', async () => {
+  it('filters (state, expiring within, cran) and sort (expiry, state, name)', async () => {
     const ids = async (f: import('../src/services/certManager/inventory.js').InventoryFilters) => mine(await svc.inventory(f, NOW)).map((r) => r.id);
     expect(await ids({ state: ['FAILING', 'EXPIRED'] })).toEqual([id.expired, id.failing]);
     expect(await ids({ expiringWithinDays: 30 })).toEqual([id.expired, id.failing, id.handover]);
     expect(await ids({ cran: 'HANDOVER' })).toEqual([id.handover]);
-    expect((await ids({ owner: 'CONSUMER' })).sort()).toEqual([id.agentCert, id.consumerCert].sort());
-    expect(await ids({ owner: 'CD' })).not.toContain(id.agentCert);
     expect((await ids({ sort: 'state' })).slice(0, 3)).toEqual([id.expired, id.failing, id.renewing]);
     const names = mine(await svc.inventory({ sort: 'name' }, NOW)).map((r) => r.nameKey);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
   });
 
-  it('the detail: this certificate\'s history (its owner only) and the remaining rate limits; unknown → null', async () => {
+  it('the detail: this certificate\'s history (CD\'s own logs only — the consumer\'s log of the same names is left out) and the remaining rate limits; unknown → null', async () => {
     const d = (await detail.certificateDetail(id.valid, NOW))!;
     expect(d.probeHost).toBe(`${T}.example.com`);
     expect(d.history.map((h) => [h.ok, h.error])).toEqual([[true, null], [false, 'rate limited']]);
     expect(d.rateLimit).toMatchObject({ baseDomain: `${T}.example.com`, domainWeek: { used: 3, limit: 20, left: 17 }, failedHour: { used: 0 }, blocked: null });
     expect(d.rateLimit).not.toHaveProperty('consumerDay'); // lot E4: no per-consumer budget any more
     expect(JSON.stringify(d)).not.toContain('secret-never-sent');
-    expect((await detail.certificateDetail(id.agentCert, NOW))!.rateLimit).toMatchObject({ blocked: null }); // a former consumer's row: the normal limits only
+    expect(d.history).toHaveLength(2); // 3 logs carry this nameKey; the consumer's one is not shown
     expect(await detail.certificateDetail('00000000-0000-0000-0000-000000000000', NOW)).toBeNull();
   });
 });
