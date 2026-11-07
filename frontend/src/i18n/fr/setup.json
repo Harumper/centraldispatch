@@ -120,6 +120,6 @@
     "master": "Master",
     "dispatcher": "Dispatcher {{name}}",
     "masterCaption": "Master seul : il termine le TLS et sert ses domaines directement.",
-    "dispatchersCaption": "Master + dispatchers : le Master achemine le trafic des domaines isolés vers leur dispatcher, à travers son WAF."
+    "dispatchersCaption": "Master + dispatchers : le Master achemine le trafic des domaines vers leur dispatcher, à travers son WAF."
   }
 }

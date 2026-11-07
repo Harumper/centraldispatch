@@ -366,7 +366,7 @@
     "MASTERDesc": "Le Master déchiffre le trafic, applique lan-only, la redirection HTTPS, www/apex et les pages d'erreur, puis transmet en HTTP au Dispatcher.",
     "DISPATCHERDesc": "Le Master laisse passer le flux chiffré selon le nom (SNI) et ne détient aucune clé pour ce domaine. Le Dispatcher termine sur son propre port 443 et applique lui-même lan-only, la redirection HTTPS, www/apex et les pages d'erreur.",
     "wafBlocked": "Ce Dispatcher est derrière un WAF : un passthrough TLS le contournerait, la terminaison TLS reste donc sur le Master.",
-    "adminOnly": "Réservé à un administrateur : la garde centrale fait sortir une clé de CentralDispatch et la terminaison change la topologie de confiance.",
+    "adminOnly": "Réservé à un administrateur : la terminaison change la topologie de confiance.",
     "adminLocked": "Réservé à un administrateur — vous voyez ce réglage sans pouvoir le changer.",
     "handoverToDispatcher": "Après l'enregistrement, la bascule est automatique : le Dispatcher {{name}} obtient lui-même son certificat (« bascule en attente »), puis le TLS passe chez lui (« active »). Le Master continue de servir en attendant.",
     "handoverToMaster": "Après l'enregistrement, la bascule est automatique : le Master reprend le TLS dès que son certificat est prêt ; le Dispatcher {{name}} sert jusque-là.",
@@ -415,7 +415,7 @@
       "HTTP_PER_HOST": "par hôte (HTTP-01)"
     },
     "custody": {
-      "CENTRAL": "custody centrale",
+      "CENTRAL": "garde centrale",
       "ISOLATED": "clé isolée"
     },
     "location": {

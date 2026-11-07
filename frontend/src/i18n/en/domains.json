@@ -366,7 +366,7 @@
     "MASTERDesc": "The Master decrypts the traffic, applies lan-only, the HTTPS redirect, www/apex and the error pages, then forwards plain HTTP to the Dispatcher.",
     "DISPATCHERDesc": "The Master passes the encrypted stream through by name (SNI) and holds no key for this domain. The Dispatcher terminates on its own port 443 and applies lan-only, the HTTPS redirect, www/apex and the error pages itself.",
     "wafBlocked": "This Dispatcher is behind a WAF: a TLS passthrough would bypass it, so TLS termination stays on the Master.",
-    "adminOnly": "Administrators only: CENTRAL custody takes a key out of CentralDispatch and the termination changes the trust topology.",
+    "adminOnly": "Administrators only: the termination changes the trust topology.",
     "adminLocked": "Administrators only — you see this setting but cannot change it.",
     "handoverToDispatcher": "After saving, the switch is automatic: the Dispatcher {{name}} gets its own certificate (« handover pending »), then the TLS moves to it (« active »). The Master keeps serving meanwhile.",
     "handoverToMaster": "After saving, the switch is automatic: the Master takes the TLS back as soon as its certificate is ready; the Dispatcher {{name}} serves until then.",

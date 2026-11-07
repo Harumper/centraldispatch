@@ -191,10 +191,6 @@
       "internal": "Internal engine: no published port, nothing comes in",
       "selfIssued": "This domain: its terminating node issues its own certificate"
     },
-    "path": {
-      "central": "{{challenge}} · key →",
-      "isolated": "{{challenge}} · no key"
-    },
     "legendPath": "A domain's lock gives its certificate's state; a click opens its TLS transit.",
     "ca": {
       "production": "Let's Encrypt",

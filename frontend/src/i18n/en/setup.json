@@ -120,6 +120,6 @@
     "master": "Master",
     "dispatcher": "Dispatcher {{name}}",
     "masterCaption": "Master only: it terminates TLS and serves its domains directly.",
-    "dispatchersCaption": "Master + dispatchers: the Master routes the traffic of isolated domains to their dispatcher, through its WAF."
+    "dispatchersCaption": "Master + dispatchers: the Master routes the traffic of domains to their dispatcher, through its WAF."
   }
 }

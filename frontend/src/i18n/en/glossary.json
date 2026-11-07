@@ -7,7 +7,7 @@
     },
     "custody": {
       "label": "Key custody",
-      "def": "Who holds a certificate's private key (CENTRAL: CentralDispatch; ISOLATED: the machine using it)."
+      "def": "Who holds a certificate's private key (CENTRAL: CentralDispatch; ISOLATED: the Dispatcher, over HTTP-01 per host, or the Master through acme.json)."
     },
     "backendHop": {
       "label": "Hop to the backend",
@@ -20,10 +20,6 @@
     "hub": {
       "label": "Hub",
       "def": "The DNS zone receiving the _acme-challenge CNAMEs of the domains under DNS delegation, and the credential writing the DNS-01 challenges there."
-    },
-    "broker": {
-      "label": "DNS-01 broker (removed)",
-      "def": "Removed on November 2, 2026 (lots R1 to R7). It wrote the DNS-01 challenges for third-party machines (DNS-01 clients, Dispatchers in ISOLATED custody) without handing them a DNS credential. CentralDispatch now issues the wildcard certificates itself (central custody) and the Dispatcher issues its per-host certificates over HTTP-01."
     },
     "dnsDelegation": {
       "label": "DNS delegation (CNAME)",
@@ -45,17 +41,13 @@
       "label": "Load balancer",
       "def": "How a service's requests are spread over its backends."
     },
-    "agent": {
-      "label": "Certificate agent (removed)",
-      "def": "Removed on November 3, 2026 (agent removal, lots 1 to 5). It was installed on a backend to receive and install the certificate of its names. The public TLS is ended by the Master or the Dispatcher."
-    },
     "machineIdentity": {
       "label": "Machine identity",
       "def": "A machine that authenticated to CentralDispatch with its own identity. None is created any more (certificate agents, standby hosts and the DNS-01 broker are removed); the certificates of the remaining ones are listed under this owner."
     },
     "domainCertificate": {
       "label": "This domain's certificate",
-      "def": "A domain's own settings: type, DNS-01 or HTTP-01 mode, DNS delegation or direct issuance, wildcards."
+      "def": "A domain's own settings: type, DNS-01 or HTTP-01 mode, DNS delegation through the hub, wildcards."
     },
     "issuancePolicy": {
       "label": "Issuance (common settings)",

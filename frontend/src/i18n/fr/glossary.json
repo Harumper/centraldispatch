@@ -7,7 +7,7 @@
     },
     "custody": {
       "label": "Garde de la clé",
-      "def": "Qui détient la clé privée d'un certificat (CENTRAL : CentralDispatch ; ISOLATED : la machine qui l'utilise). Toujours un nom, jamais un verbe."
+      "def": "Qui détient la clé privée d'un certificat (CENTRAL : CentralDispatch ; ISOLATED : le Dispatcher, en HTTP-01 par hôte, ou le Master via acme.json). Toujours un nom, jamais un verbe."
     },
     "backendHop": {
       "label": "Saut vers le backend",
@@ -20,10 +20,6 @@
     "hub": {
       "label": "Hub",
       "def": "La zone DNS qui reçoit les CNAME _acme-challenge des domaines en délégation DNS, et l'identifiant qui y écrit les défis DNS-01."
-    },
-    "broker": {
-      "label": "Brokeur DNS-01 (retiré)",
-      "def": "Retiré le 2 novembre 2026 (lots R1 à R7). Il écrivait les défis DNS-01 pour des machines tierces (clients DNS-01, Dispatchers en garde ISOLATED) sans leur confier d'identifiant DNS. Désormais CentralDispatch émet lui-même les certificats wildcard (garde centralisée) et le Dispatcher émet par HTTP-01 ses certificats par hôte."
     },
     "dnsDelegation": {
       "label": "Délégation DNS (CNAME)",
@@ -45,17 +41,13 @@
       "label": "Répartiteur de charge",
       "def": "La répartition des requêtes d'un service entre ses backends."
     },
-    "agent": {
-      "label": "Agent de certificats (retiré)",
-      "def": "Retiré le 3 novembre 2026 (retrait de l'agent, lots 1 à 5). Il était installé sur un backend pour recevoir et installer le certificat de ses noms. Le TLS public est terminé par le Master ou le Dispatcher."
-    },
     "machineIdentity": {
       "label": "Identité machine",
       "def": "Une machine qui s'authentifiait auprès de CentralDispatch avec sa propre identité. Plus aucune n'est créée (agents de certificats, hôtes de secours et brokeur DNS-01 retirés) ; les certificats de celles qui restent sont listés sous ce propriétaire."
     },
     "domainCertificate": {
       "label": "Certificat de ce domaine",
-      "def": "Les réglages propres à un domaine : type, mode DNS-01 ou HTTP-01, délégation DNS ou émission directe, wildcards."
+      "def": "Les réglages propres à un domaine : type, mode DNS-01 ou HTTP-01, délégation DNS par le hub, wildcards."
     },
     "issuancePolicy": {
       "label": "Émission (réglages communs)",
