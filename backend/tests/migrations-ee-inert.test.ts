@@ -33,6 +33,7 @@ const EE_MIGRATIONS = [
   '20261112000000_agent_deployment_domain', // lot T2: agent_deployments.domainId (nullable, unique, FK → Domain) + backfill
   '20261113000000_agent_deployment_domain_required', // lot T3.3b: agent_deployments.domainId NOT NULL
   '20261115000000_drop_agent_tables', // retrait de l'agent, lot 6: the four agent / standby tables and their enums dropped
+  '20261118000000_drop_cert_consumers', // the broker consumers' tables (CertConsumer, CertConsumerDomain) dropped — no reader left
 ];
 
 const DIR = new URL('../src/prisma/migrations/', import.meta.url).pathname;

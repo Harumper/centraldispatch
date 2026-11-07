@@ -2,7 +2,8 @@
 /**
  * Retrait de l'agent, lot 6 — migration 20261115000000_drop_agent_tables against a REAL database (CERTS_DB_URL,
  * throwaway; skipped otherwise): the four agent / standby tables and their two enums are gone; what the lot keeps is
- * still there — "CertConsumer" with its agent columns (read by the certificate socle), "ServiceBackend"."verifyByAgent";
+ * still there — "ServiceBackend"."verifyByAgent" ("CertConsumer", kept by this lot, is dropped later: migration
+ * 20261118000000, tests/migration-drop-cert-consumers.test.ts);
  * the migration replays without error (IF EXISTS). Lot C of the Backend termination's removal: "Route"."tlsPassthrough"
  * is gone too (migration 20261116000000, replayed here as well).
  */
@@ -42,8 +43,8 @@ describeRealDb('migration — the agent tables dropped, the kept columns intact 
     expect(await columns('Route')).toEqual(expect.arrayContaining(['tlsEnabled', 'brandAllErrors', 'serviceUrl']));
   });
 
-  it('kept: CertConsumer and its agent columns, ServiceBackend.verifyByAgent', async () => {
-    expect(await columns('CertConsumer')).toEqual(expect.arrayContaining(['backendId', 'agentFingerprint', 'agentPrevFingerprint', 'agentVersion', 'agentHost', 'agentTargetVersion']));
+  it('kept: ServiceBackend.verifyByAgent; CertConsumer no longer kept (dropped by 20261118000000)', async () => {
+    expect(await columns('CertConsumer')).toEqual([]);
     expect(await columns('ServiceBackend')).toContain('verifyByAgent');
   });
 });

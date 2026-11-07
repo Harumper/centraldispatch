@@ -37,9 +37,9 @@ describeRealDb('lot UI-1 — inventory, real database', dbUrl, () => {
     const m = await prisma.traefikInstance.create({ data: { name: `${T}-m`, containerName: `${T}-m`, role: 'MASTER' } });
     await prisma.domain.create({ data: { name: `${T}.example.com`, traefikId: m.id } });
     id.dHandover = (await prisma.domain.create({ data: { name: `shop.${T}.example.com`, traefikId: m.id, tlsTermination: 'DISPATCHER', tlsTerminationActive: 'MASTER' } })).id;
-    const backend = await prisma.backend.create({ data: { name: `${T}-web`, host: `${T}.web.lan` } });
-    const agent = await prisma.certConsumer.create({ data: { name: `${T}-agent`, tokenHash: 'x', backendId: backend.id } });
-    const other = await prisma.certConsumer.create({ data: { name: `${T}-ci`, tokenHash: 'x' } });
+    // Former consumers' ids: a free column (no FK — the CertConsumer table is dropped, migration 20261118000000).
+    const agent = { id: `${T}-agent` };
+    const other = { id: `${T}-ci` };
     id.valid = (await cert([`*.${T}.example.com`, `${T}.example.com`])).id;
     id.handover = (await cert([`shop.${T}.example.com`], { notAfter: inDays(20) })).id; // expiring, under a handover
     id.failing = (await cert([`api.${T}.example.com`], { renewFailures: 2, lastError: 'DNS problem', nextAttemptAt: inDays(1), notAfter: inDays(10) })).id;
@@ -60,8 +60,6 @@ describeRealDb('lot UI-1 — inventory, real database', dbUrl, () => {
     await prisma.certJob.deleteMany({ where: { payload: { path: ['certificateId'], equals: id.renewing } } });
     await prisma.certIssuanceLog.deleteMany({ where: { baseDomain: `${T}.example.com` } });
     await prisma.issuedCertificate.deleteMany({ where: { nameKey: { contains: T } } });
-    await prisma.certConsumer.deleteMany({ where: { name: { startsWith: T } } });
-    await prisma.backend.deleteMany({ where: { name: { startsWith: T } } });
     await prisma.domain.deleteMany({ where: { name: { contains: T } } });
     await prisma.traefikInstance.deleteMany({ where: { name: { startsWith: T } } });
     await prisma.$disconnect();

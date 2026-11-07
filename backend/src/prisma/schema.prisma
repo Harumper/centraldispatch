@@ -105,7 +105,6 @@ model TraefikInstance {
   parentId    String?
   parent      TraefikInstance?  @relation("TraefikHierarchy", fields: [parentId], references: [id])
   children    TraefikInstance[] @relation("TraefikHierarchy")
-  certConsumer CertConsumer?
 
   domains     Domain[]
   config      TraefikConfig?
@@ -299,9 +298,6 @@ model Domain {
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
-  /// Lot 4 (ee/delegation): broker consumers whose perimeter includes this domain.
-  certConsumers   CertConsumerDomain[]
-
   @@index([provider])
   @@index([syncStatus])
   @@index([traefikId])
@@ -463,8 +459,6 @@ model Backend {
   // the VPN state and the address (not core columns). Null = local-network backend.
   meshNodeId      String?          @unique
   meshNode        MeshNode?        @relation(fields: [meshNodeId], references: [id], onDelete: Restrict)
-  /// Lot 6 (ee/agent): the cert agent running on this backend (a CertConsumer bound to it).
-  certAgent       CertConsumer?    @relation("BackendCertAgent")
   accessGrants    BackendAccessGrant[]                         // P1 v2: the scoped operators it is granted to
 
   // Delegation: the account that created it. A service-less backend is in the perimeter of its
@@ -775,56 +769,6 @@ enum CertCustody {
 enum CertChallenge {
   DNS01
   HTTP01
-}
-
-/// Lot 4 (ee/delegation) — a machine consumer of the DNS-01 broker (a Dispatcher, a backend…): it runs
-/// its OWN ACME client and asks CD to present / clean up the `_acme-challenge` TXT, only for the
-/// domains of its perimeter. Authenticated by a token (only its SHA-256 is stored). ISOLATED (default):
-/// its key never leaves it, CD keeps the public certificate only; CENTRAL: CD issues and holds the key.
-model CertConsumer {
-  id          String               @id @default(uuid())
-  name        String               @unique
-  tokenHash   String
-  custody     CertCustody          @default(ISOLATED)
-  revokedAt   DateTime?
-  lastUsedAt  DateTime?
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
-  domains     CertConsumerDomain[]
-  /// Lot 5: the machine identity of a Dispatcher terminating TLS (CD keeps its secret, encrypted, to inject it).
-  instanceId  String?              @unique
-  instance    TraefikInstance?     @relation(fields: [instanceId], references: [id], onDelete: Cascade)
-  secretEnc   String?
-  /// Lot 6 (ee/agent): the backend whose cert agent this consumer is; its mTLS client certificate.
-  backendId          String?              @unique
-  backend            Backend?             @relation("BackendCertAgent", fields: [backendId], references: [id], onDelete: Cascade)
-  agentFingerprint   String?              @unique
-  agentCertExpiresAt DateTime?
-  agentVersion       String?
-  agentHost          String?
-  /// Lot 6b: rotation overlap — the certificate the agent rotated FROM, accepted until the new one is used.
-  agentPrevFingerprint String?           @unique
-  /// Lot 6b: os-arch the agent runs on (its releases), and the outcome of the last update order.
-  agentPlatform      String?
-  agentTargetVersion String?
-  /// Lot C3: when the update was ordered — an order without an answer expires (the agent went down).
-  agentTargetAt      DateTime?
-  agentUpdateError   String?
-  /// Lot C2: the last refused call of a known consumer (wrong secret — a rotated identity — or revoked), for status.
-  lastAuthFailureAt  DateTime?
-  lastAuthFailure    String?
-}
-
-/// The perimeter of a broker consumer: CD domains (and their subdomains).
-model CertConsumerDomain {
-  consumerId  String
-  consumer    CertConsumer @relation(fields: [consumerId], references: [id], onDelete: Cascade)
-  domainId    String
-  domain      Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
-  createdAt   DateTime     @default(now())
-
-  @@id([consumerId, domainId])
-  @@index([domainId])
 }
 
 /// One current certificate per name set and ACME directory (staging and production never mix).

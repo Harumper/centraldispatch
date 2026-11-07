@@ -7,21 +7,20 @@ import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 import { TEST_CERT_LONG_PEM } from './helpers/testCert.js';
 
 type Row = Record<string, any>;
-const db = { upserts: [] as Row[], rows: [] as Row[], consumer: null as Row | null, updates: [] as Row[], domains: [] as string[] };
+const db = { upserts: [] as Row[], rows: [] as Row[], updates: [] as Row[], domains: [] as string[] };
 jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   issuedCertificate: {
     upsert: async (a: Row) => { db.upserts.push(a); return { id: 'r', ...a.create }; },
     findMany: async (a: Row) => db.rows.filter((r) => a?.where?.consumerId !== null || !r.consumerId), // honours `consumerId: null` like the database
     update: async (a: Row) => { db.updates.push(a); return a; },
   },
-  certConsumer: { findUnique: async () => db.consumer },
   domain: { findMany: async () => db.domains.map((name) => ({ name })) },
 } }));
 jest.unstable_mockModule('../src/services/notification/eventNotifiers.js', () => ({ notifyCertificateRenewed: async () => {}, notifyCertificateRenewalFailed: async () => {} }));
 const { saveIssued } = await import('../src/services/certSocle/certStore.js');
 const { renewDue } = await import('../src/services/certSocle/certRenewal.js');
 
-beforeEach(() => { db.upserts = []; db.updates = []; db.rows = []; db.consumer = null; db.domains = ['a.example.test']; });
+beforeEach(() => { db.upserts = []; db.updates = []; db.rows = []; db.domains = ['a.example.test']; });
 
 describe('lot C3 — one row per holder', () => {
   it('CD\'s row keyed by owner ""; a consumer\'s by its id (same names, same directory, two rows)', async () => {

@@ -9,7 +9,8 @@ chaque lot s'y réfère.
 > « Backend » (passthrough) est retirée elle aussi (lots A à C, 4 novembre 2026) : CentralDispatch termine le TLS public
 > au Master ou au Dispatcher, point. La **HA sur une machine** (répliques derrière l'edge HAProxy) reste inchangée. Le hook `certAgentHooks()` du
 > socle reste défini et inerte. Les tables `agent_deployments`, `agent_registrations`, `agent_pki` et `ha_standby_hosts`
-> sont supprimées (migration `20261115000000`, lot 6) ; `CertConsumer` et ses colonnes agent restent, inertes. Ces
+> sont supprimées (migration `20261115000000`, lot 6) ; `CertConsumer` et `CertConsumerDomain` le sont ensuite (migration
+> `20261118000000`, 7 novembre 2026) — les colonnes `consumerId` des tables du socle (libres, sans FK) restent. Ces
 > passages sont conservés comme **historique de conception**.
 
 > **Note de retrait — 2 novembre 2026 (lots R1 à R7).** Le **brokeur DNS-01** décrit ci-dessous a été **retiré** :
