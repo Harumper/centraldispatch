@@ -8,6 +8,7 @@ import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
 import pg from 'pg';
 import crypto from 'crypto';
+import { readFileSync } from 'fs';
 import dotenv from 'dotenv';
 import rateLimit from 'express-rate-limit';
 
@@ -216,6 +217,9 @@ app.use(errorHandler);
 // Start Server
 // ===========================================
 
+/** The banner's version, read from package.json (../ from src/ and from dist/ alike) — never hard-coded again. */
+const { version: APP_PKG_VERSION } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
+
 /** Settles once the start-up sequence and its background tasks are done — the in-band test runner awaits it,
  * so no start-up import runs after the test file that booted the app (they used to fail the NEXT file). */
 let markStartupSettled: () => void = () => {};
@@ -228,7 +232,7 @@ app.listen(Number(PORT), '0.0.0.0', async () => {
 
   console.log(`
 ╔═══════════════════════════════════════════╗
-║     Traefik Manager API v2.0.0            ║
+║     ${`Traefik Manager API v${APP_PKG_VERSION}`.padEnd(38)}║
 ║     Running on port ${PORT}                  ║
 ║     Auth: ${authMode.padEnd(29)}║
 ╚═══════════════════════════════════════════╝
