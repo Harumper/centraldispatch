@@ -44,7 +44,6 @@ the Docker network in plain HTTP) or to put a WAF in front of some of its domain
 | Capability | OVH | Cloudflare | Route53 / DigitalOcean / others |
 |---|---|---|---|
 | ACME DNS-01 as the **hub** credential (delegation) | ✅ | ✅ | roadmap |
-| ACME DNS-01 **direct issuance** per domain | ✅ | ✅ | roadmap |
 | ACME HTTP-01 per host | ✅ (no DNS credential needed) | ✅ | ✅ |
 | Zone listing / credential test from the UI | ✅ | ✅ | roadmap |
 | DynHost (dynamic IP → A record) | ✅ native login + API | roadmap (the update code exists, the credential wiring does not) | roadmap |

@@ -162,6 +162,12 @@ socket; in the shipped compose files its Docker calls go through two layers:
   under the instances volume / certificates directory (each path component checked for symlinks); exec only into
   Traefik instances, as non-root, with CentralDispatch's own commands; app-owned networks only; never a container on
   the guard's private networks, never the socket proxy connected elsewhere.
+- **The socket proxy's own filter** (`traefik-manager-docker-proxy`, `tecnativa/docker-socket-proxy`), the layer that
+  always refuses, whatever the guard's mode: it answers only the API sections CentralDispatch uses — containers, images,
+  networks, exec, info, ping, with `POST` allowed — and refuses volumes, build, commit, configs, plugins, services,
+  session, swarm, system and tasks. It is read-only (tmpfs for `/run` and `/tmp`) and sits on a network shared with the
+  guard alone. The socket is mounted `:ro`, which does not restrict the Docker API: the filter is the section list.
+  Its section list and the guard's endpoint list are kept in sync with the calls dockerode really makes.
 - **Mode.** `DOCKER_GUARD_MODE=audit` (default) journals what it would refuse (`docker logs traefik-manager-docker-guard`)
   without blocking; `enforce` refuses it (403). Switch to `enforce` after reading the audit journal of your deployment.
 - The VPN containers (host network, `NET_ADMIN`) are declared in the compose file (profile `vpn`), never created by the
@@ -185,27 +191,22 @@ is explicitly accepted in [`backend/.nsprc`](backend/.nsprc), each with an
 **expiry date** (not a lowered threshold): once the expiry passes, the advisory
 stops being ignored and the build fails until it is re-triaged or fixed upstream.
 
-#### Accepted advisories (dev-only, never in production runtime)
+`backend/.nsprc` is **empty**: no advisory at `high` or above is accepted today. Re-reviewed on **2026-11-11**
+(`npm audit`, backend: 0 high, 0 critical). The former dev-only exceptions (`hono` and the Prisma 7 dev-server chain,
+`js-yaml` 3 of the jest coverage chain, `esbuild`) are no longer reported by the audit.
 
-All entries below are pulled **only** by development / test / build tooling and
-are never loaded by the production server. Re-reviewed on **2026-10-06** (~90 days).
+#### Known advisories below the gate (moderate, production runtime, exposure analysed)
 
-| Package | Sev | Advisory | Why accepted | Lift condition |
+These packages ARE loaded by the production server. They are below the CI gate (`high`), so `.nsprc` does not list
+them; each entry says why the vulnerable path is not reachable and what lifts it.
+
+| Package | Sev | Advisory | Why not reachable | Lift condition |
 |---|---|---|---|---|
-| `hono` | high | GHSA-qp7p-654g-cw7p (+13) | Bundled by **Prisma 7's dev server** (`@prisma/dev`), started only by `prisma dev` / `prisma studio`. Production uses the generated `@prisma/client`, never Hono. | Upstream Prisma patches its dev-server dependency. |
-| `@hono/node-server` | moderate | GHSA-92pp-h63x-v22m | Same Prisma dev-server chain. | Upstream Prisma patch. |
-| `@prisma/dev` | moderate | (derived from `@hono/node-server`) | Prisma 7 dev tooling; not in production runtime. | Upstream Prisma patch. |
-| `prisma` | moderate | (derived from `@prisma/dev`) | The `prisma` **CLI** (`db push` / `generate`). The only npm-proposed fix is a **downgrade to prisma 6**, rejected as a functional regression (the project runs on Prisma 7). | Upstream Prisma 7 patch. |
-| `js-yaml` (3.14.2) | moderate | GHSA-h67p-54hq-rp68 | Pulled **only** by the jest coverage toolchain (`ts-jest` → `@jest/transform` → `babel-plugin-istanbul` → `@istanbuljs/load-nyc-config`), which calls `yaml.safeLoad` (removed in js-yaml 4+), so it cannot be bumped. The production js-yaml (config generation, snapshots) is **4.3.0** and unaffected. | `load-nyc-config` migrates off js-yaml 3, or a ts-jest bump drops the path. |
-| `esbuild` | low | GHSA-g7r4-m6w7-qqqr | Dev-server arbitrary file read **on Windows only**; part of the Vite/tsx/vitest toolchain, never shipped. | Bumped in the post-v1 tooling pass. |
+| `qs` 6.16.0 (pinned by `overrides`; Express, body-parser) | moderate | GHSA-6pq8-jhm2-2vcw | Only `qs.stringify` with `arrayFormat: 'comma'` throws. Express and body-parser only **parse** query strings and bodies; no CentralDispatch code imports `qs`. | Bump the `qs` override (fixed releases exist after 6.16.0) in a dependency pass. |
+| `node-forge` 1.4.2 (pulled by `acme-client` 5) | moderate | GHSA-w4xr-hqv8-ch44, GHSA-j8rw-jp99-435v, GHSA-6cv4-p8m7-4r25, GHSA-6889-vf6x-f3g5 (low) | The advisories hit forge's TLS client, its `forge.http` header parsing and Ed25519 verification. `acme-client` uses forge only for keys, CSRs, PEM / ASN.1 and certificate reading; it talks to the ACME server through Node's own HTTPS. | Bump to node-forge 1.4.3 (override) in a dependency pass. |
 
-#### Accepted advisories (runtime, exposure analysed)
-
-Unlike the table above these packages ARE loaded by the production server. Each entry
-documents why the vulnerable code path is not reachable, and expires like the others.
-
-None at the moment. The last one — `node-forge` 1.4.0, GHSA-86w9-cpqp-85rv (pulled by `acme-client` 5) — was lifted on
-2026-11-02: node-forge 1.4.2 fixes it, along with the later node-forge advisories.
+The last advisory accepted in `.nsprc` — `node-forge` 1.4.0, GHSA-86w9-cpqp-85rv — was lifted on 2026-11-02 (node-forge
+1.4.2).
 
 ## Security Headers
 

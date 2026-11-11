@@ -118,16 +118,14 @@ Use **Test connection**: it verifies the token and lists the zones the credentia
 
 ### 5. Choose how certificates are issued
 
-Two models, both DNS-01, selectable per domain:
+Two modes, selectable per domain:
 
-- **Hub delegation (default)** — **Settings → Certificates**: pick the emission credential (the *hub*) and its hub zone. Domains outside that DNS account delegate their challenge with one CNAME, `_acme-challenge.<domain> → _acme-challenge.<hub zone>`, created once at their registrar. The domain wizard checks it for you.
-- **Direct issuance** — in the domain's Certificate tab (or the wizard), choose *Direct issuance* and a credential: the domain issues with its own account, no CNAME. The zone must be in that account; the UI checks it.
-
-A domain can also use **HTTP-01 per host** (one certificate per sub-domain, validated on port 80, no DNS credential) when it is publicly reachable.
+- **DNS-01 through the hub (default, wildcard)** — **Settings → Certificates**: pick the emission credential (the *hub*) and its hub zone. Every DNS-01 certificate is issued with that one credential. Domains outside that DNS account delegate their challenge with one CNAME, `_acme-challenge.<domain> → _acme-challenge.<hub zone>`, created once at their registrar. The domain wizard checks it for you.
+- **HTTP-01 per host** — one certificate per sub-domain, validated on port 80, no DNS credential, when the domain is publicly reachable.
 
 ### 6. Create the first domain
 
-**Domains → New domain**: name, instance, certificate mode (DNS-01 wildcard, recommended; HTTP-01 per host), issuance (hub or direct), optional DynHost. For a LAN-only domain tick *internal DNS zone*: the bundled Technitium resolves it to your Traefik's LAN IP and the TXT blocker keeps the wildcard from leaking (**Settings → DNS** holds the LAN IP and ranges). Then add a **Service** (a backend host and port) and a route.
+**Domains → New domain**: name, instance, certificate mode (DNS-01 wildcard through the hub, recommended; HTTP-01 per host), optional DynHost. For a LAN-only domain tick *internal DNS zone*: the bundled Technitium resolves it to your Traefik's LAN IP and the TXT blocker keeps the wildcard from leaking (**Settings → DNS** holds the LAN IP and ranges). Then add a **Service** (a backend host and port) and a route.
 
 ### 7. Verify
 
@@ -162,6 +160,27 @@ docker logs traefik-manager-api
 # Upgrading a database created before versioned migrations existed:
 # one-time switch required BEFORE the new image boots — see docs/database-migrations.md
 ```
+
+### Upgrading (read before each deployment)
+
+```bash
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d          # recreates the API on the new image
+```
+
+The API applies the pending database migrations when it starts (`prisma migrate deploy`). Two
+containers run the API's image **without being managed by compose's `up`** — after a migration that
+drops or renames a column, a container left on the old image fails on it:
+
+- **`cd-certs`** (the certificate engine) is created by the **API**, not by compose. At its start the
+  API recreates it when only its image differs (log `[CertManager] cd-certs runs another image than the
+  API … recreating it`). When its settings changed too, the API only reports it: **Settings →
+  Certificates → Cert-manager** shows the drift — click **Recreate** (administrator). Check after each
+  deployment that `docker inspect -f '{{.Image}}' cd-certs` and `traefik-manager-api` give the same
+  image id.
+- **The VPN relay (profile `vpn`, Pro)**, if the VPN is enabled: run
+  `docker compose -f docker-compose.prod.yml --profile vpn create --force-recreate vpn vpn-enroll`
+  before the `up -d` above — see [the VPN upgrade note](vpn.md#prerequisites). Never `--profile vpn up`.
 
 ### Security Checklist
 
