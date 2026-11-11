@@ -35,6 +35,7 @@ audit:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/' # a release tag: tests gate its images too
 
 # ===========================================
 # Lint + Typecheck Gate (blocking)
@@ -62,6 +63,7 @@ lint:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/' # a release tag: tests gate its images too
 
 # ===========================================
 # Unit tests (blocking)
@@ -108,6 +110,7 @@ lint:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/' # a release tag: tests gate its images too
 
 unit-tests:
   extends: .unit-tests-base
@@ -186,6 +189,10 @@ build-images:
     - |
       if [ -n "${GHCR_TOKEN:-}" ]; then
         echo "$GHCR_TOKEN" | docker login ghcr.io -u harumper --password-stdin
+      elif [ -n "${CI_COMMIT_TAG:-}" ]; then
+        # A release without its public image is not a release: fail loudly, never a green skip. GHCR_TOKEN is
+        # usually a PROTECTED variable — it reaches a tag pipeline only if the tag is protected (v*).
+        echo "FATAL: release tag $CI_COMMIT_TAG but GHCR_TOKEN not set (protect the v* tags?)"; exit 1
       else
         echo "WARNING: GHCR_TOKEN not set — images will NOT be published to $GHCR_IMAGE (public registry)"
       fi
@@ -217,23 +224,26 @@ build-images:
         return 1
       }
 
+      # Tags: the commit, latest, and on a release tag the version (v3.0.0 → 3.0.0). Registries: the private one,
+      # and ghcr.io when GHCR_TOKEN is set (a release without it already failed in before_script).
+      VERSION="${CI_COMMIT_TAG:-}"; VERSION="${VERSION#v}"
+      TAGS="$CI_COMMIT_SHORT_SHA latest${VERSION:+ $VERSION}"
+      REGISTRIES="$CI_REGISTRY_IMAGE${GHCR_TOKEN:+ $GHCR_IMAGE}"
+
       build_and_push() {
         name="$1"; dockerfile="$2"; context="$3"
-        echo "Building $name image..."
+        echo "Building $name image ($TAGS)..."
         docker build -f "$dockerfile" \
                      --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" \
+                     ${VERSION:+--label "org.opencontainers.image.version=$VERSION"} \
                      -t "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA" \
-                     -t "$CI_REGISTRY_IMAGE/$name:latest" \
                      "$context"
-        push_verified "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
-        push_verified "$CI_REGISTRY_IMAGE/$name:latest"
-        # Public copies on ghcr.io — same push_verified proof on the public registry.
-        if [ -n "${GHCR_TOKEN:-}" ]; then
-          docker tag "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA" "$GHCR_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
-          docker tag "$CI_REGISTRY_IMAGE/$name:latest" "$GHCR_IMAGE/$name:latest"
-          push_verified "$GHCR_IMAGE/$name:$CI_COMMIT_SHORT_SHA"
-          push_verified "$GHCR_IMAGE/$name:latest"
-        fi
+        for reg in $REGISTRIES; do
+          for t in $TAGS; do
+            docker tag "$CI_REGISTRY_IMAGE/$name:$CI_COMMIT_SHORT_SHA" "$reg/$name:$t"
+            push_verified "$reg/$name:$t"
+          done
+        done
         echo "$name image built, pushed and verified"
       }
 
@@ -247,6 +257,7 @@ build-images:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
+    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/' # release: :<version> on both registries
 
 # ===========================================
 # Deploy Development
