@@ -16,7 +16,7 @@ import { CERT_MANAGER_NAME, CERT_MANAGER_PORT, CERT_MANAGER_ROLE } from './role.
 
 export const SPEC_LABEL = 'centraldispatch.certmanager.spec';
 export const ROLE_LABEL = 'centraldispatch.certmanager';
-const ENV_KEYS = ['DATABASE_URL', 'ENCRYPTION_KEY', 'EXP02_WILDCARD_ISSUER', 'CERTS_ACME_DIRECTORY', 'CERTS_ACME_CA_FILE', 'NODE_EXTRA_CA_CERTS', 'TRAEFIK_CONFIG_PATH', 'CERTS_DIR', 'HOST_CERTS_PATH', 'NODE_ENV', 'TZ', 'APP_VERSION'];
+const ENV_KEYS = ['DATABASE_URL', 'ENCRYPTION_KEY', 'EXP02_WILDCARD_ISSUER', 'CERTS_ACME_DIRECTORY', 'CERTS_ACME_CA_FILE', 'NODE_EXTRA_CA_CERTS', 'TRAEFIK_CONFIG_PATH', 'CERTS_DIR', 'HOST_CERTS_PATH', 'NODE_ENV', 'TZ']; // no APP_VERSION: a per-release value is no engine setting (it churned the spec)
 
 export interface SelfContainer {
   image: string; user?: string; env: Record<string, string | undefined>;

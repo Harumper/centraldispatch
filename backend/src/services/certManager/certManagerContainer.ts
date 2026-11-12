@@ -4,14 +4,13 @@
  * two traps): at API start it is created if missing, started if stopped, kept if its spec matches.
  *  - image FIRST: the API's own image is checked (pulled by tag if ever missing) before anything —
  *    a container is never removed before its replacement can be created;
- *  - drift (spec hash differs — a new image, a changed flag) is REPORTED (log + CertManagerState),
- *    never fixed by a destructive automatic replacement: `recreateCertManager` is the explicit
- *    gesture, and it starts the new container BEFORE removing the old one.
- *  - Night lot 4 — the ONE exception, the image: cd-certs runs the API's image, so after a deploy it
- *    lags until recreated. A PURE image drift (the container's spec recomputed with ITS OWN image
- *    matches its label: only the image differs) is reconciled at API start with that same gesture
- *    (`recreateCertManager`). A settings drift — alone or with the image — stays reported for the
- *    operator. Idempotent: once recreated, image and spec match — no recreate at the next start.
+ *  - drift (spec hash differs: a new image, a changed setting) is reconciled at API start with the explicit gesture
+ *    (`recreateCertManager`: the new container starts BEFORE the old one goes). Every setting of cd-certs derives from
+ *    the API's own container, so a drift always means « cd-certs lags the API », never « the operator wanted something
+ *    else »: the image AND the settings follow. (Night lot 4 recreated a PURE image drift only — a release that changed
+ *    the spec template itself, same operator settings, was merely reported: cd-certs stayed on the old image.)
+ *  - a failure (recreate, pull, Docker) is RECORDED (CertManagerState.driftReason → the UI's alert), never a log line
+ *    alone; the next start, or the Recreate button, tries again. Idempotent: once recreated, the spec matches.
  * Idempotent; never throws at start-up (the API must come up to fix what is wrong).
  */
 import os from 'node:os';
@@ -23,16 +22,9 @@ import { buildCertManagerSpec, composeNetworks, SPEC_LABEL, type SelfContainer }
 import { CERT_MANAGER_NAME, engineLocal } from './role.js';
 import { processUser } from '../runtimeUser.js';
 
-export type EnsureResult = { action: 'created' | 'started' | 'kept' | 'drift' | 'recreated' | 'skipped' | 'disabled'; reason?: string };
+const NEXT_NAME = `${CERT_MANAGER_NAME}-next`;
 
-/**
- * Night lot 4 — only the IMAGE differs: another image id than the API's, and the container's spec recomputed
- * with its own image is exactly its label (no setting changed). Unknown image id → false (never a guess).
- */
-export function pureImageDrift(me: SelfContainer, found: { ImageID?: string; Labels?: Record<string, string> }): boolean {
-  if (!found.ImageID || found.ImageID === me.image) return false;
-  return buildCertManagerSpec({ ...me, image: found.ImageID }).Labels![SPEC_LABEL] === found.Labels?.[SPEC_LABEL];
-}
+export type EnsureResult = { action: 'created' | 'started' | 'kept' | 'drift' | 'recreated' | 'skipped' | 'disabled'; reason?: string };
 
 /**
  * Containment lot D1 — cd-certs needs the database and egress only (no one reaches it by name, it never calls Docker):
@@ -67,6 +59,17 @@ async function recordDrift(reason: string | null): Promise<void> {
   await prisma.certManagerState.upsert({ where: { id: 'default' }, create: { id: 'default', startedAt: epoch, beatAt: epoch, driftReason: reason }, update: { driftReason: reason } });
 }
 
+/**
+ * A recreate interrupted between creating cd-certs-next and renaming it: its name would conflict with the next try,
+ * and with the old one already gone it would be a SECOND engine beside a fresh cd-certs. Removed before any creation.
+ */
+async function removeStaleNext(client: Docker): Promise<void> {
+  const stale = await findContainerByName(NEXT_NAME, { client });
+  if (!stale) return;
+  console.warn(`[CertManager] removing a leftover ${NEXT_NAME} (an interrupted recreate)`);
+  await client.getContainer(stale.Id).remove({ force: true });
+}
+
 async function createAndStart(client: Docker, spec: Docker.ContainerCreateOptions, networks: string[]): Promise<Docker.Container> {
   const c = await client.createContainer(spec);
   for (const n of composeNetworks(networks).slice(1)) await client.getNetwork(n).connect({ Container: c.id });
@@ -82,24 +85,21 @@ export async function ensureCertManager(client: Docker = docker): Promise<Ensure
     await ensureImage(client, me.image, me.tag);
     const spec = buildCertManagerSpec(me);
     const found = await findContainerByName(CERT_MANAGER_NAME, { client });
-    if (!found) { await createAndStart(client, spec, me.networks); await recordDrift(null); console.log(`[CertManager] ${CERT_MANAGER_NAME} created`); return { action: 'created' }; }
+    if (!found) { await removeStaleNext(client); await createAndStart(client, spec, me.networks); await recordDrift(null); console.log(`[CertManager] ${CERT_MANAGER_NAME} created`); return { action: 'created' }; }
     if (found.State !== 'running') await client.getContainer(found.Id).start();
     if (found.Labels?.[SPEC_LABEL] !== spec.Labels![SPEC_LABEL]) {
-      if (pureImageDrift(me, found)) { // night lot 4: the image follows the API — the settings never do on their own
-        console.log(`[CertManager] ${CERT_MANAGER_NAME} runs another image than the API (${found.ImageID?.slice(7, 19)} → ${me.image.slice(7, 19)}), settings unchanged — recreating it`);
-        await recreateCertManager(client);
-        return { action: 'recreated', reason: 'image' };
-      }
-      const reason = `${CERT_MANAGER_NAME} differs from its spec (new image or changed settings) — kept running as is; recreate it explicitly (certsMaster cert-manager-recreate)`;
-      console.warn(`[CertManager] DRIFT: ${reason}`);
-      await recordDrift(reason);
-      return { action: 'drift', reason };
+      const what = found.ImageID && found.ImageID !== me.image ? 'image' : 'settings';
+      console.log(`[CertManager] ${CERT_MANAGER_NAME} lags the API (${what === 'image' ? `image ${found.ImageID?.slice(7, 19)} → ${me.image.slice(7, 19)}` : 'settings'}) — recreating it on the API's current spec`);
+      await recreateCertManager(client);
+      return { action: 'recreated', reason: what };
     }
     await recordDrift(null);
     return { action: found.State !== 'running' ? 'started' : 'kept' };
   } catch (e) {
-    console.error(`[CertManager] ${CERT_MANAGER_NAME} not ensured:`, (e as Error).message);
-    return { action: 'skipped', reason: (e as Error).message };
+    const reason = `${CERT_MANAGER_NAME} not brought in line with the API: ${(e as Error).message}`;
+    console.error(`[CertManager] ${reason}`);
+    await recordDrift(reason).catch(() => {}); // the database itself may be what failed: the log line stays
+    return { action: 'drift', reason };
   }
 }
 
@@ -115,9 +115,10 @@ export async function recreateCertManager(client: Docker = docker): Promise<void
   if (!me) throw new Error('the API is not in an inspectable container');
   await ensureImage(client, me.image, me.tag);
   const spec = buildCertManagerSpec(me);
+  await removeStaleNext(client);
   const old = await findContainerByName(CERT_MANAGER_NAME, { client });
   if (!old) { await createAndStart(client, spec, me.networks); await recordDrift(null); return; }
-  const next = await createAndStart(client, { ...spec, name: `${CERT_MANAGER_NAME}-next` }, me.networks);
+  const next = await createAndStart(client, { ...spec, name: NEXT_NAME }, me.networks);
   await client.getContainer(old.Id).stop({ t: 10 }).catch(() => {}); // SIGTERM: it finishes cleanly; a running job is failed at the next start
   await client.getContainer(old.Id).remove({ force: true });
   await next.rename({ name: CERT_MANAGER_NAME });

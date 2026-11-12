@@ -3,8 +3,9 @@
  *  - spec (pure): the API's image, CD_ROLE, only the env it needs (no session secret), the instances
  *    and certs mounts (+ dev source), NO Docker socket, no port, capabilities dropped, a stable hash
  *    whatever order `docker inspect` lists the mounts in;
- *  - ensure: image FIRST (pulled before any container is touched); missing → created; drift →
- *    REPORTED, nothing removed; recreate → the new container runs BEFORE the old one is removed.
+ *  - ensure: image FIRST (pulled before any container is touched); missing → created; drift (image and/or settings:
+ *    all derive from the API) → RECREATED at start, the new container running BEFORE the old one is removed; a leftover
+ *    cd-certs-next removed first; a failure RECORDED (driftReason → the UI alert), never a log line alone.
  */
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
 import os from 'node:os';
@@ -15,7 +16,8 @@ jest.unstable_mockModule('../src/config/database.js', () => ({ default: {
   certManagerState: { upsert: async ({ update }: { update: { driftReason: string | null } }) => { drift.push(update.driftReason); } },
 } }));
 let found: Record<string, unknown> | null = null;
-jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({ docker: {}, findContainerByName: async () => found }));
+let foundNext: Record<string, unknown> | null = null; // a leftover cd-certs-next (an interrupted recreate)
+jest.unstable_mockModule('../src/services/traefik/dockerClient.js', () => ({ docker: {}, findContainerByName: async (name: string) => (name === 'cd-certs-next' ? foundNext : found) }));
 const { buildCertManagerSpec, SPEC_LABEL } = await import('../src/services/certManager/certManagerSpec.js');
 const { ensureCertManager, recreateCertManager, certManagerNetworks } = await import('../src/services/certManager/certManagerContainer.js');
 
@@ -50,7 +52,7 @@ describe('lot CM — cd-certs spec (pure)', () => {
   });
 });
 
-function fakeDocker(opts: { imagePresent: boolean; networks?: string[] }) {
+function fakeDocker(opts: { imagePresent: boolean; networks?: string[]; failCreate?: string }) {
   const calls: string[] = [];
   const container = (id: string) => ({ id, start: async () => { calls.push(`start:${id}`); }, stop: async () => { calls.push(`stop:${id}`); }, remove: async () => { calls.push(`remove:${id}`); }, rename: async ({ name }: { name: string }) => { calls.push(`rename:${id}->${name}`); } });
   const client = {
@@ -60,13 +62,13 @@ function fakeDocker(opts: { imagePresent: boolean; networks?: string[] }) {
     getImage: () => ({ inspect: async () => { if (!opts.imagePresent) throw new Error('no such image'); return {}; } }),
     pull: (tag: string, cb: (e: null, s: unknown) => void) => { calls.push(`pull:${tag}`); opts.imagePresent = true; cb(null, {}); },
     modem: { followProgress: (_s: unknown, done: (e: null) => void) => done(null) },
-    createContainer: async (spec: { name: string; HostConfig?: { NetworkMode?: string } }) => { calls.push(`create:${spec.name}@${spec.HostConfig?.NetworkMode}`); return container(spec.name); },
+    createContainer: async (spec: { name: string; HostConfig?: { NetworkMode?: string } }) => { if (opts.failCreate) throw new Error(opts.failCreate); calls.push(`create:${spec.name}@${spec.HostConfig?.NetworkMode}`); return container(spec.name); },
     getNetwork: (n: string) => ({ connect: async () => { calls.push(`connect:${n}`); } }),
   };
   return { client: client as never, calls };
 }
-beforeEach(() => { drift.length = 0; found = null; delete process.env.CERT_ENGINE; });
-afterEach(() => { process.env.CERT_ENGINE = 'local'; });
+beforeEach(() => { drift.length = 0; found = null; foundNext = null; delete process.env.CERT_ENGINE; jest.spyOn(console, 'log').mockImplementation(() => {}); jest.spyOn(console, 'warn').mockImplementation(() => {}); jest.spyOn(console, 'error').mockImplementation(() => {}); });
+afterEach(() => { process.env.CERT_ENGINE = 'local'; jest.restoreAllMocks(); });
 
 describe('lot CM — cd-certs provisioning', () => {
   it('missing image → pulled FIRST, then created and started', async () => {
@@ -74,52 +76,75 @@ describe('lot CM — cd-certs provisioning', () => {
     expect(await ensureCertManager(d.client)).toEqual({ action: 'created' });
     expect(d.calls).toEqual(['pull:cd/api:1', 'create:cd-certs@traefik_manager_net', 'start:cd-certs']);
   });
-  it('drift → reported (state + log), nothing removed nor recreated', async () => {
-    found = { Id: 'old', State: 'running', Labels: { [SPEC_LABEL]: 'stale' } };
-    const d = fakeDocker({ imagePresent: true });
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
-    expect((await ensureCertManager(d.client)).action).toBe('drift');
-    expect([d.calls, drift[0]]).toEqual([[], expect.stringMatching(/differs from its spec/)]);
-    warn.mockRestore();
-  });
+  const NEW_BEFORE_OLD = ['create:cd-certs-next@traefik_manager_net', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs'];
   it('recreate: the new container runs BEFORE the old one is stopped and removed', async () => {
     found = { Id: 'old', State: 'running', Labels: { [SPEC_LABEL]: 'stale' } };
     const d = fakeDocker({ imagePresent: true });
     await recreateCertManager(d.client);
-    expect(d.calls).toEqual(['create:cd-certs-next@traefik_manager_net', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
+    expect(d.calls).toEqual(NEW_BEFORE_OLD);
     expect(drift).toEqual([null]);
   });
-  // Night lot 4 — the API's image is sha256:abc (fakeDocker); what cd-certs was created with, as `docker ps` lists it
+  // The API's image is sha256:abc (fakeDocker); what cd-certs was created with, as `docker ps` lists it
   const specWith = (image: string) => buildCertManagerSpec({ ...self({ mounts }), image, env: { DATABASE_URL: 'postgresql://x' }, user: undefined, networks: ['traefik_manager_net'], hasDist: existsSync('/app/dist/certManager/main.js') }).Labels![SPEC_LABEL]; // exactly what ensureCertManager reads of itself
-  it('night lot 4 — PURE image drift (an older image, same settings) → recreated at API start, new before old', async () => {
+  it('PURE image drift (an older image, same settings) → recreated at API start, new before old', async () => {
     found = { Id: 'old', State: 'running', ImageID: 'sha256:old', Labels: { [SPEC_LABEL]: specWith('sha256:old') } };
     const d = fakeDocker({ imagePresent: true });
-    jest.spyOn(console, 'log').mockImplementation(() => {});
     expect(await ensureCertManager(d.client)).toEqual({ action: 'recreated', reason: 'image' });
-    expect(d.calls).toEqual(['create:cd-certs-next@traefik_manager_net', 'start:cd-certs-next', 'stop:old', 'remove:old', 'rename:cd-certs-next->cd-certs']);
+    expect(d.calls).toEqual(NEW_BEFORE_OLD);
     expect(drift).toEqual([null]);
   });
-  it('night lot 4 — same image, same spec → kept: no recreate at every start (idempotent)', async () => {
+  it('same image, same spec → kept: no recreate at every start (idempotent)', async () => {
     found = { Id: 'cur', State: 'running', ImageID: 'sha256:abc', Labels: { [SPEC_LABEL]: specWith('sha256:abc') } };
     const d = fakeDocker({ imagePresent: true });
     expect(await ensureCertManager(d.client)).toEqual({ action: 'kept' });
     expect(d.calls).toEqual([]);
   });
-  it('night lot 4 — a SETTINGS drift (same image) is still only reported, never recreated automatically', async () => {
-    found = { Id: 'cur', State: 'running', ImageID: 'sha256:abc', Labels: { [SPEC_LABEL]: 'spec-of-other-settings' } };
+  it('image AND settings differ (a release that changed the spec template — the 3.0.0 case) → recreated, never merely reported', async () => {
+    found = { Id: 'old', State: 'running', ImageID: 'sha256:old', Labels: { [SPEC_LABEL]: 'spec-of-the-previous-release' } };
     const d = fakeDocker({ imagePresent: true });
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
-    expect((await ensureCertManager(d.client)).action).toBe('drift');
-    expect([d.calls, drift[0]]).toEqual([[], expect.stringMatching(/differs from its spec/)]);
+    expect(await ensureCertManager(d.client)).toEqual({ action: 'recreated', reason: 'image' });
+    expect([d.calls, drift]).toEqual([NEW_BEFORE_OLD, [null]]);
   });
-  it('night lot 4 — image AND settings differ → reported for the operator (the settings are never applied on their own); an unknown image id too', async () => {
-    found = { Id: 'old', State: 'running', ImageID: 'sha256:old', Labels: { [SPEC_LABEL]: 'spec-of-other-settings' } };
+  it('a SETTINGS drift (same image — the API restarted on a changed .env) → recreated: cd-certs follows the API', async () => {
+    found = { Id: 'old', State: 'running', ImageID: 'sha256:abc', Labels: { [SPEC_LABEL]: 'spec-of-other-settings' } };
     const d = fakeDocker({ imagePresent: true });
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
-    expect((await ensureCertManager(d.client)).action).toBe('drift');
+    expect(await ensureCertManager(d.client)).toEqual({ action: 'recreated', reason: 'settings' });
+    expect(d.calls).toEqual(NEW_BEFORE_OLD);
+  });
+  it('an unknown image id with a stale spec → recreated too (never a guess that leaves it behind)', async () => {
     found = { Id: 'old', State: 'running', Labels: { [SPEC_LABEL]: specWith('sha256:old') } }; // no ImageID listed
-    expect((await ensureCertManager(d.client)).action).toBe('drift');
-    expect(d.calls).toEqual([]);
+    const d = fakeDocker({ imagePresent: true });
+    expect((await ensureCertManager(d.client)).action).toBe('recreated');
+    expect(d.calls).toEqual(NEW_BEFORE_OLD);
+  });
+  it('a leftover cd-certs-next (interrupted recreate) is removed BEFORE anything is created — at a recreate, and when cd-certs is gone', async () => {
+    foundNext = { Id: 'next-left', State: 'running' };
+    found = { Id: 'old', State: 'running', ImageID: 'sha256:old', Labels: { [SPEC_LABEL]: 'stale' } };
+    const d = fakeDocker({ imagePresent: true });
+    expect((await ensureCertManager(d.client)).action).toBe('recreated');
+    expect(d.calls).toEqual(['remove:next-left', ...NEW_BEFORE_OLD]);
+    found = null; // the old one already removed: cd-certs-next would be a SECOND engine beside a fresh cd-certs
+    const e = fakeDocker({ imagePresent: true });
+    expect((await ensureCertManager(e.client)).action).toBe('created');
+    expect(e.calls).toEqual(['remove:next-left', 'create:cd-certs@traefik_manager_net', 'start:cd-certs']);
+  });
+  it('a failed recreate is RECORDED (driftReason → the UI alert), the old container untouched; the API still comes up', async () => {
+    found = { Id: 'old', State: 'running', ImageID: 'sha256:old', Labels: { [SPEC_LABEL]: 'stale' } };
+    const d = fakeDocker({ imagePresent: true, failCreate: 'Conflict. The container name is already in use' });
+    const r = await ensureCertManager(d.client);
+    expect(r).toEqual({ action: 'drift', reason: expect.stringMatching(/not brought in line with the API: Conflict/) });
+    expect([d.calls, drift]).toEqual([[], [r.reason]]);
+  });
+  it('a failure before any container is touched (the image pull) is recorded too, never a log line alone', async () => {
+    const d = fakeDocker({ imagePresent: false });
+    (d.client as unknown as { pull: unknown }).pull = (_t: string, cb: (e: Error) => void) => cb(new Error('pull access denied'));
+    expect(await ensureCertManager(d.client)).toEqual({ action: 'drift', reason: expect.stringMatching(/pull access denied/) });
+    expect(drift).toEqual([expect.stringMatching(/pull access denied/)]);
+  });
+  it('APP_VERSION is no spec setting: a per-release value never churns the hash', () => {
+    const a = buildCertManagerSpec(self({ env: { ...self().env, APP_VERSION: '2.0.0' } }));
+    const b = buildCertManagerSpec(self({ env: { ...self().env, APP_VERSION: '3.0.0' } }));
+    expect([a.Labels![SPEC_LABEL] === b.Labels![SPEC_LABEL], a.Env!.some((e) => e.startsWith('APP_VERSION='))]).toEqual([true, false]);
   });
   it('CERT_ENGINE=local (the engine in the API) → never provisioned', async () => {
     process.env.CERT_ENGINE = 'local';
