@@ -12,6 +12,7 @@ import StatCard from './dashboard/StatCard';
 import WafStatTile from './dashboard/WafStatTile';
 import OnboardingPanel from '../onboarding/OnboardingPanel';
 import QuickActionsCard from './dashboard/QuickActionsCard';
+import CertEngineAlert from '../components/certManager/CertEngineAlert';
 import {
   ServerStackIcon,
   GlobeAltIcon,
@@ -59,6 +60,8 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold text-content-primary">{t('dashboard:title')}</h1>
         <p className="text-content-secondary mt-1">{t('dashboard:subtitle')}</p>
       </div>
+      {/* The certificate engine in trouble: here, not only under Settings (nothing when all is well) */}
+      <CertEngineAlert />
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-8">

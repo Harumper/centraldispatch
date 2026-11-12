@@ -525,7 +525,13 @@
     "active": "Actif",
     "inert": "Inerte (émetteur coupé)",
     "down": "Arrêté",
-    "drift": "Le conteneur cd-certs ne correspond plus à sa spécification (nouvelle image ou réglages modifiés). Il continue de tourner tel quel jusqu'à sa recréation.",
+    "alert": {
+      "failedTitle": "Moteur de certificats (cd-certs) non aligné sur l'API",
+      "failed": "{{reason}} — il continue de tourner sur sa version précédente (ou ne tourne plus) : c'est elle qui émet et renouvelle les certificats. L'API réessaie à son prochain démarrage ; « Recréer » réessaie maintenant.",
+      "downTitle": "Moteur de certificats (cd-certs) muet",
+      "down": "Aucun battement depuis plus de 90 secondes : aucun certificat n'est émis ni renouvelé tant qu'il est arrêté.",
+      "details": "Réglages du moteur"
+    },
     "recreate": "Recréer",
     "recreated": "cd-certs recréé",
     "recreateFailed": "Échec de la recréation de cd-certs",

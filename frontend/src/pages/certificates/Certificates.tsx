@@ -15,6 +15,7 @@ import { useAuthStore } from '../../stores/authStore';
 import TlsDomains from './TlsDomains';
 import CertInventory from './CertInventory';
 import { certSettingsPath } from '../../lib/settingsSections';
+import CertEngineAlert from '../../components/certManager/CertEngineAlert';
 
 
 type View = 'domains' | 'certificates';
@@ -36,6 +37,7 @@ export default function Certificates() {
   return (
     <ListPage>
       <DataViewHeader title={t('title')} subtitle={t('subtitle')} icon={LockClosedIcon} />
+      <CertEngineAlert />
       <div role="tablist" aria-label={t('house.views')} className="flex flex-wrap gap-2 mb-4" data-testid="tls-views">
         {ALL_VIEWS.map(({ key, icon: Icon }) => (
           <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => choose(key)} data-testid={`tls-view-${key}`}

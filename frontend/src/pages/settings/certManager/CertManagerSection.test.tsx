@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   recreate: vi.fn(async () => ({})),
 }));
 vi.mock('../../../services/api', () => ({ certManagerApi: { getStatus: async () => structuredClone(api.status), recreate: api.recreate }, masterTlsApi: { status: () => new Promise(() => {}) } })); // lot UI-2b: MasterTlsPanel has its own suite
+import { useAuthStore } from '../../../stores/authStore';
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const renderIt = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => ({ client, ...render(<MemoryRouter><QueryClientProvider client={client}><CertManagerSection /></QueryClientProvider></MemoryRouter>) });
@@ -32,10 +33,13 @@ describe('CertManagerSection (lot CM)', () => {
     expect(screen.getByTestId('stat-managed')).toHaveTextContent('1/1');
     expect(screen.getByTestId('stat-failing')).toHaveAttribute('href', '/certificates?state=FAILING');
   });
-  it('a reported drift offers the explicit recreate; a silent cert-manager shows Down', async () => {
-    api.status.state.driftReason = 'differs';
+  it('a recorded failure shows the shared engine alert with its reason and the explicit recreate; a silent cert-manager shows Down', async () => {
+    useAuthStore.setState({ user: { id: 'u', role: 'ADMIN', permissions: ['settings:read', 'settings:write'] } as never });
+    api.status.state.driftReason = 'cd-certs not brought in line with the API: Conflict';
     const first = renderIt();
-    await userEvent.click(await screen.findByRole('button', { name: 'Recreate' }));
+    expect(await screen.findByTestId('cert-engine-alert-detail')).toHaveTextContent(/Conflict/);
+    expect(screen.queryByRole('link', { name: /Engine settings/ })).toBeNull(); // already in the engine settings
+    await userEvent.click(screen.getByRole('button', { name: 'Recreate' }));
     expect(api.recreate).toHaveBeenCalled();
     first.unmount();
     api.status.alive = false;

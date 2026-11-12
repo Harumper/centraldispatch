@@ -525,7 +525,13 @@
     "active": "Active",
     "inert": "Inert (issuer off)",
     "down": "Down",
-    "drift": "The cd-certs container no longer matches its spec (new image or changed settings). It keeps running as is until it is recreated.",
+    "alert": {
+      "failedTitle": "Certificate engine (cd-certs) not in line with the API",
+      "failed": "{{reason}} — it keeps running its previous version (or none), so certificates are issued and renewed by that version. The API retries at its next start; Recreate retries now.",
+      "downTitle": "Certificate engine (cd-certs) not responding",
+      "down": "No heartbeat for over 90 seconds: certificates are neither issued nor renewed while it is down.",
+      "details": "Engine settings"
+    },
     "recreate": "Recreate",
     "recreated": "cd-certs recreated",
     "recreateFailed": "Recreating cd-certs failed",
