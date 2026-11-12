@@ -172,11 +172,14 @@ The API applies the pending database migrations when it starts (`prisma migrate 
 containers run the API's image **without being managed by compose's `up`** — after a migration that
 drops or renames a column, a container left on the old image fails on it:
 
-- **`cd-certs`** (the certificate engine) is created by the **API**, not by compose. At its start the
-  API recreates it when only its image differs (log `[CertManager] cd-certs runs another image than the
-  API … recreating it`). When its settings changed too, the API only reports it: **Settings →
-  Certificates → Cert-manager** shows the drift — click **Recreate** (administrator). Check after each
-  deployment that `docker inspect -f '{{.Image}}' cd-certs` and `traefik-manager-api` give the same
+- **`cd-certs`** (the certificate engine) is created by the **API**, not by compose, and **follows it
+  automatically**: at each start the API recreates it whenever it differs from the API — a new image,
+  changed settings, or both — the new container started before the old one is removed (log
+  `[CertManager] cd-certs lags the API (…) — recreating it on the API's current spec`). If that fails
+  (pull, Docker, a name conflict), the failure is shown on the **dashboard** and the **TLS / SSL** page —
+  a red « Certificate engine (cd-certs) not in line with the API » alert with its reason and a
+  **Recreate** button (administrator); the API also retries at its next start. To verify (no longer a
+  required step), `docker inspect -f '{{.Image}}' cd-certs` and `traefik-manager-api` give the same
   image id.
 - **The VPN relay (profile `vpn`, Pro)**, if the VPN is enabled: run
   `docker compose -f docker-compose.prod.yml --profile vpn create --force-recreate vpn vpn-enroll`

@@ -504,10 +504,13 @@ Le moteur de certificats quitte le processus API : conteneur **`cd-certs`** (ima
 `‹master›-errors`, sans ses deux pièges :
 - **image d'abord** (tirée si absente) avant de toucher un conteneur ; jamais de suppression avant que
   le remplaçant puisse être créé ;
-- **dérive signalée, jamais corrigée automatiquement** (empreinte de spec ≠ : nouvelle image, réglage
-  changé) — `CertManagerState.driftReason`, UI, `certsMaster status` ; le geste explicite
-  (`certsMaster cert-manager-recreate` ou bouton UI) démarre le nouveau conteneur **avant** de retirer
-  l'ancien, puis le renomme.
+- **dérive corrigée au démarrage de l'API** (empreinte de spec ≠ : nouvelle image, réglage changé, ou les
+  deux — tous dérivés du conteneur API) par le même geste que `certsMaster cert-manager-recreate` / le
+  bouton UI : le nouveau conteneur démarre **avant** que l'ancien soit retiré, puis il est renommé ; un
+  `cd-certs-next` résiduel est retiré d'abord. Un **échec** est enregistré (`CertManagerState.driftReason`)
+  et affiché sur le tableau de bord et la page TLS / SSL. *(Historique : à l'origine la dérive n'était que
+  signalée ; le lot de nuit 4 recréait la seule dérive d'image « pure » — une release qui changeait le
+  gabarit de la spec laissait `cd-certs` sur l'ancienne image, cas réel au déploiement 3.0.0.)*
 
 Ce qu'il fait (le **renouveleur unique** — le verrou C1 reste, défense en profondeur) : planificateur
 03:17 + rattrapage 15 min, jobs, HTTP-01 (`:3100`, alias `cd-certs` sur `cd-acme-*` : le routeur `:80`

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **`cd-certs` follows the API on every deployment**: at start the API recreates the certificate engine whenever it differs from the API — image, settings or both (all derive from the API's container) — instead of recreating a pure image change only: a release that changed the engine's spec template left `cd-certs` on the previous image, merely reported (seen deploying 3.0.0). A leftover `cd-certs-next` from an interrupted recreate is removed first; `APP_VERSION` no longer enters the spec.
+- **A certificate engine in trouble is visible**: a failure to bring `cd-certs` in line with the API (pull, Docker, name conflict) is recorded — it used to be a log line only — and, like an engine without heartbeat, shown as an alert on the dashboard and the TLS / SSL page with its reason and a **Recreate** button, not only under Settings.
+
 ## [3.0.0] - 2026-11-11
 
 **Breaking release** — the backend certificate agent, multi-host Master HA, backend TLS termination (passthrough) and per-domain direct issuance are removed (see *Removed*), with database migrations that drop their tables and columns. Before upgrading, read [Upgrading](docs/installation.md#upgrading-read-before-each-deployment): the API applies the migrations at start, and `cd-certs` and the `vpn` profile containers must run the new image.
