@@ -247,6 +247,11 @@ build-images:
         echo "$name image built, pushed and verified"
       }
 
+      # The AGPL text (root LICENSE) is outside both build contexts: copied in for the build — each Dockerfile.prod
+      # COPYs it, so a build without it fails instead of shipping the AGPL core without its license.
+      cp LICENSE backend/LICENSE
+      cp LICENSE frontend/LICENSE
+
       build_and_push api backend/Dockerfile.prod ./backend
       build_and_push ui  frontend/Dockerfile.prod ./frontend
 

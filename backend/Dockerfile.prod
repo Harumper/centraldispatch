@@ -76,6 +76,9 @@ COPY . .
 RUN mkdir -p /app/backups /app/data && chown 2000:2000 /app/backups /app/data
 # License texts at a fixed place (src/ee/LICENSE is also under /app/src when the Pro modules are present).
 RUN mkdir -p /usr/share/licenses/centraldispatch && if [ -f src/ee/LICENSE ]; then cp src/ee/LICENSE /usr/share/licenses/centraldispatch/LICENSE.ee; fi
+# The AGPL text of the core: the root LICENSE, copied into this context by the CI (build-images) — required, the build
+# fails without it rather than ship the AGPL core without its license.
+COPY LICENSE /usr/share/licenses/centraldispatch/LICENSE
 
 # Copy entrypoint script
 COPY docker-entrypoint.sh /usr/local/bin/

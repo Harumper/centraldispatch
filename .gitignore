@@ -9,6 +9,10 @@ build/
 .next/
 backend/dist/
 
+# The root LICENSE copied into each build context by the CI (build-images) — never committed there
+/backend/LICENSE
+/frontend/LICENSE
+
 # Vite cache
 frontend/.vite/
 
