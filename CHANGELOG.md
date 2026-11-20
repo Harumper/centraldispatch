@@ -6,11 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Fixed
-- **`cd-certs` follows the API on every deployment**: at start the API recreates the certificate engine whenever it differs from the API — image, settings or both (all derive from the API's container) — instead of recreating a pure image change only: a release that changed the engine's spec template left `cd-certs` on the previous image, merely reported (seen deploying 3.0.0). A leftover `cd-certs-next` from an interrupted recreate is removed first; `APP_VERSION` no longer enters the spec.
-- **A certificate engine in trouble is visible**: a failure to bring `cd-certs` in line with the API (pull, Docker, name conflict) is recorded — it used to be a log line only — and, like an engine without heartbeat, shown as an alert on the dashboard and the TLS / SSL page with its reason and a **Recreate** button, not only under Settings.
-
-## [3.0.0] - 2026-11-11
+## [3.0.0] - 2026-11-20
 
 **Breaking release** — the backend certificate agent, multi-host Master HA, backend TLS termination (passthrough) and per-domain direct issuance are removed (see *Removed*), with database migrations that drop their tables and columns. Before upgrading, read [Upgrading](docs/installation.md#upgrading-read-before-each-deployment): the API applies the migrations at start, and `cd-certs` and the `vpn` profile containers must run the new image.
 
@@ -33,6 +29,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **WAF per domain**: each domain has its own WAF (on/off, mode, paranoia level, path exclusions), applied by host in its dispatcher's single WAF container, which now follows the domains (created with the first protected one, removed with the last). Domains without WAF go straight to the dispatcher. A new domain WAF starts in detection mode at level 1; existing ones inherited their dispatcher's settings unchanged (migration). The dispatcher-level WAF settings API answers 409 `WAF_PER_DOMAIN`. The WAF is managed on the dispatcher's WAF page (Domains tab: one editable row per domain); the domain page only shows its WAF status and links there.
 
 ### Fixed
+- **`cd-certs` follows the API on every deployment**: at start the API recreates the certificate engine whenever it differs from the API — image, settings or both (all derive from the API's container) — instead of recreating a pure image change only: a release that changed the engine's spec template left `cd-certs` on the previous image, merely reported (seen deploying 3.0.0). A leftover `cd-certs-next` from an interrupted recreate is removed first; `APP_VERSION` no longer enters the spec.
+- **A certificate engine in trouble is visible**: a failure to bring `cd-certs` in line with the API (pull, Docker, name conflict) is recorded — it used to be a log line only — and, like an engine without heartbeat, shown as an alert on the dashboard and the TLS / SSL page with its reason and a **Recreate** button, not only under Settings.
+- **Upgrading notes**: [Upgrading](docs/installation.md#upgrading-read-before-each-deployment) says `cd-certs` follows the API by itself — `docker inspect` is a check, not a step — and what to do when the alert shows.
+- **The AGPL license text ships in the images**: the `api` and `ui` images carried only the Pro modules' license (`LICENSE.ee`); the root `LICENSE` (AGPL-3.0-or-later) is now beside it in `/usr/share/licenses/centraldispatch/`, and an image build without it fails.
 - **WAF updates were impossible**: the image is now the upstream OWASP CRS image pinned by digest (no floating tag, no custom build); the WAF page shows the CRS / ModSecurity versions and its Update action recreates the container on the pinned image (pull first — a failed pull never removes the running WAF). The CI no longer runs a `docker restart` that changed nothing
 - **No silent neutralizations**: enabling a WAF on a dispatcher that terminates domains itself, reassigning a dispatcher-terminated domain to an ineligible instance, or a CENTRAL custody without a dispatcher termination are now refused (a data migration cleans up existing inconsistent rows)
 - **An unreachable host is not a certificate problem**: the certificate sweep records `UNREACHABLE` apart from TLS errors, the dashboard counts it separately with its cause, and an outage never sends certificate alerts
