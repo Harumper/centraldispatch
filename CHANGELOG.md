@@ -42,6 +42,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Backend certificate agent (`cd-agent`) and multi-host Master HA** (Pro): no agent installs certificates on backends any more, and no standby host mirrors a Master from another machine. One-machine Master HA (replicas behind the HAProxy edge) is unchanged. Gone with them: the `/api/agent` API and the agent's mTLS port (4245), the standby hosts' revocation, the `AGENT_*` settings, the `agent_releases` volume and the Go code and CI jobs. Their database tables (`agent_deployments`, `agent_registrations`, `agent_pki`, `ha_standby_hosts`) are dropped by migration `20261115000000_drop_agent_tables`; the machine identities and their perimeters (`CertConsumer`, `CertConsumerDomain`, empty, without any reader) follow in `20261118000000_drop_cert_consumers` — the `consumerId` columns of the certificate tables stay.
 - **Backend TLS termination (passthrough)**: CentralDispatch ends the public TLS at the Master or at the Dispatcher, nowhere else — the « Backend » target of the domain's termination goes (UI, `/api/domains/:id/passthrough`, its guard and its SNI generation), and the `Route.tlsPassthrough` column is dropped by migration `20261116000000_drop_route_tls_passthrough`. The generated configuration of Master- and Dispatcher-terminated domains is unchanged. **Direct issuance** goes too: every DNS-01 certificate is issued through the hub credential (CNAME delegation for a zone outside its account); the per-domain `Domain.acmeCredentialId` column is dropped by migration `20261117000000_drop_domain_acme_credential`, which refuses to run while a domain still carries its own credential.
 
+### Security
+- **`effect` 3.22.5** (GHSA-7589-6fvf-x4pw, high — ReDoS in `Schema.TemplateLiteral`): pulled in by Prisma's `@prisma/config`, which pins 3.20.0 even in its latest release; forced by an npm override until Prisma moves.
+
 ---
 
 ## [2.1.0] - 2026-04-13
