@@ -470,7 +470,7 @@ publish-github:
   variables:
     GIT_DEPTH: 0  # a shallow clone cannot be pushed to another remote
   script:
-    - git push --force "https://harumper:${GITHUB_PUSH_TOKEN}@github.com/Harumper/centraldispatch.git" "HEAD:refs/heads/main"
+    - git push --force "https://harumper:${GITHUB_PUSH_TOKEN}@github.com/Harumper/centraldispatch.git" "HEAD:refs/heads/master"
   rules:
     - if: '$CI_COMMIT_BRANCH == "master"'
       when: manual
