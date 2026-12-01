@@ -35,7 +35,6 @@ audit:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/' # a release tag: tests gate its images too
 
 # ===========================================
 # Lint + Typecheck Gate (blocking)
@@ -63,7 +62,6 @@ lint:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/' # a release tag: tests gate its images too
 
 # ===========================================
 # Unit tests (blocking)
@@ -110,7 +108,6 @@ lint:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/' # a release tag: tests gate its images too
 
 unit-tests:
   extends: .unit-tests-base
@@ -177,25 +174,13 @@ build-images:
     # that list is where "blob unknown to registry" showed up on ui:latest. One target
     # server, one architecture: no multi-arch, no attestation list.
     BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
-    # Public registry (users `docker compose pull` from it). Pushed only when the masked
-    # CI variable GHCR_TOKEN (GitHub PAT, scope write:packages) is set. One full build: the
-    # images carry the core (AGPL) AND the Pro modules (ee/, CentralDispatch Commercial
-    # License, free under its threshold) — the license texts ship inside each image.
-    GHCR_IMAGE: ghcr.io/harumper/centraldispatch
+    # The public registry (ghcr.io) is NOT pushed from here: the manual job publish-ghcr releases these
+    # very images there. One full build: the images carry the core (AGPL) AND the Pro modules (ee/,
+    # CentralDispatch Commercial License, free under its threshold) — the license texts ship inside each image.
   before_script:
     - docker version
     - docker info
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - |
-      if [ -n "${GHCR_TOKEN:-}" ]; then
-        echo "$GHCR_TOKEN" | docker login ghcr.io -u harumper --password-stdin
-      elif [ -n "${CI_COMMIT_TAG:-}" ]; then
-        # A release without its public image is not a release: fail loudly, never a green skip. GHCR_TOKEN is
-        # usually a PROTECTED variable — it reaches a tag pipeline only if the tag is protected (v*).
-        echo "FATAL: release tag $CI_COMMIT_TAG but GHCR_TOKEN not set (protect the v* tags?)"; exit 1
-      else
-        echo "WARNING: GHCR_TOKEN not set — images will NOT be published to $GHCR_IMAGE (public registry)"
-      fi
   script:
     # One shell block, strict mode: ANY failing command (build, push, verification) ends
     # the job with a non-zero exit. Before, each `docker push X && echo pushed` line let a
@@ -224,11 +209,12 @@ build-images:
         return 1
       }
 
-      # Tags: the commit, latest, and on a release tag the version (v3.0.0 → 3.0.0). Registries: the private one,
-      # and ghcr.io when GHCR_TOKEN is set (a release without it already failed in before_script).
-      VERSION="${CI_COMMIT_TAG:-}"; VERSION="${VERSION#v}"
-      TAGS="$CI_COMMIT_SHORT_SHA latest${VERSION:+ $VERSION}"
-      REGISTRIES="$CI_REGISTRY_IMAGE${GHCR_TOKEN:+ $GHCR_IMAGE}"
+      # Private registry only: the commit and latest (trunk-based — a git tag runs no pipeline; the immutable
+      # :<version> images live on ghcr.io, released by publish-ghcr). The version LABEL is the code's —
+      # backend/package.json — on every build, so the image publish-ghcr re-tags as :<version> says the same.
+      VERSION=$(sed -n 's/^  "version": "\([^"]*\)",*$/\1/p' backend/package.json | head -n 1)
+      TAGS="$CI_COMMIT_SHORT_SHA latest"
+      REGISTRIES="$CI_REGISTRY_IMAGE"
 
       build_and_push() {
         name="$1"; dockerfile="$2"; context="$3"
@@ -262,7 +248,6 @@ build-images:
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
-    - if: '$CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/' # release: :<version> on both registries
 
 # ===========================================
 # Deploy Development
@@ -438,6 +423,35 @@ notify-failure:
     - if: '$CI_COMMIT_BRANCH == "master"'
     - if: '$CI_COMMIT_BRANCH == "develop"'
   when: on_failure
+
+# ===========================================
+# Release to ghcr.io — MANUAL
+# ===========================================
+# One deliberate click on a master pipeline publishes THIS pipeline's api and ui images (built by
+# build-images, pulled from the private registry by commit, re-tagged — not rebuilt) as
+# :<backend/package.json version> and :latest. A version already on ghcr.io is never overwritten:
+# re-clicking without a version bump moves :latest only. cd-certs and vpn-enroll run the api image.
+# GHCR_TOKEN: GitHub PAT, scopes write:packages (implies read), masked + protected. Logic: ci/publish-ghcr.sh.
+publish-ghcr:
+  stage: deploy
+  image: docker:24.0
+  variables:
+    DOCKER_HOST: unix:///var/run/docker.sock
+    DOCKER_TLS_CERTDIR: ""
+    GHCR_IMAGE: ghcr.io/harumper/centraldispatch
+  needs: [build-images]
+  before_script:
+    - '[ -n "${GHCR_TOKEN:-}" ] || { echo "FATAL: GHCR_TOKEN not set — nothing can be released"; exit 1; }'
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - echo "$GHCR_TOKEN" | docker login ghcr.io -u harumper --password-stdin
+  script:
+    - sh ci/publish-ghcr.sh "$CI_REGISTRY_IMAGE" "$GHCR_IMAGE" "$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: manual
+  allow_failure: true
 
 # ===========================================
 # Publication to GitHub — MANUAL
