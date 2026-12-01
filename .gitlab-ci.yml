@@ -464,7 +464,9 @@ publish-ghcr:
 # merge them into master on GitLab instead of overwriting. See docs/publishing.md.
 publish-github:
   stage: deploy
-  image: alpine/git
+  image:
+    name: alpine/git
+    entrypoint: [""]  # the image's entrypoint is `git`: the runner's shell script would run as `git sh …`
   variables:
     GIT_DEPTH: 0  # a shallow clone cannot be pushed to another remote
   script:
