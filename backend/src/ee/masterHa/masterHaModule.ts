@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Entry point of the Master HA module (one machine, lot 3 — docs/design/ha-certs.md), loaded by the
+ * Entry point of the Master HA module (one machine, lot 3 — docs/certificate-engine.md), loaded by the
  * core's eeRegistry when this edition carries it. It registers the hooks the core calls at its touch
  * points (ports, static config, deploy, networks, delete, rolling). Inert until enabled by its CLI
  * (masterHaCli.ts): with masterReplicas = 1 every hook behaves as a single Master. Lot UI-4c: its router

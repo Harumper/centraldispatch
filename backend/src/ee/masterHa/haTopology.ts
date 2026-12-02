@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * Master HA, one machine (lot 3, docs/design/ha-certs.md) — the topology, pure:
+ * Master HA, one machine (lot 3, docs/certificate-engine.md) — the topology, pure:
  *  - active only when the Master is STATELESS (masterTlsSource = CD_FILES: no ACME state, every
  *    replica serves the same /certs files) AND masterReplicas ≥ 2 AND the edge subnet is known;
  *  - replica 1 keeps the Master's container name (every existing reference — drift, logs, stats,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
- * The guarded switch of Master HA on one machine (lot 3, docs/design/ha-certs.md). In the API
+ * The guarded switch of Master HA on one machine (lot 3, docs/certificate-engine.md). In the API
  * container: node dist/ee/masterHa/masterHaCli.js <command>   (dev: npx tsx src/ee/masterHa/masterHaCli.ts <command>)
  *   status                    replicas, edge, the edge's view of every replica
  *   enable --replicas N       N ≥ 2. Requires stateless Masters (masterTlsSource = CD_FILES), no UDP

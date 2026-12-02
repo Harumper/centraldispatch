@@ -53,6 +53,7 @@ Master. Full walkthrough (ports, DNS credential, certificates, first domain):
 - [Authentication & users](docs/authentication.md) — local + Keycloak, roles, emergency account, security model
 - [Architecture](docs/architecture.md) — Master/dispatchers, canvas, providers, full feature list
 - [Monitoring](docs/monitoring.md) — Prometheus auto-discovery, live metrics, Globalping
+- [Certificate engine](docs/certificate-engine.md) — `cd-certs`, switching the Master to CentralDispatch's certificates (runbook), Master HA on one machine (Pro)
 - [VPN — remote backends](docs/vpn.md) — optional: backends on machines outside your local network, through a managed Nebula VPN
 - [Delegation — client accounts](docs/delegation.md) — optional: give a client its own containers, and only them
 - [Development](docs/development.md) — dev environment, project structure, API overview

@@ -741,7 +741,7 @@ model AcmeChallengeRecord {
   id           String   @id @default(uuid())
   value        String   @unique   // the ACME DNS-01 key-authorization TXT value
   zone         String
-  // Certificate socle (design ha-certs, lot 1): WHERE the TXT was written, so a crashed run is
+  // Certificate socle (docs/certificate-engine.md, lot 1): WHERE the TXT was written, so a crashed run is
   // purged at the exact name with the right credential. Null = an EXP-02 B2 (single-zone) row.
   fqdn         String?
   credentialId String?
@@ -755,7 +755,7 @@ model AcmeChallengeRecord {
 }
 
 // ===========================================
-// Certificate socle (docs/design/ha-certs.md, lot 1) — CD issues and renews certificates
+// Certificate socle (docs/certificate-engine.md, lot 1) — CD issues and renews certificates
 // ===========================================
 
 /// How a certificate's private key is held: ISOLATED = the consumer generated and keeps it, only
@@ -1120,13 +1120,13 @@ model AppSettings {
   // filters ICMP. PING: ICMP echo, only meaningful when the firewall answers pings.
   globalpingMode      GlobalpingMode @default(HTTP)
 
-  // Certificate socle, lot 2 (docs/design/ha-certs.md): where the Master's certificates come from.
+  // Certificate socle, lot 2 (docs/certificate-engine.md): where the Master's certificates come from.
   // TRAEFIK_ACME (default, historical): its own resolvers + acme.json. CD_FILES: CD issues them and
   // the Master serves files (/certs, tls.yml) — no resolver, no DNS credential, no acme.json.
   // Switched only by the guarded CLI (import + coverage check first), never by a deploy.
   masterTlsSource     MasterTlsSource @default(TRAEFIK_ACME)
 
-  // Master HA, one machine (lot 3, docs/design/ha-certs.md): number of Master replicas behind the
+  // Master HA, one machine (lot 3, docs/certificate-engine.md): number of Master replicas behind the
   // `cd-edge` L4 front (1 = no HA, today's single Master). Only with masterTlsSource = CD_FILES
   // (stateless Masters). The edge network's subnet is the ONLY source trusted for the PROXY
   // protocol on the Masters' entry points. Set by the guarded CLI (masterHa), never by a deploy.

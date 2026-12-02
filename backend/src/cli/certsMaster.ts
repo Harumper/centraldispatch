@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * The guarded switch of the Master to CD's certificates (certificate socle, lot 2 — runbook in
- * docs/design/ha-certs.md). Run inside the API container:
+ * docs/certificate-engine.md). Run inside the API container:
  *   node dist/cli/certsMaster.js <command>      (dev: npx tsx src/cli/certsMaster.ts <command>)
  *   status                         mode, issuer, directory, coverage of the Master's perimeter
  *   import [--from f.json…] [--apply]   import acme*.json WITHOUT re-issuing (dry run by default)
