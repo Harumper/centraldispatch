@@ -57,7 +57,7 @@ Anything marked *roadmap* is not wired yet. Traefik's ACME engine (lego) support
 | Frontend | React 19, TypeScript 6, Vite 8, TailwindCSS 4 |
 | State | Zustand 5, TanStack React Query 5 |
 | Canvas | React Flow 11 |
-| Backend | Node.js 20, Express 5, TypeScript 6 |
+| Backend | Node.js 22, Express 5, TypeScript 6 |
 | ORM | Prisma 7 (PostgreSQL) |
 | Database | PostgreSQL 16 |
 | Auth | Local accounts (scrypt) and/or Keycloak SSO, server-side sessions |

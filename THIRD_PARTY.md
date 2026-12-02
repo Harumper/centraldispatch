@@ -78,7 +78,7 @@ All of the above are permissive licenses compatible with the AGPL, with the foll
 | `postgres:16-alpine` | database | PostgreSQL License (permissive) |
 | `technitium/dns-server` | bundled internal DNS (split-DNS) | GPL-3.0 — a separate service communicating over the network, not linked into CentralDispatch |
 | `tecnativa/docker-socket-proxy` | filtered access to the Docker daemon | Apache-2.0 |
-| `node:20-alpine`, `nginx:alpine` | build and serving base images | MIT / BSD-2-Clause |
+| `node:22-alpine`, `nginx:alpine` | build and serving base images | MIT / BSD-2-Clause |
 | OWASP ModSecurity CRS (WAF, optional) | web application firewall in front of a dispatcher | Apache-2.0 |
 
 Traefik's ACME client (lego) talks to the DNS providers; the provider APIs themselves are
