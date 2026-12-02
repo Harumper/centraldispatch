@@ -42,7 +42,8 @@ services:
   # Backend reaches docker through this proxy instead of the host socket
   # directly. Only the API endpoints needed by dockerode are enabled.
   dockerproxy:
-    image: tecnativa/docker-socket-proxy:latest
+    # Pinned: release v0.5.0 by digest (upstream :latest now follows master builds). Bump tag AND digest together.
+    image: tecnativa/docker-socket-proxy:v0.5.0@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459
     container_name: traefik-manager-docker-proxy
     restart: unless-stopped
     environment:
@@ -203,7 +204,8 @@ services:
   # Technitium DNS Server
   # ===========================================
   dns:
-    image: technitium/dns-server:latest
+    # Pinned: release 15.6.2 by digest. Bump tag AND digest together.
+    image: technitium/dns-server:15.6.2@sha256:eb48ac5c135f4ab936b536f74f853d53e15ab39ef37fdbc9598a089b90d9f245
     container_name: traefik-manager-dns
     restart: unless-stopped
     environment:
