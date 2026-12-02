@@ -59,7 +59,7 @@ Master. Full walkthrough (ports, DNS credential, certificates, first domain):
 - [Development](docs/development.md) — dev environment, project structure, API overview
 - [Database migrations](docs/database-migrations.md) · [DynHost (OVH)](docs/dynhost-ovh.md)
 
-**Providers, honestly:** OVH and Cloudflare are wired (ACME DNS-01 hub or direct, zone
+**Providers, honestly:** OVH and Cloudflare are wired (ACME DNS-01 through the hub, CNAME delegation; zone
 listing; DynHost for OVH); Route53, DigitalOcean and Cloudflare DynHost are roadmap —
 details in [docs/architecture.md](docs/architecture.md#provider-support-honest-status).
 
