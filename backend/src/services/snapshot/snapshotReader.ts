@@ -7,6 +7,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
 import { x as extractTar } from 'tar';
+import { extractionFilter, assertContained } from './archiveGuard.js';
 import type { SnapshotManifest, SnapshotPayload, SnapshotStats } from './types.js';
 import { decryptSnapshotData } from './snapshotCrypto.js';
 
@@ -43,39 +44,17 @@ async function loadDataJson(tmpDir: string, manifest: SnapshotManifest): Promise
   return fs.readFile(path.join(tmpDir, 'data.json'), 'utf-8');
 }
 
-/**
- * Decompression limits (tar-bomb protection). A full-level snapshot rarely
- * exceeds a few MB in memory; 200 MB + 5k entries is well above any legit
- * case but shuts down zip bombs that expand thousands of times their size.
- */
-const MAX_DECOMPRESSED_BYTES = 200 * 1024 * 1024;
-const MAX_ENTRIES = 5000;
-
 async function readArchive(name: string, fullPath: string): Promise<LoadedSnapshot> {
   const tmpDir = path.join(path.dirname(fullPath), `.read-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   await fs.mkdir(tmpDir, { recursive: true });
   try {
-    let totalBytes = 0;
-    let entryCount = 0;
-    await extractTar({
-      file: fullPath,
-      cwd: tmpDir,
-      onentry: entry => {
-        entryCount++;
-        if (entryCount > MAX_ENTRIES) {
-          throw new Error(`Snapshot rejected: too many entries (> ${MAX_ENTRIES})`);
-        }
-        const declared = typeof entry.size === 'number' ? entry.size : 0;
-        totalBytes += declared;
-        if (totalBytes > MAX_DECOMPRESSED_BYTES) {
-          throw new Error(`Snapshot rejected: decompressed size exceeds ${MAX_DECOMPRESSED_BYTES} bytes`);
-        }
-        // Defensive: tar normalizes paths, but refuse absolute / parent-escape just in case.
-        if (path.isAbsolute(entry.path) || entry.path.includes('..')) {
-          throw new Error(`Snapshot rejected: unsafe entry path "${entry.path}"`);
-        }
-      },
-    });
+    // archiveGuard: links, non-regular entries and paths leaving the root are never written (tar `filter`, before
+    // any write); the archive is then rejected as a whole, and the extracted tree re-checked.
+    const root = await fs.realpath(tmpDir);
+    const refusals: string[] = [];
+    await extractTar({ file: fullPath, cwd: root, filter: extractionFilter(root, refusals) });
+    if (refusals.length > 0) throw new Error(`Snapshot rejected: ${refusals[0]}`);
+    await assertContained(root);
     const manifestRaw = await fs.readFile(path.join(tmpDir, 'manifest.json'), 'utf-8');
     const manifest = JSON.parse(manifestRaw) as SnapshotManifest;
     const dataRaw = await loadDataJson(tmpDir, manifest);
