@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle (lot 1) — Cloudflare TXT writes for CD's own DNS-01, symmetric with OVH:
  * create in the right zone, delete BY EXACT VALUE only (quotes ignored), idempotent, the token

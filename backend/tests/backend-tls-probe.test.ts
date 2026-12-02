@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Track 2 brique 2 — the backend TLS probe, against REAL local servers (a throwaway CA + certificate minted
  * with openssl, nothing stored): valid chain for the expected name, invalid against the public roots, a

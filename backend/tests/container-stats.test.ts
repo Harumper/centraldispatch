@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive Lot 2 — live Docker stats per container:
  *  normalisation follows the docker CLI (CPU delta × cpus, memory minus cache, nets summed, blkio read/write);

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Job "update all" : cible transmise au moteur, liste des instances exposée au
  * polling, audit CONTAINER_UPDATE_ALL écrit AVANT le premier recreate (avec la

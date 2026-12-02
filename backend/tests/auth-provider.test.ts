@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Derived authProvider (no column) for every credential combination, the public shape that
  * never carries the hash, and the role rule: a password session gets the DB role only, even

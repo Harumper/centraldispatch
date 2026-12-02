@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Setup P2 — host ports pre-check against EVERY running container (not only our DB instances).
  *  - the listing sees a foreign container on 80, labels our own containers with their instance,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Snapshot round-trip: collector → restore must rebuild Domain, Backend, Service
  * and Route IDENTICAL to the original on every functional field (Json values

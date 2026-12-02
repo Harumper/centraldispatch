@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 5 — the Dispatcher cran in the generated configs (pure): a domain terminated by its
  * Dispatcher is passed through by SNI at the Master (no HTTP router, no certificate there; its :80

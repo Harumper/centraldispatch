@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S1 — check-blocker: TXT presence on the parent label (authoritative NS),
  * non-cascade probe on the authoritative NS AND on public resolvers, reported separately.

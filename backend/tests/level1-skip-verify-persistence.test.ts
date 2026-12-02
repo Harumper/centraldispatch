@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Level-1 backend encryption (https + insecureSkipVerify) — persistence off the
  * form path. Before this fix the flag was silently dropped by snapshot restore

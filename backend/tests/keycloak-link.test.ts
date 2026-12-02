@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot B — Keycloak ↔ local account linking (account-takeover fix).
  * 1 known sub → sign-in; 2 same email + email_verified + never linked → link (role, password,

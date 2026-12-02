@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 3 ACME — check-delegation: authoritative CNAME lookup of `_acme-challenge.<domain>`
  * against the hub zone, with the three shortcuts (local, hub-managed, no hub) and

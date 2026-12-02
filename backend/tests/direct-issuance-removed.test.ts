@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot D3 — « direct issuance » is removed: every domain issues through the hub credential. The check-delegation route
  * always takes the hub path — an `acmeCredentialId` query (a stale front) is ignored, never a provider zone check — and

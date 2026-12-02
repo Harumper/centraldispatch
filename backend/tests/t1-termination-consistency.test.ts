@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Track 1 lot 2 — never "database ≠ reality" in silence. Each combination the generator used to
  * neutralize quietly is now refused (or explicitly normalized) at the door:

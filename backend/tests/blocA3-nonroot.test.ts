@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Bloc A — Étape A3 : instances générées non-root, DEUX régimes par rôle.
  *

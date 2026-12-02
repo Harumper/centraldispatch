@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * G1 — Globalping backend: HTTP by default (any status code = reachable, latency = TCP
  * connect, first byte as fallback, never the total), ICMP ping as an option; per-region

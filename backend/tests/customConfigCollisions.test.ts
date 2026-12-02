@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * custom.yml collision detection — including `http.serversTransports`, where
  * the generator emits the level-1 `insecure-skip-verify` transport. A custom

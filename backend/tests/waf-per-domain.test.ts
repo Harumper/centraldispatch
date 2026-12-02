@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Track 2 brique 4 — the WAF per domain:
  *  - ModSecurity rules per domain, by Host (engine, paranoia, thresholds, path exclusions), a domain configured inside

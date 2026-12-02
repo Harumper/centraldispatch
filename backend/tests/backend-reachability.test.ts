@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** B3 — the periodic host sweep persists reachable / lastCheckedAt / lastError for EVERY backend (not only the one someone clicked). */
 import { describe, it, expect, jest } from '@jest/globals';
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * GHSA-27r3-jxmh-p828 (body-parser < 2.4.0) — a compressed request body followed by trailing bytes could reach the
  * finished decompression stream left piped with no error listener: an uncaught exception, the process down, before any

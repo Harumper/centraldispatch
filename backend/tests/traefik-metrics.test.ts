@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Canvas interactive Lot 3 — Traefik flow metrics read directly from /metrics:
  *  parser (HELP/TYPE skipped, labels incl. escapes, +Inf), per-service summary (totals, classes,

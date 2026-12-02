@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 1 ACME — the cleaned domain form payload must stay accepted by the strict
  * schemas (the dockerNetwork lesson: never remove a form field the schema needs

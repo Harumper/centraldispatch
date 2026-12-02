@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Generator — level-1 backend encryption (https + insecureSkipVerify).
  * Pins the five cases proven during the recon, on an in-memory dispatcher:

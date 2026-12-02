@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Auth hardening, lot A:
  *  1. account status enforced at request time (403 ACCOUNT_INACTIVE) — in

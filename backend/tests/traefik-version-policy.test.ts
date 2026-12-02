@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Setup V1 — Traefik version: up-to-date pinned default + compatibility bound.
  *  - default v3.7.13 (tested, not "latest"), used when neither the setting nor TRAEFIK_IMAGE is set;

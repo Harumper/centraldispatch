@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S2 — (1) `localZone` on GET /domains and GET /domains/:id from the Technitium
  * zone list, false everywhere when Technitium is down; (2) setupLocalDomain points the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot E — une notification par (instance, digest), pas par scan.
  *

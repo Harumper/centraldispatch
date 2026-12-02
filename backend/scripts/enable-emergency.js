@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Enable Emergency Access (Break Glass)
  * Usage: docker exec -it traefik-manager-api node scripts/enable-emergency.js

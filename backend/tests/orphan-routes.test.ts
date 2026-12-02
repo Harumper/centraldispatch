@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Orphan routes — a service's routes must never outlive it nor route to a dead target:
  *  1. schema: Route.serviceId is ON DELETE CASCADE (it was SET NULL);

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * ACME modes — the generated static + dynamic configs of the existing deployment shape
  * must stay byte-identical across the ACME lots for every DNS_WILDCARD domain (the

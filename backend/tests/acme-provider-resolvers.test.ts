@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Multi-provider L2 — per-provider ACME:
  *  - all-OVH setup: static resolvers, env and fingerprint BYTE-IDENTICAL to pre-L2 (non-regression);

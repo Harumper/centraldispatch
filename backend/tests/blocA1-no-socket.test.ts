@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Bloc A — Étape A1 : retrait du socket Docker des instances générées (EXP-01).
  *

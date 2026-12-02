@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Open-core E1-d — Pro migrations live in the common migrations folder (option ii): they must be
  * INERT for a core install (no ee/ code). Each Pro migration may create its own tables and, on a

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * S3 — OIDC state (CSRF): /auth/login issues a random state, stores it in the session and
  * puts it in the authorization URL; the callback REQUIRES it and the library compares it

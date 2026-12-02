@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * DynHost — a recorded lastError must not outlive the next successful check.
  *

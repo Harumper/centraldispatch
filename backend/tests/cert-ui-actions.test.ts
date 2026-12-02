@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot UI-2a — the UI's lifecycle actions go through the SAME guards as the CLI before a job is written
  * (refused at once, with the reason and a code): Let's Encrypt STAGING where production is expected

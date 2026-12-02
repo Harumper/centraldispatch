@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C1 — the blocking fixes of the certificate socle, on fakes:
  *  - an orphan challenge row whose credential is gone / inactive is forgotten (never fatal), a

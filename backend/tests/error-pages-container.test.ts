@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * The « ‹master›-errors » container: hardened code-owned spec (the API's own image, read-only,
  * no capability, non-root, no port), idempotent (kept / started / replaced in place — never

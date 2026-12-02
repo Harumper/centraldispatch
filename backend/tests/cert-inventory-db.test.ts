@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot UI-1 — the certificate inventory against a REAL database (CERTS_DB_URL, throwaway; skipped
  * otherwise): CD's own certificates only (lot D1-back, option ii: a row with consumerId set — a former agent's or

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot B — auto-update opt-in PAR INSTANCE (AND-gate strict).
  *

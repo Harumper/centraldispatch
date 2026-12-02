@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C2 — the handover Master ↔ Dispatcher in the generated configs (pure). Four states of the
  * lab domain (wish / active): M/M steady Master, D/M handed TO the Dispatcher (the Master still

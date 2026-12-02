@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot UI-2b — the Master's TLS source switch and the acme.json import from the UI: the CLI's own code
  * (masterSwitch.ts) and guards, the same texts — Let's Encrypt staging where production is expected

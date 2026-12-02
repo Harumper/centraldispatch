@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 2 ACME — acmeDelegationZone on PUT /settings + enriched GET /settings/acme-status.
  * The zone must belong to the emission credential's OVH account; OVH being

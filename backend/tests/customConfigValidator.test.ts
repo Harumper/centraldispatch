@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * FEAT-CUSTOMCFG — validateCustomDynamicConfig: shape validation of raw Traefik
  * dynamic-config YAML before it is written to custom.yml.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Setup P1 — robust ports at deploy time.
  *  (e) a Created/Exited container whose bindings no longer match the DB is recreated (its old

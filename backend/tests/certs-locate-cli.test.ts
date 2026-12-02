@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot A — the `certsLocate` diagnostic: READ ONLY by default (locate only: no TXT written); one line per
  * name with where the TXT would go and which credential (its name, never a secret); with --write-probe,

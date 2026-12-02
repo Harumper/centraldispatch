@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot A — admin creates local (password) or SSO-only users. Local: temporary password
  * returned ONCE (only its hash stored), must-change, DB-managed role; refused when local auth

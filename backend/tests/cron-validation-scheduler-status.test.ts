@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Mini-lot cron — an impossible cron is refused at the entrance (never stored: stored, it threw from cron.schedule —
  * the auto-backup an unhandled rejection that took the API down and kept it restarting — or a task silently off),

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Topology events (SSE Lot 1): the write filter (topology models, write ops, timestamp-only
  * updates ignored), coalescing, the SSE route (connected comment, topology events, heartbeat,

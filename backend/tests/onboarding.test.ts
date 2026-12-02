@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * T3 — guided tour completion per user: POST /users/me/onboarding-done stamps only the
  * signed-in user's row (a second admin keeps their own tour), idempotent (first date kept).

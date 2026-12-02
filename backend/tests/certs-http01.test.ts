@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle (lot 1) — HTTP-01 served by CD: GET /.well-known/acme-challenge/<token>
  * answers the key authorization of an order CD is running (text/plain), and the same plain 404

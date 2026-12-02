@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot R5 — a Dispatcher's custody is DEDUCED from the certificate mode (custodyByMode.ts), applied by the domain update
  * BEFORE validateTermination / custodyDecision (both untouched): DNS_WILDCARD → CENTRAL (cd-certs issues, its files),

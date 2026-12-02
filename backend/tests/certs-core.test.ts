@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle (lot 1) — the pure parts: name sets, where a DNS-01 TXT goes (hub /
  * CNAME delegation), the issuance ORDER (locate everything before writing, cleanup on success

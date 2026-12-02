@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Open-core E1-b — the core side of the delegation gate: a CLIENT session is handed to the
  * delegation module's gate when it is loaded; with the flag off, or the module absent from

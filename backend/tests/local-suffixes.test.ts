@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** Split-DNS S6 — dnsLocalSuffixes is wired: dnsService.isLocalDomain reads the setting (default = historical constant), live-updated. */
 import { describe, it, expect, jest } from '@jest/globals';
 

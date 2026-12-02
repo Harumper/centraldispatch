@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Instance create/update schemas — pinned on the REAL ContainerNew / InstanceDetail
  * payloads. `dockerNetwork` was removed from the forms (vestigial since A2) and a

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Branded error pages — the page (self-contained, status injected), its server, the generated
  * config (Master catch-all far below every router, never ACME, no certResolver; 5xx only on the

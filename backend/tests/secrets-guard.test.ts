@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot D2 (5c) — DNS_ADMIN_PASSWORD joins the startup secret guard: production
  * refuses to boot when it is missing or a known weak value ('admin'), dev warns.

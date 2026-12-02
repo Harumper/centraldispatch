@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * PathPrefix allowlist regex — pinned after the lint cleanup moved the `-` to
  * the end of the character class (`[A-Za-z0-9/_.~%-]`). Unescaping `\-` in place

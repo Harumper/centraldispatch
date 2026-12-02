@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — cross-generator INVARIANT: for the SAME instance object,
  *   "staticConfigGenerator emits a certResolver"  ===  "composeGenerator injects OVH_*"

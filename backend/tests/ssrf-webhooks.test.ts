@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * S3 — SSRF guard on admin-set webhook URLs: loopback, link-local and cloud-metadata
  * targets are refused (even as an admin mistake), ordinary hosts pass, and the Discord

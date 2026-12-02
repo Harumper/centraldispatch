@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * U2 — dependency-aware deletion, one 409 shape ({ code: 'HAS_DEPENDENCIES', dependencies }):
  *  - instance with domains or children → refused (used to detach the domains silently);

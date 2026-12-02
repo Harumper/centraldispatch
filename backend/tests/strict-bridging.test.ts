@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Track 2 brique 3 — real strict bridging:
  *  - the generator emits a NAMED transport per service (serverName decoupled from the host + the trust anchor

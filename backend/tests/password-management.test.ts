@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Password management (Lot 2): self-change (current password verified, strength rules,
  * other sessions revoked), admin reset (temporary password returned once, target sessions

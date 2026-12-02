@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C3 (core parts, fakes): a certificate belongs to its holder — saveIssued keys it by owner (a
  * consumer's never overwrites CD's, nor another's); lot E4: the daily renewal renews CD's own rows only — a

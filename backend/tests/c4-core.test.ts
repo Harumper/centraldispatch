@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C4 (core): a content router always outranks the error-page catch-all (-1000) — the schema
  * refuses -1000 and a stored -1000 is generated at -999.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Setup P1 — robust ports.
  *  (a) a parentless instance is created WITH real web/websecure entry points on its ports;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Progress SSE (recreate/update): the server sends an explicit `end` event before closing (a
  * plain close is an `error` for EventSource — the cause of the false "Connection lost"), replays

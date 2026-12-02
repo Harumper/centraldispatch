@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot B+C — a coherent Master TLS source switch:
  *  C: the static drift reads the settings FRESH — after a switch to CD_FILES (written straight to the

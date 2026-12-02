@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C2 — the handover orchestration (fakes for the database and the container ops, REAL acme.json
  * files): to the Dispatcher — recreated first when its static needs it, then nothing until it HOLDS

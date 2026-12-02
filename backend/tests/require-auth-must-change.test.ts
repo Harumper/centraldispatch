@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Must-change-password is enforced by the server (Lot 4b): with a temporary password, every
  * protected call answers 403 PASSWORD_CHANGE_REQUIRED except POST /api/users/me/password.

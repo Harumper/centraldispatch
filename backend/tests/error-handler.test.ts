@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * S2 — unexpected 500s answer a GENERIC message outside dev: err.message (paths, hosts,
  * library internals) stays in the server logs. Errors thrown with an explicit 4xx status

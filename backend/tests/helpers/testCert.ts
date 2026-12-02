@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * A self-signed test certificate (public part only — no private key is committed), with FIXED
  * dates so the store's parsing is checked against known values. SANs: a.example.test, *.a.example.test.

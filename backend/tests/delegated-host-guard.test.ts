@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Delegation hardening (recon 24/10) — the perimeter guard compared host TEXT only: a name resolving to another perimeter's
  * VPN machine (`10.88.0.5.nip.io`), another case (`NAS.lan`), an EDITED backend host or a TCP route's `host:port`

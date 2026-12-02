@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle, lot 2 — against a REAL database (CERTS_DB_URL, throwaway; skipped otherwise):
  * the acme.json import is a dry run by default, stores CENTRAL rows with a decryptable key when

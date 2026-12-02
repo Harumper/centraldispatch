@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C2-fiab — the guards (fakes for the database):
  *  - CENTRAL + HTTP_PER_HOST refused (the challenge would reach the Dispatcher, not CD);

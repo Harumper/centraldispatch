@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 🔴 Restore on a FRESH database. Before: parentId/traefikId were reinjected
  * with the source DB's UUIDs → FK violation → restore aborted mid-way, no

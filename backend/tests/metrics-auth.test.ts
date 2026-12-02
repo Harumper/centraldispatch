@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * /metrics and /prometheus-sd were anonymous and mounted before the rate
  * limiter. They are now gated by metricsAuth, fail-closed:

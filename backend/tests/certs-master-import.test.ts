@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle, lot 2 — reading Traefik's acme.json files for the import WITHOUT re-issuance
  * (pure): names from the certificate's SAN (not the stored `domain`), the ACME directory from the

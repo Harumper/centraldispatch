@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Robustness lot — generation-level proofs:
  *  - dashboard: api.insecure only with a dashboardPort, and that port is

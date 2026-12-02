@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot A1 — per-domain cert mode guards on the domain routes:
  *  - create: a local-suffix name asking HTTP_PER_HOST is stored DNS_WILDCARD (+ warning);

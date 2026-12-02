@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot CM — the cd-certs container, provisioned by the API without the error-pages traps:
  *  - spec (pure): the API's image, CD_ROLE, only the env it needs (no session secret), the instances

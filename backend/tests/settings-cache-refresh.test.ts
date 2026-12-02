@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Settings cache — PATCH /settings/acme-email used to write the DB without refreshing the
  * (TTL-less) cache read by ~22 places: the old email stuck until an API restart. Real

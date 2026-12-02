@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C5 — every real-database suite (one that reads CERTS_DB_URL or DELEGATION_DB_URL) is declared
  * with describeRealDb: it then never runs at the same time as another one on the same database (the

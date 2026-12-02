@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C — usable admins (ACTIVE ADMIN, not break-glass, with a login method valid under the
  * CURRENT flags). The last-admin guards count them, so a SSO-only admin with Keycloak off

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Part C — the seeded dev administrator, REAL database (CERTS_DB_URL; skipped otherwise): refused outside
  * NODE_ENV=development (nothing written); in development a real local account that signs in through the

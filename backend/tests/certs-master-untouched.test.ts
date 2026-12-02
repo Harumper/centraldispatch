@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle (lot 1) — ZERO impact on the Master: with the issuer flag off (the default)
  * no renewal job is scheduled; with it on, only the renewal job appears. The Master's static

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot S2 — a COMPLETE instance survives snapshot → restore on a fresh DB:
  * every functional field (WAF mode/level/port/exclusions, custom config,

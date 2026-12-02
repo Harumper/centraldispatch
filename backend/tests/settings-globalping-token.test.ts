@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * G1 — the Globalping token never leaves the API: stored ENCRYPTED on PUT, and every
  * settings response (GET and PUT echo) replaces it with globalpingTokenSet.

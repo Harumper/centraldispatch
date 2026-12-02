@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-CentralDispatch-Commercial
 /**
  * Lot UI-4c — the Master HA state over HTTP (read only) and the explicit edge recreate: HA off → the
  * state says so and the edge's admin socket is never asked; on → per Master its edge (state, drift),

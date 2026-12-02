@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Track 1 lot 2-bis — insecureSkipVerify only acts on https backends. With none, it is never stored true:
  * normalized to false on save (and after a junction change), an explicit `true` refused (400). With AT LEAST

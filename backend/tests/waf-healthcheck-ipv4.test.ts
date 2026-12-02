@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * WAF health check: the image probes http://localhost:$PORT/healthz, but
  * localhost resolves to [::1] there while nginx listens on IPv4 only → every

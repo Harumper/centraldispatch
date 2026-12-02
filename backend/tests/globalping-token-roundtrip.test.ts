@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * 401 fix — the REAL encryption round trip: a Globalping token saved through the settings
  * route comes back byte-identical after encrypt → decrypt (no residue, no double pass),

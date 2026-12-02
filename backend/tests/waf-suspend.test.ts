@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * WAF lot A — suspend / reactivate a Dispatcher's WAF:
  *  - suspended, the generated rules put EVERY domain DetectionOnly (BLOCK ones included), said in the file;

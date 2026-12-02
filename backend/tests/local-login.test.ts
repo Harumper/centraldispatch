@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Local login (Lot 1): identical 401 for unknown email and wrong password (both burn one
  * scrypt verification), DB-backed lockout every 5 failures with a doubling duration,

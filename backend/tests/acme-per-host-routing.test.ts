@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot A3 — routers follow the domain's certMode:
  *  - HTTP_PER_HOST child domain → one router per known host (root + each active route's

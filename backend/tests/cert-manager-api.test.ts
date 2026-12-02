@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot CM — what remains in the API process:
  *  - initScheduler schedules NO certificate job (renewal, missing) when the engine is the

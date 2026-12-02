@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 enable_traefik_metrics.py — active les métriques Prometheus de Traefik (data plane)
 sur les instances gérées par CentralDispatch, instance par instance.

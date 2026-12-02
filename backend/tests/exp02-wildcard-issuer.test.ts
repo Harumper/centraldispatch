@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME / EXP02-EMITTER — pure orchestration of the DNS-01 issuance.
  * B2: an order can carry MULTIPLE authorizations (wildcard + apex) → several TXT

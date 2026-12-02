@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Multi-provider L1 — DnsCredential: Zod per provider (OVH needs its 3 keys, Cloudflare its scoped
  * token, foreign fields rejected, legacy body = OVH), routes (create encrypts and never returns a

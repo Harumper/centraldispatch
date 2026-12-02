@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S4 — scheduled surveillance of localZone domains.
  *  TXT ok → OK ; TXT vanished → TXT_MISSING + ONE notification (not per run) ; public cascade → CASCADE_LEAK ;

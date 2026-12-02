@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C2 — a real certificate chain for the tests: a CA root (the trust anchor a test installs with
  * CERTS_ACME_CA_FILE) and a leaf it signs for `names`; or a self-signed leaf (what must be refused).

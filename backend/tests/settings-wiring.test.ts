@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** A2 — formerly dead settings are now read: log/service retention (cleanup job) and emergency access duration. */
 import { describe, it, expect, jest } from '@jest/globals';
 

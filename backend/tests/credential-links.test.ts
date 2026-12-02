@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Phantom credential links — Domain.dnsCredentialId is only read by a DynHost in OVH_API
  * mode. The DynHost handlers must not leave a link behind:

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Release to the public registry (ghcr.io) — run by the MANUAL job publish-ghcr on master.
 # The version is backend/package.json's (frontend/package.json must agree). The images are the ones THIS pipeline
 # built and pushed to the private registry (:<short sha>), pulled and re-tagged — never rebuilt.

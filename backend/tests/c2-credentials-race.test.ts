@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C2 — the credential context a container is created with is the one ITS build loaded, passed
  * explicitly: two deploys in flight (Dispatcher A and B, each with its own broker secret) never hand

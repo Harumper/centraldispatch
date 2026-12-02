@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * WAF lot C — « Remove the WAF » from a Dispatcher: every domain's WAF off, then the NORMAL reconcile (domainWaf)
  * derives the flag (false), routes the Master direct and removes the container; the Master's « recreate required »

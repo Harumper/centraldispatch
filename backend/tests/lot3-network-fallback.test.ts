@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 3 — Commit A : retrait des fallbacks `|| 'traefik_network'` de composeGenerator.
  * `traefik_network` est supprimé en prod → les deux sites doivent cesser de coder

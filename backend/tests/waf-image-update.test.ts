@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Track 1 lot 1 — WAF image pinned by digest, and an update RECREATES the WAF.
  *

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * B4 — recreate action (same image, current config), distinct from Update:
  *  - no digest pre-flight, NO pull; the image must already be local (checked BEFORE any downtime);

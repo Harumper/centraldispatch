@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * K1 — the Keycloak button follows REAL usability, not the flag alone.
  * isKeycloakUsable = KEYCLOAK_ENABLED AND the realm answers OIDC discovery:

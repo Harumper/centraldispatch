@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Drop of the dead `Service.protocol` column — the scheme now lives ONLY on
  * each ServiceBackend junction (`junction.protocol`), which is what the Traefik

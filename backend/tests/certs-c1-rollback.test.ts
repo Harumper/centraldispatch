@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C1 — rollback without a certificate gap. `certsMaster disable` sets TRAEFIK_ACME, but the
  * running Master was created WITHOUT resolvers (files mode): until it is recreated it can only serve

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * GHSA-mrhx-c7xc-m3w5 (zod < 4.6.6) — zod parsed EVERY element of an oversized collection and kept one issue per failing
  * element, even past a .max(): with the 10 MB JSON body, one request could allocate gigabytes (measured on zod 3.25: a

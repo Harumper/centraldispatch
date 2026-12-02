@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Anti session-fixation on both login paths (Keycloak callback, emergency
  * login): the session is regenerated AFTER a successful auth, the user is

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot A2 — static config declares certificate resolvers from the domains' certMode:
  *  - all DNS_WILDCARD (or no domain) → only `letsencrypt` (DNS-01, acme.json), OVH_* injected — as before;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** brandAllErrors goes through the route API's field whitelist on create AND update (never dropped). */
 import { describe, it, expect, jest } from '@jest/globals';
 import express from 'express';

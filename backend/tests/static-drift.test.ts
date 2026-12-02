@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** B4 — static-config drift: creation labels vs desired state, legacy mtime fallback, credential fingerprint. */
 import { describe, it, expect } from '@jest/globals';
 import { evaluateStaticDrift, envFingerprint, hashText, STATIC_HASH_LABEL, ENV_FINGERPRINT_LABEL } from '../src/services/traefik/staticDrift.js';

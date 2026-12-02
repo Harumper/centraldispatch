@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — isAcmeEmitter: the ONE predicate gating both certResolver emission
  * (staticConfigGenerator) and OVH_* env injection (composeGenerator).

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * The generated dynamic config minus the branded error pages (errorPagesConfig.ts): its service,
  * middlewares, catch-all routers, and the middleware appended to routers. Lets the frozen ACME

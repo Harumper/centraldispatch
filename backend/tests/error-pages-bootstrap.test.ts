@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Start-up reconcile of the branded error pages: a Master deployed BEFORE the feature gets its
  * error-page container then its config — without a redeploy of the edge Traefik; an up-to-date

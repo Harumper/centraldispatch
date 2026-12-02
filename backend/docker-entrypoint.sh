@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 set -e
 
 # Containment lot D3 — the API runs as 2000:2000 (Traefik's uid), never as root. This entrypoint alone starts as root:

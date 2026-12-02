@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * First-run setup (Lot 3): status is public and never carries the token; POST /admin needs
  * the install token (403 without / wrong), creates the first admin ONCE in a serialized

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /** V-clarté — emailFrom accepts "Name <address>", the phantom WEBHOOK type is gone, manual user creation defaults useKeycloakRole to true. */
 import { describe, it, expect, jest } from '@jest/globals';
 import express from 'express';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle (lot 1) — against a REAL database (run with CERTS_DB_URL=postgresql://… on a
  * throwaway DB, skipped otherwise): one row per (name set, directory) updated IN PLACE on renewal,

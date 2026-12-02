@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Split-DNS S3 — localZoneNames({ staleOnError }) reuses the last successfully fetched zone
  * list when Technitium errors (config generation must not fail open), while the default

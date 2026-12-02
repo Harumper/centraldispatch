@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Health endpoint test — the only route that works without a database.
  * Tests that the Express app boots and responds correctly.

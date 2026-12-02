@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C5 — the real-database suites (CERTS_DB_URL / DELEGATION_DB_URL, often the SAME throwaway
  * database) never run at the same time: each holds one PostgreSQL advisory lock for its whole life —

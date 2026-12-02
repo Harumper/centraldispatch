@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Config preview must be PURE: it used to call generateConfig, which writes
  * traefik.yml / dynamic files to disk and bumps TraefikConfig.version (Traefik

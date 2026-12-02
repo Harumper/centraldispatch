@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot D2 — local DNS routes:
  *  5b every mutation route is Zod-validated (invalid → 400 naming the field; valid → passes with parsed values);

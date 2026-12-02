@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from '@jest/globals';
 import { hashPassword, verifyPassword, isWeakPassword, passwordRejection, MIN_PASSWORD_LENGTH } from '../src/utils/password.js';
 import * as emergency from '../src/services/emergencyAccess.js';

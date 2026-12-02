@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle, lot 2 — the Master serving CD's certificates as FILES (pure parts):
  * routers `tls: {}` (resolver + domains dropped, other TLS options kept), the ACME :80 router

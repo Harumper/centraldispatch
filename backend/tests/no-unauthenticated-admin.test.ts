@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Part C — there is no unauthenticated administrator path any more: in plain local development
  * (NODE_ENV=development, Keycloak off) a request without a session is a 401 on the protected routes, and

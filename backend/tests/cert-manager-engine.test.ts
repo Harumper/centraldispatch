@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot CM — the engine moved to the cert-manager, on fakes:
  *  - outside the cert-manager, an issuance is an ISSUE job (no ACME port built in the API), its

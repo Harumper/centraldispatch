@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Lot C6 — the real-database suites must RUN in CI, never be skipped in silence. Run at the start of a
 # test job: fails loudly when a database URL its edition needs is unset.
 #   full edition (backend/src/ee present): CERTS_DB_URL AND DELEGATION_DB_URL (the ee suites: BOLA,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * V-fix — (1) the available notification events are DERIVED from the Prisma enum: none missing, the
  * S4 LOCAL_DNS_* ones under "Local DNS"; (2) user emails are lower-cased on manual create and on

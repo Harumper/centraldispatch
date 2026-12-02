@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot UI-1 — /api/cert-manager/certificates over HTTP: filters parsed (comma list of states, a number
  * of days, enums) and refused when invalid; an unknown certificate is a 404; the live TLS probe runs

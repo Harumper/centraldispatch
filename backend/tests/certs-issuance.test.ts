@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Certificate socle (lot 1) — issueAndStore: off without the flag; rate-limited BEFORE the ACME
  * server is reached; every attempt logged (success and failure); a CENTRAL certificate stored

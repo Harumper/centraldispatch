@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C — durcissement du moteur de recreate (updateOperations).
  *

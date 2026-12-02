@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot D1 — DynHost robustness, one test per point:
  *  2  getPublicIp validates with net.isIP: HTML/empty answers are skipped, none valid → error, no push

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Brique 4-ter — a WAF CONFIG change is applied in place (no recreation, no dropped connection), fail-closed:
  *  - the candidate is pre-tested (`nginx -t`) in a THROWAWAY twin of the running WAF (its image, env, network,

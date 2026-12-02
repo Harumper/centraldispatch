@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Rate-limit recalibration (canvas lockout fix): read polling has its own high guard and
  * never consumes the write budget; the strict write budget never touches reads; the

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Bloc A — Étape 1 : invariant A4 (résolution de conteneur par nom EXACT).
  *

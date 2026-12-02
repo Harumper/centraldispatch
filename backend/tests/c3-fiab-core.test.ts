@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C3-fiab, decision 1 (JS): where a domain's TLS ends and who holds its key are ADMIN decisions —
  * an operator (scoped or not) is refused with the reason; an admin passes; an unchanged value (a

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Disable Emergency Access
  * Usage: docker exec -it traefik-manager-api node scripts/disable-emergency.js

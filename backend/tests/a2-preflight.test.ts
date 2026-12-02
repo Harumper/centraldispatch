@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * A2-PREFLIGHT — pure decision core (evaluateTopology / evaluateFlatRemoval).
  * No Docker, no DB: feeds network states as data and asserts the verdict per

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * G3 — edge cases of the dynamic config generation, pinned on the produced
  * YAML structure (all inactive in the current prod config):

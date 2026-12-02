@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EXP02-ACME — lazy ACME account registration (ensureAccount) + at-rest encryption.
  * Fakes for the store + registrar record calls; asserts create-if-absent,

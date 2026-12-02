@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * K2 — Keycloak diagnostic: one clear { status, detail } per point, against a SIMULATED
  * Keycloak. Variables (https, trailing slash, /realms, secret presence only), reachability

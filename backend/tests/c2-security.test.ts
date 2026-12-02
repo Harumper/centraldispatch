@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot C2-séc (core parts):
  *  - the socle's own delegation to `_acme-challenge.<hub zone>` works; lot D2: the brokered variant is gone — a

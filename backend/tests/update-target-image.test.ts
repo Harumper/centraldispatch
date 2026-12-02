@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Finding 2 — the scan and the update pre-flight compared the running image
  * against ITS OWN tag, so after a global image change (AppSettings.traefikImage

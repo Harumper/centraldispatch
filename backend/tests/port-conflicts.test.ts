@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot B — host-port conflicts (single Docker host): published ports mirror composeGenerator
  * (internal dispatchers publish only metrics; entry points replace http/https when present);

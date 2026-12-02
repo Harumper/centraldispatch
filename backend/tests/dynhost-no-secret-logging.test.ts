@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * SÉCU — POST /dynhost/domain/:domainId used to console.log the whole request
  * body (provider username / password / API token in clear text) into the

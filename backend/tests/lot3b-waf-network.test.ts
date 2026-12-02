@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * Lot 3B — Site 3 : le réseau du sidecar WAF est dérivé du dispatcher via
  * controlNetworkName (même source de vérité que le deploy réel = plan.applied),
