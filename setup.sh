@@ -436,5 +436,5 @@ elif [ "$API_READY" = true ]; then
 fi
 echo ""
 echo -e "${GREEN}To view logs:${NC}  ${CYAN}docker compose -f docker-compose.prod.yml logs -f${NC}"
-echo -e "${GREEN}Images:${NC} ':latest' (the newest release). In production, pin a version: ${CYAN}IMAGE_TAG=3.0.0${NC} in .env"
+echo -e "${GREEN}Images:${NC} ':latest' (the newest release). In production, pin a version: ${CYAN}IMAGE_TAG=3.0.1${NC} in .env"
 echo ""

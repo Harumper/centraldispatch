@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-02
+
+Security release — upgrade from 3.0.0 as usual (no migration, no setting).
+
+### Security
+- **Snapshot extraction hardened** (snapshot upload, `backup:write`): an archive is read through a guard that refuses — before anything is written — symbolic and hard links, every non-regular entry (device, FIFO…), absolute paths, `..` segments and any path resolving outside the extraction directory; the extracted tree is then re-checked (no link, every real path inside it). A v3 snapshot only ever holds regular files, so legitimate snapshots are unaffected. An archive hitting the entry or size limit, or carrying an unsafe path, is now rejected instead of leaving the read hanging.
+- **`tar` 8.0.2**: fixes 16 high advisories (extraction escapes through symlinks and hard links, PAX header injection, crashes and resource exhaustion — GHSA-25mm-r35j-6hgm, GHSA-mhqm-9wj8-w7r4 and related); 7.x has no fix.
+- **Node.js 22** base for the images and the CI (Node 20 is end-of-life since April 2026; `tar` 8 requires Node 22).
+
 ## [3.0.0] - 2026-11-20
 
 **Breaking release** — the backend certificate agent, multi-host Master HA, backend TLS termination (passthrough) and per-domain direct issuance are removed (see *Removed*), with database migrations that drop their tables and columns. Before upgrading, read [Upgrading](docs/installation.md#upgrading-read-before-each-deployment): the API applies the migrations at start, and `cd-certs` and the `vpn` profile containers must run the new image.

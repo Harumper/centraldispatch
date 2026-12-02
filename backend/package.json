@@ -1,7 +1,7 @@
 {
   "name": "traefik-manager-backend",
   "license": "(AGPL-3.0-or-later AND LicenseRef-CentralDispatch-Commercial)",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Multi-Traefik instance manager API",
   "main": "src/index.ts",
   "type": "module",

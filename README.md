@@ -31,7 +31,7 @@ bash setup.sh
 <sub>In a hurry (same script, not inspectable first): `curl -fsSL https://raw.githubusercontent.com/Harumper/centraldispatch/HEAD/setup.sh | bash`</sub>
 
 It deploys `:latest` (the newest release). In production, pin a version so an upgrade is
-your decision: set `IMAGE_TAG=3.0.0` in `.env`, then `docker compose -f docker-compose.prod.yml up -d`
+your decision: set `IMAGE_TAG=3.0.1` in `.env`, then `docker compose -f docker-compose.prod.yml up -d`
 (after `pull`) — a later release is then taken only when you change `IMAGE_TAG`.
 
 Then open the URL it prints (`http://<host>:23001`) and paste the install token: the
