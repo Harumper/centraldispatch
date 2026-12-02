@@ -44,7 +44,13 @@ for name in api ui; do   # cd-certs and vpn-enroll run the api image: no image o
   built=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.version" }}' "$src" 2>/dev/null || true)
   [ "$built" = "$VERSION" ] || echo "WARNING: $src carries version label '$built', package.json says $VERSION"
   if has_tag "$DST/$name:$VERSION"; then
-    echo "$name $VERSION already published on ghcr — immutable, not pushed again: :latest only"
+    # Which build holds the version, readable from the log (message only — a failure here changes nothing).
+    pub="$DST/$name:$VERSION"; digest=unknown; rev=unknown
+    if docker pull -q "$pub" > /dev/null 2>&1; then
+      digest=$(docker inspect -f '{{ range .RepoDigests }}{{ println . }}{{ end }}' "$pub" | sed -n "s|^$DST/$name@||p" | head -n 1)
+      rev=$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$pub" 2> /dev/null || true)
+    fi
+    echo "$name $VERSION already published on ghcr — ${digest:-unknown} (revision ${rev:-unknown}) — immutable, not pushed again: :latest only"
   else
     docker tag "$src" "$DST/$name:$VERSION"
     push_verified "$DST/$name:$VERSION"
